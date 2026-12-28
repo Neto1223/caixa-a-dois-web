@@ -842,3 +842,18 @@ html, body { overscroll-behavior-y: contain; }
 .cartao-atualizar small { color: var(--suave); font-size: 12.5px; }
 .cartao-atualizar .btn { white-space: nowrap; }
 :root[data-anim="on"] .cartao-atualizar > span { animation: pula 1.8s ease-in-out infinite; }
+/* Casa em cartões quadrados */
+.grupo-casa { margin: 18px 4px 8px; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: var(--suave); }
+.grade-casa { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 700px) { .grade-casa { grid-template-columns: repeat(3, 1fr); } }
+.tile-casa { position: relative; aspect-ratio: 1 / .72; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px; padding: 14px; border-radius: 20px;
+  border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); text-align: left; box-shadow: var(--sombra); cursor: pointer; transition: transform .12s; }
+.tile-casa:active { transform: scale(.97); }
+.tile-casa .ic { position: absolute; top: 12px; left: 12px; width: 38px; height: 38px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--cartao2); }
+.tile-casa b { font-size: 15px; line-height: 1.2; }
+.tile-casa small { color: var(--suave); font-size: 12.5px; line-height: 1.25; }
+.tile-casa .novo-dot { position: absolute; top: 10px; right: 10px; }
+.topo-sec { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
+.topo-sec h1 { margin: 0; font-size: 22px; }
+.sec-casa > section:only-child > h2 { display: none; }
+.sec-casa .tema-card small { display: none; } .sec-casa .tema-card { min-height: 0; padding: 12px; } .sec-casa .tema-card .ate { white-space: nowrap; }

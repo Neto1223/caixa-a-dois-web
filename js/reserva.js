@@ -1,10 +1,10 @@
 // Reserva: dinheiro guardado que não entra no saldo do dia a dia.
 // O valor é uma base (num dia) mais os lançamentos da categoria "Reserva" depois desse dia:
 // guardar = sai da conta e entra na reserva; tirar = volta para a conta.
-import * as D from './dados.js?v=1.18.1';
-import { movimentos } from './previsao.js?v=1.18.1';
-import { hojeISO, somaDias, reais, paraCentavos, fimDoMes, somaMeses, partes, iso } from './util.js?v=1.18.1';
-import { metas, custoDeVida } from './metas.js?v=1.18.1';
+import * as D from './dados.js?v=1.19.0';
+import { movimentos } from './previsao.js?v=1.19.0';
+import { hojeISO, somaDias, reais, paraCentavos, fimDoMes, somaMeses, partes, iso } from './util.js?v=1.19.0';
+import { metas, custoDeVida } from './metas.js?v=1.19.0';
 
 export const CATEGORIA = 'Reserva';
 const ehReserva = l => l.categoria === CATEGORIA;
@@ -35,7 +35,7 @@ export function cartaoReserva() {
   <section class="cartao reserva">
     <div class="cabeca-lista"><h2>Reserva</h2></div>
     <p class="sub" style="margin:-4px 0 10px">Guarde aqui quanto vocês têm separado. Fica fora do saldo do dia a dia.</p>
-    <button class="btn pequeno escuro" data-ir="ajustes">Informar a reserva</button>
+    <button class="btn pequeno escuro" data-sec-casa="reserva">Informar a reserva</button>
   </section>`;
   const fim = fimDoMes(somaMeses(hojeISO(), 1));
   const futuro = saldoReserva(fim);

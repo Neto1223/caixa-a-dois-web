@@ -1,26 +1,26 @@
-import * as D from './dados.js?v=1.18.1';
-import * as S from './sync.js?v=1.18.1';
-import * as N from './nativo.js?v=1.18.1';
-import * as A from './atualizador.js?v=1.18.1';
-import * as G from './guia.js?v=1.18.1';
-import * as R from './reserva.js?v=1.18.1';
-import * as F from './fatura.js?v=1.18.1';
-import * as M from './metas.js?v=1.18.1';
-import * as T from './tabela.js?v=1.18.1';
-import * as J from './jornada.js?v=1.18.1';
-import * as I from './icones.js?v=1.18.1';
-import * as V from './vale.js?v=1.18.1';
-import * as VI from './vida.js?v=1.18.1';
-import * as L from './lembretes.js?v=1.18.1';
-import * as NV from './novidades.js?v=1.18.1';
-import * as FE from './festivo.js?v=1.18.1';
-import { definirSaldoHoje } from './guia.js?v=1.18.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.18.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.18.1';
+import * as D from './dados.js?v=1.19.0';
+import * as S from './sync.js?v=1.19.0';
+import * as N from './nativo.js?v=1.19.0';
+import * as A from './atualizador.js?v=1.19.0';
+import * as G from './guia.js?v=1.19.0';
+import * as R from './reserva.js?v=1.19.0';
+import * as F from './fatura.js?v=1.19.0';
+import * as M from './metas.js?v=1.19.0';
+import * as T from './tabela.js?v=1.19.0';
+import * as J from './jornada.js?v=1.19.0';
+import * as I from './icones.js?v=1.19.0';
+import * as V from './vale.js?v=1.19.0';
+import * as VI from './vida.js?v=1.19.0';
+import * as L from './lembretes.js?v=1.19.0';
+import * as NV from './novidades.js?v=1.19.0';
+import * as FE from './festivo.js?v=1.19.0';
+import { definirSaldoHoje } from './guia.js?v=1.19.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.19.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.19.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.18.1';
+} from './util.js?v=1.19.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -28,6 +28,7 @@ let aba = location.hash.slice(1) || 'diario';
 let ultimaFin = aba === 'vida' || aba === 'ajustes' ? 'diario' : aba;
 let area = aba === 'vida' ? 'vida' : 'fin';
 let mesVisto = inicioDoMes(hojeISO());
+let secCasa = ''; // seção aberta na tela Casa ('' = grade de cartões)
 const pilhaNav = []; // histórico de telas para o gesto de voltar
 let restaurando = false;
 let janelaHorizonte = 90;
@@ -536,12 +537,9 @@ function telaCasa() {
   const c = st.cfg, s = st.local.sync;
   const h = hoje();
   const saldo = saldoEm(c, D.lista(), h);
-  return `
-  <div class="topo"><div><h1>Casa</h1><p class="sub">Ajustes de vocês dois, leitura do banco e sincronização.</p></div></div>
-
-  ${cartaoLembretes()}
-
-  <section class="cartao">
+  const SEC = {
+    lembretes: () => `${cartaoLembretes()}`,
+    aparencia: () => `<section class="cartao">
     <h2>${I.icone('brilho', 'tit')} Aparência</h2>
     <div class="modo-previsao" style="margin:0"><div class="seg">
       <button class="${!['escuro', 'neon', 'magia'].includes(st.local.tema) ? 'ativo' : ''}" data-escolher-tema="claro">☀️ Claro</button>
@@ -557,17 +555,10 @@ function telaCasa() {
     </details>
     <label class="lemb" style="margin-top:10px"><input type="checkbox" data-tema-auto ${st.local.temaAuto !== false ? 'checked' : ''}><span><b>🗓️ Temas das datas comemorativas</b><small>Ligam sozinhos na data e voltam para o tema de vocês quando ela passa.</small></span></label>
     ${data ? `<div class="tema-agora">${data.em} <span>Hoje está valendo o tema <b>${data.nome}</b>, até ${fmt(data.ate)}. Depois volta para ${st.local.tema === 'escuro' ? 'o Escuro' : FE.ESCOLHA.find(x => x[0] === st.local.tema)?.[2] || 'o Claro'}.</span></div>` : ''}
-    <ul class="prox-datas">${FE.proximasDatas(hojeISO(), 5).map(d => `<li><span>${d.em}</span><b>${d.nome}</b><small>${d.de === d.ate ? fmt(d.de) : `${fmt(d.de)} até ${fmt(d.ate)}`}</small></li>`).join('')}</ul>
+    <ul class="prox-datas">${FE.proximasDatas(hojeISO(), 4).map(d => `<li><span>${d.em}</span><b>${d.nome}</b><small>${d.de === d.ate ? fmt(d.de) : `${fmt(d.de)} até ${fmt(d.ate)}`}</small></li>`).join('')}</ul>
     ${FE.ehFestivo(ef) ? `<label class="lemb" style="margin-top:8px"><input type="checkbox" data-animacao ${st.local.animacao !== false ? 'checked' : ''}><span><b>✨ Animação</b><small>Neve, fogos, velas e brilhos dos temas. Desligue se preferir o app parado ou para economizar bateria.</small></span></label>` : ''}`; })()}
-  </section>
-
-  <section class="cartao">
-    <h2>Passo a passo</h2>
-    <p class="sub" style="margin:-4px 0 10px">${(() => { const g = G.progresso(); return g.feitos === g.total ? 'Vocês completaram todos os passos. Dá para revisar quando quiser.' : `${g.feitos} de ${g.total} passos feitos para montar a vida financeira do zero.`; })()}</p>
-    <button class="btn pequeno escuro" data-acao="abrir-guia">Abrir o passo a passo</button>
-  </section>
-
-  <section class="cartao">
+  </section>`,
+    voces: () => `<section class="cartao">
     <h2>Vocês</h2>
     <form id="formNomes">
       <div class="linha l-2">
@@ -578,28 +569,18 @@ function telaCasa() {
         <select id="cEu" name="eu"><option value="a" ${st.local.eu === 'a' ? 'selected' : ''}>${e(D.nomeDe('a'))}</option><option value="b" ${st.local.eu === 'b' ? 'selected' : ''}>${e(D.nomeDe('b'))}</option></select></div></div>
       <button class="btn">Salvar</button>
     </form>
-  </section>
-
-  <section class="cartao">
+  </section>`,
+    saldo: () => `<section class="cartao">
     <h2>Saldo em conta</h2>
     <p class="sub" style="margin:-4px 0 10px">Pelo app, vocês têm hoje <b>${reais(saldo)}</b>. Se não bater com o banco, corrija aqui.</p>
     <form id="formSaldo" class="linha l-valor">
       <div class="campo-valor"><label for="cSaldo">Saldo real agora (R$)</label><input id="cSaldo" name="saldo" inputmode="decimal" placeholder="${(saldo / 100).toFixed(2).replace('.', ',')}"></div>
       <div style="align-self:end"><button class="btn largo">Corrigir</button></div>
     </form>
-  </section>
-
-  ${R.cartaoAjuste()}
-
-  ${M.cartaoAjuste()}
-
-  <section class="cartao">
-    <h2>Fatura do cartão</h2>
-    <p class="sub" style="margin:-4px 0 10px">Importe a fatura do Nubank (arquivo CSV) e o app acerta o valor real e prevê as próximas, com as parcelas que já estão assumidas.</p>
-    <button class="btn pequeno escuro" data-ir="fatura">Importar fatura</button>
-  </section>
-
-  <section class="cartao" id="secLeitura">
+  </section>`,
+    reserva: () => `${R.cartaoAjuste()}`,
+    metas: () => `${M.cartaoAjuste()}`,
+    leitura: () => `<section class="cartao" id="secLeitura">
     <h2>Ler notificações do banco</h2>
     <div id="statusLeitura" class="sub">Verificando…</div>
     <form id="formBancos" style="margin-top:12px">
@@ -621,9 +602,8 @@ function telaCasa() {
       </form>
       <div id="resultadoTeste" class="dica"></div>
     </details>
-  </section>
-
-  <section class="cartao">
+  </section>`,
+    categorias: () => `<section class="cartao">
     <h2>Combinado por categoria (por mês)</h2>
     <form id="formCats">
       ${cats().map((k, i) => `<div class="linha l-valor" style="margin-bottom:6px"><input name="nome${i}" value="${e(k.nome)}" aria-label="Categoria"><input name="orc${i}" inputmode="decimal" placeholder="sem limite" value="${k.orcamento ? (k.orcamento / 100).toFixed(2).replace('.', ',') : ''}" aria-label="Limite de ${e(k.nome)}" style="text-align:right"></div>`).join('')}
@@ -631,9 +611,8 @@ function telaCasa() {
       <button class="btn">Salvar categorias</button>
       <p class="dica">Para tirar uma categoria, apague o nome dela.</p>
     </form>
-  </section>
-
-  <section class="cartao">
+  </section>`,
+    sync: () => `<section class="cartao">
     <h2>Sincronizar os dois celulares</h2>
     ${S.configurado() ? `
       <p><span class="status pos">Ligado</span> · casa <b>${e(s.casa)}</b> · ${e(s.email)}</p>
@@ -652,23 +631,53 @@ function telaCasa() {
         <div class="btns"><button class="btn" name="modo" value="entrar">Entrar</button><button class="btn contorno" name="modo" value="criar">Criar minha conta</button></div>
       </form>
       <p id="syncMsg" class="dica"></p>`}
-  </section>
-
-  <section class="cartao">
+  </section>`,
+    sobre: () => `<section class="cartao">
     <h2>Versão do app</h2>
     <p class="sub" style="margin:-4px 0 10px">Você está na versão <b>${A.versaoAtual()}</b>. As novidades chegam sozinhas quando o app abre.</p>
     <button class="btn pequeno escuro" data-acao="procurar-atualizacao">Procurar atualização agora</button>
     <p class="dica neg" id="erroAtualizacao"></p>
   </section>
-
   <section class="cartao">
     <h2>Cópia de segurança</h2>
     <div class="btns">
       <button class="btn pequeno escuro" data-acao="exportar">Baixar backup</button>
       <label class="btn pequeno escuro" style="margin:0">Restaurar backup<input type="file" accept="application/json" id="arqImport" hidden></label>
     </div>
-  </section>`;
+  </section>`
+  };
+  if (secCasa && SEC[secCasa]) {
+    const t = TILES_CASA.find(x => x[0] === secCasa);
+    return `<div class="topo-sec"><button class="chip voltar-sec" data-sec-casa="">‹ Casa</button><h1>${t ? t[1] + ' ' + t[2] : ''}</h1></div>
+    <div class="sec-casa">${SEC[secCasa]()}</div>`;
+  }
+  const g = G.progresso();
+  const lemb = L.config();
+  const info = {
+    aparencia: (FE.TODOS.find(x => x[0] === FE.temaEfetivo()) || [, , 'Claro'])[2],
+    lembretes: L.disponivel() ? (lemb.agua || lemb.refeicoes || lemb.treino || lemb.financas ? 'Ligados' : 'Desligados') : 'Só no celular',
+    voces: `${e(D.nomeDe('a'))} e ${e(D.nomeDe('b'))}`,
+    saldo: reais(saldo),
+    reserva: 'Quanto vocês guardam',
+    metas: 'Dia a dia e objetivos',
+    fatura: 'Importar CSV do Nubank',
+    categorias: `${cats().length} categorias`,
+    leitura: st.local.leituraAtiva ? 'Ligada' : 'Pix e compras sozinhos',
+    sync: S.configurado() ? (s.ultimoErro ? 'Com erro' : 'Ligado') : 'Desligado',
+    guia: g.feitos === g.total ? 'Tudo feito ✓' : `${g.feitos} de ${g.total} passos`,
+    sobre: `Versão ${A.versaoAtual()}`,
+  };
+  const dot = { aparencia: NV.bolinha(['temas', 'temas-teste']), lembretes: NV.bolinha('lembretes') };
+  const grupo = (titulo, ids) => `<p class="grupo-casa">${titulo}</p><div class="grade-casa">${ids.map(id => { const t = TILES_CASA.find(x => x[0] === id);
+    const alvo = id === 'guia' ? 'data-acao="abrir-guia"' : id === 'fatura' ? 'data-ir="fatura"' : `data-sec-casa="${id}"`;
+    return `<button class="tile-casa t-${id}" ${alvo}>${dot[id] || ''}<span class="ic">${t[1]}</span><b>${t[2]}</b><small>${info[id]}</small></button>`; }).join('')}</div>`;
+  return `<div class="topo"><div><h1>Casa</h1></div></div>
+  ${grupo('Dinheiro', ['saldo', 'fatura', 'categorias', 'metas', 'reserva', 'leitura'])}
+  ${grupo('Vocês e o app', ['voces', 'sync', 'lembretes', 'aparencia'])}
+  ${grupo('Ajuda', ['guia', 'sobre'])}`;
 }
+const TILES_CASA = [['saldo', '💰', 'Saldo em conta'], ['fatura', '💳', 'Fatura do cartão'], ['categorias', '📊', 'Limites por categoria'], ['metas', '🎯', 'Metas'], ['reserva', '🛟', 'Reserva'], ['leitura', '📲', 'Ler avisos do banco'],
+  ['voces', '👫', 'Vocês'], ['sync', '🔄', 'Sincronizar'], ['lembretes', '🔔', 'Lembretes'], ['aparencia', '🎨', 'Aparência'], ['guia', '🧭', 'Passo a passo'], ['sobre', 'ℹ️', 'Versão e backup']];
 
 async function atualizarStatusLeitura() {
   const el = document.getElementById('statusLeitura');
@@ -853,7 +862,8 @@ function render() {
   const n = D.get().local.caixaEntrada.length;
   const selo = document.getElementById('seloCaixa');
   selo.hidden = !n; selo.textContent = n;
-  if (aba === 'ajustes') { NV.marcar('lembretes'); NV.marcar('temas'); }
+  if (aba === 'ajustes' && secCasa === 'lembretes') NV.marcar('lembretes');
+  if (aba === 'ajustes' && secCasa === 'aparencia') { NV.marcar('temas'); NV.marcar('temas-teste'); }
   NV.atualizarFixos();
   clearTimeout(render.lemb); render.lemb = setTimeout(() => { L.agendar().catch(() => {}); L.avisarJogo(aviso).catch(() => {}); }, 4000);
   if (aba === 'horizonte') ligarGrafico();
@@ -878,6 +888,7 @@ document.querySelectorAll('.abas, .areas').forEach(n => n.addEventListener('clic
   if (!b) return;
   if (b.dataset.aba === 'novo') { abrirAnotar('saida'); return; }
   if (b.dataset.sub !== undefined) VI.irSub(b.dataset.sub);
+  if (b.dataset.aba === 'ajustes') secCasa = '';
   irPara(b.dataset.aba);
 }));
 
@@ -888,6 +899,8 @@ tela.addEventListener('click', async ev => {
   if (g && G.aoClicar(g, { render, aviso })) return;
   const fx = ev.target.closest('[data-fatura-outra],[data-fatura-escolher]');
   if (fx && FT.aoClicar(fx)) return;
+  const sc = ev.target.closest('[data-sec-casa]');
+  if (sc) { secCasa = sc.dataset.secCasa; if (aba !== 'ajustes') irPara('ajustes'); else { window.scrollTo(0, 0); render(); } if (secCasa === 'leitura') atualizarStatusLeitura(); return; }
   const tt = ev.target.closest('[data-testar-tema]');
   if (tt) { D.salvarLocal({ temaTeste: tt.dataset.testarTema || null }); NV.marcar('temas-teste'); aplicarTema(); render(); aviso(tt.dataset.testarTema ? 'Prévia do tema 👀' : 'Voltou ao normal'); return; }
   const tm = ev.target.closest('[data-escolher-tema]');
@@ -1137,9 +1150,9 @@ setInterval(() => { if (S.configurado()) { const a = document.activeElement; if 
 // Gesto/botão de voltar do Android: volta para a tela anterior do app em vez de sair
 function lembrarNav() {
   if (restaurando) return;
-  const at = { aba, sub: VI.subAtual(), int: VI.internaAtual() };
+  const at = { aba, sub: VI.subAtual(), int: VI.internaAtual(), sc: aba === 'ajustes' ? secCasa : '' };
   const ult = pilhaNav[pilhaNav.length - 1];
-  if (ult && ult.aba === at.aba && ult.sub === at.sub && ult.int === at.int) return;
+  if (ult && ult.aba === at.aba && ult.sub === at.sub && ult.int === at.int && ult.sc === at.sc) return;
   pilhaNav.push(at); if (pilhaNav.length > 60) pilhaNav.shift();
 }
 window.caixaVoltar = () => voltar();
@@ -1149,7 +1162,7 @@ function voltar() {
     pilhaNav.pop();
     const ant = pilhaNav[pilhaNav.length - 1];
     restaurando = true;
-    try { aba = ant.aba; VI.irPara(ant.sub, ant.int); history.replaceState(null, '', `#${aba}`); window.scrollTo(0, 0); render(); } finally { restaurando = false; }
+    try { aba = ant.aba; secCasa = ant.sc || ''; VI.irPara(ant.sub, ant.int); history.replaceState(null, '', `#${aba}`); window.scrollTo(0, 0); render(); } finally { restaurando = false; }
     return true;
   }
   if (aba !== 'diario') { pilhaNav.length = 0; irPara('diario'); return true; }
