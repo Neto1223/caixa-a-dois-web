@@ -1,8 +1,8 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.9.2';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.9.2';
-import { icone } from './icones.js?v=1.9.2';
+import * as D from './dados.js?v=1.10.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.10.0';
+import { icone } from './icones.js?v=1.10.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let diaCardapio = null; // 0..6
@@ -17,6 +17,7 @@ const SEMANA_LONGA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta
 const REFEICOES = [['cafe', 'Café da manhã'], ['colacao', 'Colação'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['lanche2', 'Lanche II'], ['jantar', 'Jantar'], ['ceia', 'Ceia']];
 const EXTRAS = ['colacao', 'lanche2', 'ceia'];   // só aparecem para quem usa (ex.: dieta da nutricionista)
 let mostrarExtras = false;
+const REF_EM = { cafe: '☕', colacao: '🍎', almoco: '🍽️', lanche: '🍐', lanche2: '🥪', jantar: '🌙', ceia: '🥛' };
 const diaSemana = iso => new Date(`${iso}T12:00:00Z`).getUTCDay();
 const pessoas = () => [['a', D.nomeDe('a')], ['b', D.nomeDe('b')]];
 const doTipo = t => D.vidaItens().filter(v => v.tipo === t);
@@ -91,11 +92,19 @@ const CONDICOES = {
 const condicoes = () => D.vidaItem('v-saude')?.condicoes || [];
 
 // Como ela está no dia
-const MARCAS = {
-  'Humor': ['Bem', 'Feliz', 'Calma', 'Irritada', 'Triste', 'Ansiosa', 'Sem energia'],
-  'Sintomas': ['Cólica', 'Dor de cabeça', 'Inchaço', 'Acne', 'Seios sensíveis', 'Vontade de doce', 'Queda de cabelo', 'Cansaço', 'Escape'],
-  'Libido': ['Libido alta', 'Libido baixa'],
-};
+// Como ela está no dia (mesmas opções do app que ela usava, cada grupo num cartão)
+const MARCAS = [
+  { g: 'Sexo e libido', em: '💗', cor: 'rosa', itens: ['Não fiz sexo', 'Sexo com proteção', 'Sexo sem proteção', 'Sexo oral', 'Sexo anal', 'Masturbação', 'Toque sensual', 'Brinquedos sexuais', 'Orgasmo', 'Libido alta', 'Libido neutra', 'Libido baixa'] },
+  { g: 'Humor', em: '😊', cor: 'amarelo', itens: ['Calma', 'Feliz', 'Energética', 'Alegre', 'Mudanças de humor', 'Irritada', 'Triste', 'Ansiosa', 'Desanimada', 'Culpada', 'Pensamentos obsessivos', 'Pouca energia', 'Apática', 'Confusa', 'Muito autocrítica'] },
+  { g: 'Sintomas', em: '🩹', cor: 'vermelho', itens: ['Está tudo bem', 'Cólicas', 'Seios sensíveis', 'Dor de cabeça', 'Acne', 'Dor nas costas', 'Fadiga', 'Desejos', 'Insônia', 'Dor abdominal', 'Coceira vaginal', 'Ressecamento vaginal', 'Queda de cabelo'] },
+  { g: 'Secreção vaginal', em: '💧', cor: 'roxo', itens: ['Sem secreção', 'Pastosa', 'Aquosa', 'Viscosa', 'Clara de ovo', 'Sangramento de escape', 'Corrimento incomum', 'Branca grumosa', 'Cinza'] },
+  { g: 'Digestão e fezes', em: '🌀', cor: 'laranja', itens: ['Náusea', 'Inchaço', 'Prisão de ventre', 'Diarreia'] },
+  { g: 'Testes de gravidez', em: '🧪', cor: 'cinza', itens: ['Gravidez: não fiz teste', 'Gravidez: positivo', 'Gravidez: negativo', 'Gravidez: linha fraca'] },
+  { g: 'Testes de ovulação', em: '🥚', cor: 'azul', itens: ['Ovulação: não fiz teste', 'Ovulação: positivo', 'Ovulação: negativo', 'Ovulação: meu método'] },
+  { g: 'Atividade física', em: '🏃‍♀️', cor: 'verde', itens: ['Não me exercitei', 'Ioga', 'Academia', 'Aeróbica e dança', 'Natação', 'Esportes de equipe', 'Corrida', 'Ciclismo', 'Caminhada'] },
+  { g: 'Remédios', em: '💊', cor: 'azul', itens: ['Tomei a levotiroxina', 'Tomei pontualmente', 'Tomei a pílula de ontem', 'Outro remédio'] },
+  { g: 'Outros', em: '✨', cor: 'amarelo', itens: ['Viagem', 'Estresse', 'Meditação', 'Registros em diário', 'Exercícios de Kegel', 'Exercícios de respiração', 'Doença ou ferimento', 'Álcool'] },
+];
 const diaReg = data => D.vidaItem(`v-dia-${data}`);
 
 // ---------- telas ----------
@@ -277,6 +286,8 @@ function telaTreino() {
   return `
   ${voltar('Treino')}
   ${seletorPessoa()}
+  ${subAbas('treino', [['planilha', 'Treinos'], ['evolucao', 'Evolução'], ['historico', 'Histórico']], subTreino)}
+  ${subTreino === 'evolucao' ? (blocoEvolucao(pv) || '<section class="cartao"><p class="vazio">A evolução aparece depois do primeiro treino com cargas.</p></section>') : subTreino === 'historico' ? (blocoHistorico(pv) || '<section class="cartao"><p class="vazio">Nenhum treino feito ainda.</p></section>') : `
   ${aberta ? `<button class="aviso-sessao" data-sessao="voltar">▶ Treino em andamento: <b>${e(aberta.nomeTreino)}</b> (${e(D.nomeDe(aberta.quem))}). Toque para continuar.</button>` : ''}
   <section class="cartao">
     <h2>Últimos 7 dias</h2>
@@ -302,9 +313,7 @@ function telaTreino() {
   }).join('')}
 
   ${ed ? formTreino(ed) : `<button class="btn largo" data-treino-editar="novo" style="margin-bottom:14px">+ Novo treino ${pv === 'casal' ? 'dos dois' : `de ${e(nomeVisao(pv))}`}</button>`}
-  ${blocoEvolucao(pv)}
-  ${blocoHistorico(pv)}
-  <p class="dica" style="margin:12px 2px">Escreva um exercício por linha, por exemplo “Agachamento 3x12”. Se tiverem uma planilha de academia, me mandem que eu cadastro.</p>`;
+  <p class="dica" style="margin:12px 2px">Escreva um exercício por linha, por exemplo “Agachamento 3x12”. Se tiverem uma planilha de academia, me mandem que eu cadastro.</p>`}`;
 }
 
 function formTreino(t) {
@@ -366,8 +375,10 @@ function telaAlimentacao() {
   const dias = D.vidaItem(idDe('v-cardapio', pv))?.dias || {};
   const d = dias[diaCardapio] || {};
   return `
-  ${voltar('Alimentação')}
+  ${voltar('Comida')}
   ${seletorPessoa()}
+  ${subAbas('comida', [['cardapio', 'Cardápio'], ['compras', 'Compras'], ['orientacao', 'Orientação']], subComida)}
+  ${subComida === 'compras' ? blocoCompras() : subComida === 'orientacao' ? blocoOrientacao(receita) : `
   <section class="cartao">
     <div class="cabeca-lista"><h2>${icone('calendario', 'tit')} Cardápio ${pv === 'casal' ? 'dos dois' : `de ${e(nomeVisao(pv))}`}</h2>
       ${modoCardapio === 'editar' ? '' : `<button class="chip" data-modo-cardapio="${modoCardapio === 'semana' ? 'dia' : 'semana'}">${modoCardapio === 'semana' ? 'ver por dia' : 'ver a semana'}</button>`}</div>
@@ -379,15 +390,24 @@ function telaAlimentacao() {
       ${!mostrarExtras && !Object.values(dias).some(x => EXTRAS.some(k => x?.[k])) ? '<button type="button" class="chip" data-extras="1" style="margin-bottom:10px">+ colação, lanche II e ceia</button>' : ''}
       <div class="btns" style="margin:0"><button class="btn">Salvar ${SEMANA_LONGA[diaCardapio]}</button><button type="button" class="btn contorno" data-modo-cardapio="dia">Cancelar</button></div>
     </form>` : `
-    ${REFEICOES.some(([k]) => d[k]) ? `<ul class="refeicoes">${REFEICOES.filter(([k]) => d[k]).map(([k, n]) => `<li><b>${n}</b><div>${itensRefeicao(d[k])}</div></li>`).join('')}</ul>` : `<p class="vazio">Nada no cardápio de ${SEMANA_LONGA[diaCardapio]}.</p>`}
+    ${REFEICOES.some(([k]) => d[k]) ? `<ul class="refeicoes">${REFEICOES.filter(([k]) => d[k]).map(([k, n]) => `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}</b><div>${itensRefeicao(d[k])}</div></li>`).join('')}</ul>` : `<p class="vazio">Nada no cardápio de ${SEMANA_LONGA[diaCardapio]}.</p>`}
     <button class="btn contorno largo" data-modo-cardapio="editar" style="margin-top:10px">Editar ${SEMANA_LONGA[diaCardapio]}</button>`}`}
-  </section>
-  ${blocoCompras()}
-  <section class="cartao">
-    <h2>${icone('recibo', 'tit')} Orientação da nutricionista</h2>
+  </section>`}`;
+}
+
+const CORES_CARD = ['verde', 'laranja', 'azul', 'roxo', 'amarelo', 'rosa'];
+function cardsReceita(t) {
+  return `<div class="cards-receita">${String(t).split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(l => l.length).map((l, i) => {
+    const [tit, ...resto] = l;
+    return `<section class="card-rec c-${CORES_CARD[i % CORES_CARD.length]}"><b>${e(tit.charAt(0) + tit.slice(1).toLowerCase())}</b>${resto.length ? `<ul>${resto.map(x => `<li>${e(x.replace(/^[•\-]\s*/, ''))}</li>`).join('')}</ul>` : ''}</section>`;
+  }).join('')}</div>`;
+}
+function blocoOrientacao(receita) {
+  return `  <section class="${receita && !editandoReceita ? 'sem-cartao' : 'cartao'}">
+    <h2>${icone('recibo', 'tit')} Orientação ${pessoaVida() === 'casal' ? '' : `de ${e(nomeVisao(pessoaVida()))}`}</h2>
     ${receita ? '' : '<p class="sub" style="margin:-4px 0 8px">Guardem aqui as orientações. Se me mandarem uma foto, eu monto o cardápio com base nela.</p>'}
     ${editandoReceita || !receita ? `<form data-vida-form="receita"><textarea name="texto" style="min-height:220px" placeholder="Ex.: 5 refeições por dia, evitar açúcar, 2 L de água...">${e(receita)}</textarea>
-    <button class="btn largo" style="margin-top:8px">Salvar</button></form>` : `<div class="texto-receita">${e(receita)}</div><button class="btn contorno largo" data-editar-receita="1" style="margin-top:10px">Editar</button>`}
+    <button class="btn largo" style="margin-top:8px">Salvar</button></form>` : `${cardsReceita(receita)}<button class="btn contorno largo" data-editar-receita="1" style="margin-top:4px">Editar orientação</button>`}
   </section>`;
 }
 
@@ -437,6 +457,8 @@ function blocoCompras() {
 
 // ---------- Ciclo ----------
 let verAno = false;
+let subCiclo = 'resumo', subTreino = 'planilha', subComida = 'cardapio';
+const subAbas = (nome, itens, atual) => `<div class="sub-abas">${itens.map(([k, n]) => `<button class="${k === atual ? 'ativa' : ''}" data-sub-aba="${nome}|${k}">${n}</button>`).join('')}</div>`;
 let diaMarcas = null;
 
 function calendario(meses) {
@@ -458,16 +480,17 @@ function calendario(meses) {
 
 function telaCiclo() {
   const h = hojeISO(); const c = ciclo();
-  const intimos = doTipo('intimo').sort((a, b) => (a.data < b.data ? 1 : -1));
-  const doMes = intimos.filter(v => v.data.slice(0, 7) === h.slice(0, 7));
-  const f = c && FASES[c.fase];
-  const conds = condicoes();
-  const ini = h.slice(0, 8) + '01';
-  const meses = verAno ? Array.from({ length: 12 }, (_, i) => somaMeses(ini, i - 10)) : [somaMeses(ini, -1), ini, somaMeses(ini, 1)];
-  const dm = diaMarcas || h; const marcas = diaReg(dm)?.marcas || [];
+  const abas = subAbas('ciclo', [['resumo', 'Resumo'], ['dia', 'Como estou'], ['calendario', 'Calendário'], ['historico', 'Histórico'], ['saude', 'Saúde']], subCiclo);
+  const corpo = { resumo: cicloResumo, dia: cicloDia, calendario: cicloCalendario, historico: cicloHistorico, saude: cicloSaude }[subCiclo] || cicloResumo;
+  return `${voltar('Ciclo')}${abas}${corpo(c, h)}
+  <p class="dica" style="margin:0 2px 14px">As previsões são estimativas pelo histórico e não servem como método para evitar ou planejar gravidez. As dicas são gerais e não substituem a médica.</p>`;
+}
+
+function cicloResumo(c, h) {
+  if (!c) return `<section class="cartao"><p class="vazio">Registre o início da última menstruação em Histórico.</p></section>`;
+  const f = FASES[c.fase]; const r = diaReg(h) || {};
+  const marc = marcasDoDia(h);
   return `
-  ${voltar('Ciclo e vida a dois')}
-  ${c ? `
   <section class="heroi ciclo-heroi">
     <small>${f.nome}</small>
     <strong>Dia ${c.dia}</strong>
@@ -478,29 +501,66 @@ function telaCiclo() {
       <div><span>Próxima menstruação</span><b>${c.atraso ? `atraso de ${c.atraso} ${c.atraso === 1 ? 'dia' : 'dias'}` : dataCurta(c.proxima)}</b></div>
       <div><span>Janela fértil provável</span><b>${dataCurta(c.fertilDe)} a ${dataCurta(c.fertilAte)}</b></div>`}
     </div>
-    <div class="selo-heroi">${c.irregular ? `Ciclo irregular · últimos ${Math.min(8, c.intervalos.length)} ciclos: mediana de ${c.mediana} dias` : `Ciclo médio de ${c.media} dias${c.estimado ? ' (estimado, faltam registros)' : ''}`}</div>
+    <div class="selo-heroi">${c.irregular ? `Ciclo irregular · mediana de ${c.mediana} dias` : `Ciclo médio de ${c.media} dias`}</div>
   </section>
   ${c.irregular ? `<p class="dica" style="margin:-4px 2px 12px">Com ciclos tão variados, o calendário não consegue prever a ovulação nem a janela fértil, então o app não mostra datas que poderiam enganar.</p>` : ''}
+  <div class="cards-2">
+    <section class="mini-card c-verde"><span class="mini-em">🥗</span><b>Alimentação</b><p>${f.comida}</p></section>
+    <section class="mini-card c-laranja"><span class="mini-em">🏋️‍♀️</span><b>Treino</b><p>${f.treino}</p></section>
+  </div>
   <section class="cartao">
-    <h2>${icone('brilho', 'tit')} Agora</h2>
-    <p><b>Alimentação:</b> ${f.comida}</p>
-    <p style="margin-bottom:0"><b>Treino:</b> ${f.treino}</p>
-  </section>` : ''}
+    <div class="cabeca-lista"><h2>📝 Hoje</h2><button class="chip" data-sub-aba="ciclo|dia">anotar</button></div>
+    ${marc.length ? `<div class="btns" style="margin:0">${marc.map(x => `<span class="chip feito">${e(x)}</span>`).join('')}</div>` : '<p class="sub" style="margin:0">Nada anotado hoje.</p>'}
+    ${aguaBarra(r.agua || 0)}
+  </section>`;
+}
 
-  <section class="cartao">
-    <div class="cabeca-lista"><h2>${icone('calendario', 'tit')} Calendário</h2><button class="chip" data-cal-ano="1">${verAno ? 'ver 3 meses' : 'ver o ano'}</button></div>
+const marcasDoDia = d => diaReg(d)?.marcas || [];
+const aguaBarra = ml => `<div class="agua-linha"><span>💧 Água</span><div class="agua-barra"><i style="width:${Math.min(100, Math.round(ml / 2000 * 100))}%"></i></div><b>${(ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} / 2 L</b></div>`;
+
+function cicloDia(c, h) {
+  const dm = diaMarcas || h; const r = diaReg(dm) || {}; const marcas = r.marcas || [];
+  return `
+  <div class="data-nav"><button data-dia-nav="-1">‹</button><div><b>${dm === h ? 'Hoje' : dataCurta(dm)}</b>${c && dm >= c.ultimo ? `<small>${diffDias(c.ultimo, dm) + 1}º dia do ciclo</small>` : ''}</div><button data-dia-nav="1" ${dm >= h ? 'disabled' : ''}>›</button></div>
+  ${MARCAS.map(m => { const n = m.itens.filter(x => marcas.includes(x)).length; return `<section class="cartao grupo-card">
+    <div class="grupo-cab"><span class="bola c-${m.cor}">${m.em}</span><h2>${m.g}</h2>${n ? `<span class="conta">${n}</span>` : ''}</div>
+    <div class="marcas">${m.itens.map(x => `<button class="marca ${marcas.includes(x) ? 'ativa' : ''}" style="--cor:var(--c-${m.cor})" data-marca="${e(x)}">${marcas.includes(x) ? '✓ ' : ''}${x}</button>`).join('')}</div>
+  </section>`; }).join('')}
+  <section class="cartao grupo-card">
+    <div class="grupo-cab"><span class="bola c-azul">💧</span><h2>Água</h2></div>
+    <div class="agua-ctrl"><button class="btn contorno" data-agua="-250">−</button><div><strong>${((r.agua || 0) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L</strong><small>de 2 L · cada toque é um copo de 250 ml</small></div><button class="btn" data-agua="250">+</button></div>
+    ${aguaBarra(r.agua || 0)}
+  </section>
+  <section class="cartao grupo-card">
+    <div class="grupo-cab"><span class="bola c-cinza">📏</span><h2>Peso, temperatura e notas</h2></div>
+    <form data-vida-form="dia-extra" autocomplete="off">
+      <div class="linha l-2">
+        <div><label>Peso (kg)</label><input name="peso" inputmode="decimal" value="${e(r.peso ?? '')}" placeholder="—"></div>
+        <div><label>Temperatura basal (°C)</label><input name="temp" inputmode="decimal" value="${e(r.temp ?? '')}" placeholder="—"></div>
+      </div>
+      <div class="linha"><div><label>Notas</label><textarea name="nota" rows="2" placeholder="Outros sintomas ou como você está se sentindo">${e(r.nota || '')}</textarea></div></div>
+      <button class="btn largo">Salvar</button>
+    </form>
+  </section>`;
+}
+
+function cicloCalendario(c, h) {
+  const ini = h.slice(0, 8) + '01';
+  const meses = verAno ? Array.from({ length: 12 }, (_, i) => somaMeses(ini, i - 10)) : [somaMeses(ini, -1), ini, somaMeses(ini, 1)];
+  return `<section class="cartao">
+    <div class="cabeca-lista"><h2>📅 ${verAno ? 'Último ano' : 'Três meses'}</h2><button class="chip" data-cal-ano="1">${verAno ? 'ver 3 meses' : 'ver o ano'}</button></div>
     ${calendario(meses)}
-    <p class="legenda"><span class="lg m"></span>menstruação <span class="lg p"></span>pode vir <u>♥</u> intimidade <span class="lg s"></span>sintomas</p>
-  </section>
+    <p class="legenda"><span class="lg m"></span>menstruação <span class="lg p"></span>pode vir <u>♥</u> intimidade <span class="lg s"></span>anotações</p>
+    <p class="dica" style="margin-top:6px">Toque num dia para ver ou anotar como ela estava.</p>
+  </section>`;
+}
 
+function cicloHistorico(c, h) {
+  const intimos = doTipo('intimo').sort((a, b) => (a.data < b.data ? 1 : -1));
+  const doMes = intimos.filter(v => v.data.slice(0, 7) === h.slice(0, 7)).length;
+  return `
   <section class="cartao">
-    <h2>${icone('coracao', 'tit')} Como ${e(D.nomeDe('b'))} está ${dm === h ? 'hoje' : `em ${dataCurta(dm)}`}</h2>
-    ${Object.entries(MARCAS).map(([grupo, itens]) => `<p class="grupo-marcas">${grupo}</p><div class="btns" style="margin:0 0 6px">${itens.map(x => `<button class="chip ${marcas.includes(x) ? 'feito' : ''}" data-marca="${e(x)}">${x}</button>`).join('')}</div>`).join('')}
-    <p class="dica">Toque num dia do calendário para anotar outro dia.</p>
-  </section>
-
-  <section class="cartao">
-    <h2>${icone('calendario', 'tit')} Menstruação</h2>
+    <h2>🩸 Registrar menstruação</h2>
     <form data-vida-form="menstruacao" autocomplete="off">
       <div class="linha l-2">
         <div><label>Começou em</label><input type="date" name="data" value="${h}" max="${h}"></div>
@@ -508,30 +568,26 @@ function telaCiclo() {
       </div>
       <button class="btn largo">Registrar</button>
     </form>
-    ${c ? `<p class="sub" style="margin-top:10px">Últimas: ${menstruacoes().slice(-5).reverse().map(m => `<button class="chip" data-vida-apagar-data="menstruacao|${m.data}">${dataCurta(m.data)} · ${m.dias || 5}d ✕</button>`).join(' ')}</p>` : '<p class="sub">Registre pelo menos o último início.</p>'}
   </section>
-
   ${c && c.intervalos.length >= 3 ? blocoAnalise(c) : ''}
-
+  ${c ? `<section class="cartao"><h2>🗓️ Menstruações</h2><ul class="lista">${menstruacoes().slice(-12).reverse().map((m, i, a) => { const prox = i ? a[i - 1].data : null; return `<li><div class="info"><b>${dataCurta(m.data)} de ${m.data.slice(0, 4)}</b><small>${m.dias || 5} dias${prox ? ` · ciclo de ${diffDias(m.data, prox)} dias` : ' · ciclo atual'}</small></div><button class="chip" data-vida-apagar-data="menstruacao|${m.data}">✕</button></li>`; }).join('')}</ul></section>` : ''}
   <section class="cartao">
-    <div class="cabeca-lista"><h2>${icone('coracao', 'tit')} Intimidade</h2><span class="sub">${doMes.length} neste mês</span></div>
-    <form data-vida-form="intimo" class="linha l-valor" style="align-items:end">
-      <div><label>Dia</label><input type="date" name="data" value="${h}" max="${h}"></div>
-      <div><button class="btn largo">Registrar</button></div>
-    </form>
-    <label class="check"><input type="checkbox" id="intProtegido"> Com proteção</label>
-    ${intimos.length ? `<ul class="lista">${intimos.slice(0, 6).map(v => `<li><div class="info"><b>${dataCurta(v.data)}</b><small>${v.protegido ? 'com proteção' : v.protegido === false ? 'sem proteção' : '—'}</small></div><button class="chip" data-vida-apagar="${e(v.id)}">✕</button></li>`).join('')}</ul>` : ''}
-  </section>
+    <div class="cabeca-lista"><h2>💗 Intimidade</h2><span class="sub">${doMes} neste mês</span></div>
+    <p class="sub" style="margin:-4px 0 8px">Anote em "Como estou", no cartão Sexo e libido. Aparece aqui e no calendário.</p>
+    ${intimos.length ? `<ul class="lista">${intimos.slice(0, 8).map(v => `<li><div class="info"><b>${dataCurta(v.data)}</b><small>${v.protegido ? 'com proteção' : v.protegido === false ? 'sem proteção' : 'sem detalhe'}</small></div><button class="chip" data-vida-apagar="${e(v.id)}">✕</button></li>`).join('')}</ul>` : '<p class="vazio">Nada registrado.</p>'}
+  </section>`;
+}
 
-  <section class="cartao">
-    <h2>${icone('alvo', 'tit')} Saúde da ${e(D.nomeDe('b'))}</h2>
+function cicloSaude() {
+  const conds = condicoes();
+  return `<section class="cartao">
+    <h2>🩺 Condições da ${e(D.nomeDe('b'))}</h2>
     <form data-vida-form="saude">
       ${Object.entries(CONDICOES).map(([k, x]) => `<label class="check"><input type="checkbox" name="cond" value="${k}" ${conds.includes(k) ? 'checked' : ''}> ${x.nome}</label>`).join('')}
       <button class="btn pequeno escuro" style="margin-top:10px">Salvar</button>
     </form>
-    ${conds.length ? `<ul class="dicas-saude">${conds.map(k => `<li><b>${CONDICOES[k].nome}:</b> ${CONDICOES[k].dica}</li>`).join('')}</ul>` : ''}
   </section>
-  <p class="dica" style="margin:0 2px 14px">As previsões são estimativas pelo histórico e não servem como método para evitar ou planejar gravidez. As dicas são gerais e não substituem a médica e o endocrinologista.</p>`;
+  ${conds.map((k, i) => `<section class="cartao dica-saude"><span class="bola ${['c-roxo', 'c-laranja', 'c-azul'][i % 3]}">${['🌸', '🍽️', '🦋'][Object.keys(CONDICOES).indexOf(k)] || '💡'}</span><div><b>${CONDICOES[k].nome}</b><p>${CONDICOES[k].dica}</p></div></section>`).join('')}`;
 }
 
 function blocoAnalise(c) {
@@ -591,11 +647,28 @@ export function aoClicar(t, { render, aviso }) {
     editandoTreino = null; render(); return true;
   }
   if (ds.calAno) { verAno = !verAno; render(); return true; }
-  if (ds.calDia) { diaMarcas = ds.calDia > hojeISO() ? hojeISO() : ds.calDia; render(); document.querySelector('.grupo-marcas')?.scrollIntoView({ block: 'center' }); return true; }
+  if (ds.calDia) { diaMarcas = ds.calDia > hojeISO() ? hojeISO() : ds.calDia; subCiclo = 'dia'; render(); window.scrollTo(0, 0); return true; }
   if (ds.marca) {
     const data = diaMarcas || hojeISO(); const atual = diaReg(data)?.marcas || [];
-    D.salvarVida({ id: `v-dia-${data}`, tipo: 'dia', data, quem: 'b', marcas: atual.includes(ds.marca) ? atual.filter(x => x !== ds.marca) : [...atual, ds.marca] });
+    const marcas = atual.includes(ds.marca) ? atual.filter(x => x !== ds.marca) : [...atual, ds.marca];
+    D.salvarVida({ id: `v-dia-${data}`, tipo: 'dia', data, quem: 'b', marcas });
+    // Sexo anotado aqui também vira registro de intimidade (calendário e contagem)
+    const sexo = ['Sexo com proteção', 'Sexo sem proteção', 'Sexo oral', 'Sexo anal'].filter(x => marcas.includes(x));
+    const ex = doTipo('intimo').find(v => v.data === data);
+    if (sexo.length) D.salvarVida({ id: ex?.id || `v-i-${data}`, tipo: 'intimo', data, protegido: marcas.includes('Sexo com proteção') ? true : marcas.includes('Sexo sem proteção') ? false : ex?.protegido });
+    else if (ex && ['Sexo com proteção', 'Sexo sem proteção', 'Sexo oral', 'Sexo anal'].includes(ds.marca)) D.removerVida(ex.id);
     render(); return true;
+  }
+  if (ds.agua) {
+    const data = diaMarcas || hojeISO(); const r = diaReg(data) || {};
+    D.salvarVida({ id: `v-dia-${data}`, tipo: 'dia', data, quem: 'b', marcas: r.marcas || [], agua: Math.max(0, (r.agua || 0) + Number(ds.agua)) });
+    render(); return true;
+  }
+  if (ds.diaNav) { const n = somaDias(diaMarcas || hojeISO(), Number(ds.diaNav)); diaMarcas = n > hojeISO() ? hojeISO() : n; render(); return true; }
+  if (ds.subAba) {
+    const [qual, k] = ds.subAba.split('|');
+    if (qual === 'ciclo') subCiclo = k; else if (qual === 'treino') subTreino = k; else subComida = k;
+    render(); window.scrollTo(0, 0); return true;
   }
   if (ds.compra) { const i = D.vidaItem(ds.compra); if (i) D.salvarVida({ id: i.id, feito: !i.feito }); render(); return true; }
   if (ds.compras === 'limpar') { compras().filter(i => i.feito).forEach(i => D.removerVida(i.id)); render(); return true; }
@@ -619,7 +692,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
+export const SELETOR = '[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;
@@ -648,6 +721,11 @@ export function aoEnviar(f, v, { aposSalvar }) {
     const existe = doTipo('menstruacao').find(x => x.data === v.data);
     D.salvarVida({ ...(existe ? { id: existe.id } : {}), tipo: 'menstruacao', data: v.data, dias, quem: 'b' });
     aposSalvar('Início registrado');
+  } else if (qual === 'dia-extra') {
+    const data = diaMarcas || hojeISO(); const r = diaReg(data) || {};
+    const n = x => { const t = String(x || '').replace(',', '.').trim(); return t ? Number(t) : null; };
+    D.salvarVida({ id: `v-dia-${data}`, tipo: 'dia', data, quem: 'b', marcas: r.marcas || [], peso: n(v.peso), temp: n(v.temp), nota: (v.nota || '').trim() });
+    aposSalvar('Anotado');
   } else if (qual === 'saude') {
     D.salvarVida({ id: 'v-saude', condicoes: [...f.querySelectorAll('input[name=cond]:checked')].map(i => i.value) });
     aposSalvar('Saúde salva');

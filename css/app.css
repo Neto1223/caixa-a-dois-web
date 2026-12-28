@@ -480,3 +480,48 @@ main { padding-top: 8px; }
 .dia-sem span { font-size: 13px; color: var(--suave); line-height: 1.3; }
 .dia-sem em { font-style: normal; font-weight: 700; color: var(--texto); margin-right: 4px; }
 .texto-receita { white-space: pre-line; font-size: 14px; line-height: 1.45; max-height: 340px; overflow: auto; padding: 12px; border-radius: 12px; background: var(--fundo); border: 1px solid var(--borda); }
+
+/* Abas internas e cartões por assunto */
+.sub-abas { position: sticky; top: calc(62px + env(safe-area-inset-top)); z-index: 4; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -6px -14px 14px; padding: 6px 14px 8px; background: var(--fundo); }
+.sub-abas::-webkit-scrollbar { display: none; }
+.sub-abas button { flex: none; border: 1px solid var(--borda); background: var(--cartao); color: var(--suave); font: inherit; font-weight: 700; font-size: 13.5px; padding: 8px 14px; border-radius: 99px; cursor: pointer; }
+.sub-abas button.ativa { background: var(--texto); border-color: var(--texto); color: var(--fundo); }
+.cards-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.mini-card { border-radius: 20px; padding: 14px; }
+.mini-card b { display: block; margin: 6px 0 4px; color: var(--texto); }
+.mini-card p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--texto); opacity: .85; }
+.mini-em { font-size: 24px; }
+.agua-linha { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; }
+.agua-barra { height: 10px; border-radius: 99px; background: var(--c-azul-claro); overflow: hidden; }
+.agua-barra i { display: block; height: 100%; background: var(--c-azul); border-radius: 99px; }
+.data-nav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; margin-bottom: 12px; }
+.data-nav button { height: 44px; border-radius: 50%; border: 1px solid var(--borda); background: var(--cartao); font-size: 22px; color: var(--texto); cursor: pointer; }
+.data-nav button:disabled { opacity: .3; }
+.data-nav b { display: block; font-size: 18px; }
+.data-nav small { color: var(--suave); font-size: 12.5px; }
+.grupo-card { padding-top: 14px; }
+.grupo-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.grupo-cab h2 { margin: 0; flex: 1; font-size: 16px; }
+.grupo-cab .bola { width: 34px; height: 34px; font-size: 17px; display: grid; place-items: center; border-radius: 12px; }
+.grupo-cab .conta { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; background: var(--texto); color: var(--fundo); font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+.marcas { display: flex; flex-wrap: wrap; gap: 6px; }
+.marca { border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 12px; border-radius: 99px; cursor: pointer; }
+.marca.ativa { border-color: var(--cor); background: var(--cor); color: #fff; font-weight: 800; }
+.agua-ctrl { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 10px; text-align: center; }
+.agua-ctrl .btn { padding: 10px 0; font-size: 22px; }
+.agua-ctrl strong { display: block; font-size: 24px; }
+.agua-ctrl small { color: var(--suave); font-size: 12px; }
+.dica-saude { display: flex; gap: 12px; align-items: flex-start; }
+.dica-saude .bola { flex: none; width: 40px; height: 40px; font-size: 20px; display: grid; place-items: center; border-radius: 14px; }
+.dica-saude p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
+.refeicoes { display: grid; gap: 8px; }
+.refeicoes li, .refeicoes li:first-child { display: block; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 16px; background: var(--fundo); }
+.refeicoes li > b { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; color: var(--texto); }
+.refeicoes li > b span { font-size: 18px; }
+.sem-cartao { margin-bottom: 14px; }
+.sem-cartao > h2 { margin: 0 2px 10px; }
+.cards-receita { display: grid; gap: 10px; margin-bottom: 10px; }
+.card-rec { border-radius: 18px; padding: 14px 16px; }
+.card-rec b { display: block; color: var(--texto); font-size: 15px; margin-bottom: 4px; }
+.card-rec ul { margin: 4px 0 0; padding-left: 18px; color: var(--texto); }
+.card-rec li { font-size: 13.5px; line-height: 1.45; margin-bottom: 3px; }
