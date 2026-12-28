@@ -1,7 +1,7 @@
 // Cardápios sugeridos que mudam toda semana, para não enjoar.
 // Kamila: só recombina as refeições que a própria nutricionista montou (mesmas porções), nada inventado.
 // Lucas: sugestão geral para ganhar massa, sem nutricionista. O app avisa isso na tela.
-import { somaDias } from './util.js?v=1.19.0';
+import { somaDias } from './util.js?v=1.19.1';
 
 const semanaN = seg => Math.round(new Date(`${seg}T12:00:00Z`).getTime() / (7 * 864e5));
 
@@ -183,20 +183,43 @@ export const ESTIMATIVA = {
 };
 
 // Quantas refeições por dia: junta refeições vizinhas sem tirar nada, então o total do dia é o mesmo
-const JUNTAR = {
-  7: [],
-  6: [['lanche', 'lanche2']],
-  5: [['lanche', 'lanche2'], ['jantar', 'ceia']],
-  4: [['cafe', 'colacao'], ['lanche', 'lanche2'], ['jantar', 'ceia']],
+// Menos refeições por dia: as que saem são espalhadas por tipo de alimento,
+// e o almoço e o jantar ganham porções maiores (antes ia tudo para o café, que ficava enorme).
+const SAI = { 7: [], 6: ['lanche2'], 5: ['lanche2', 'ceia'], 4: ['colacao', 'lanche2', 'ceia'] };
+// Para onde vai cada alimento, em ordem de preferência (a primeira refeição que ainda não está cheia)
+const DESTINO = {
+  colacao: c => c === 'fruta' || c === 'outro' ? ['almoco', 'lanche'] : ['lanche', 'cafe', 'almoco'],  // fruta vira sobremesa do almoço
+  lanche2: () => ['lanche'],
+  ceia: c => c === 'carbo' || c === 'prot' ? ['lanche'] : ['jantar', 'lanche'],              // iogurte ou fruta: sobremesa do jantar
 };
+const CHEIA = { cafe: 4, lanche: 3, almoco: 7, jantar: 7 };
+const REFORCO = { 6: 1, 5: 1.25, 4: 1.5 };   // quanto o almoço e o jantar crescem
 export function porRefeicoes(cardapio, n) {
-  if (!cardapio || !JUNTAR[n]) return cardapio;
-  const c = { ...cardapio };
-  for (const [fica, sai] of JUNTAR[n]) {
-    if (c[sai]) c[fica] = [c[fica], c[sai]].filter(Boolean).join('; ');
-    delete c[sai];
+  if (!cardapio || !SAI[n]) return cardapio;
+  const L = {};
+  for (const [k, t] of Object.entries(cardapio)) L[k] = t ? itens(t) : [];
+  const f = REFORCO[n] || 1;
+  if (f > 1) for (const k of ['almoco', 'jantar']) {
+    L[k] = (L[k] || []).map(it => {
+      const c = categoria(it.nome);
+      return (c === 'prot' || c === 'carbo' || c === 'leg') && it.qtd ? { ...it, qtd: escala(it.qtd, f) } : it;
+    });
   }
-  return c;
+  for (const sai of SAI[n]) {
+    for (const it of L[sai] || []) {
+      const opc = DESTINO[sai](categoria(it.nome) || 'outro').filter(k => k in L);
+      const dest = opc.find(k => L[k].length < (CHEIA[k] || 6)) || (opc.length > 1 ? opc[opc.length - 1] : null);
+      if (!dest) continue; // refeição já cheia: o almoço e o jantar maiores compensam
+      if (!L[dest]) L[dest] = [];
+      if (L[dest].some(x => sem(x.nome) === sem(it.nome))) continue;   // não repete alimento
+      if (categoria(it.nome) === 'carbo' && ['cafe', 'lanche'].includes(dest) && L[dest].filter(x => categoria(x.nome) === 'carbo').length >= 2) continue; // no máximo 2 pães/carbos no lanche e no café
+      L[dest].push(it);
+    }
+    delete L[sai];
+  }
+  const out = {};
+  for (const [k, l] of Object.entries(L)) out[k] = l.length ? juntar(l) : '';
+  return out;
 }
 export const REFEICOES_PADRAO = { a: 6, b: 7 };
 
@@ -215,7 +238,7 @@ export const itens = t => String(t || '').split(';').map(x => x.trim()).filter(B
 const juntar = l => l.map(i => (i.qtd ? (/\(/.test(i.raw) ? i.raw.replace(/\([^)]*\)/, `(${i.qtd})`) : `${i.raw} (${i.qtd})`) : i.raw)).join('; ');
 export function categoria(nome) {
   const n = sem(nome);
-  if (/^(arroz|macarr|batata|pao|tapioca|cuscuz|biscoit|panqueca|torrada|aveia|granola|mandioca|inhame|wrap)/.test(n)) return 'carbo';
+  if (/^(arroz|macarr|batata|pao|tapioca|cuscuz|sanduiche|crepioca|biscoit|panqueca|torrada|aveia|granola|mandioca|inhame|wrap)/.test(n)) return 'carbo';
   if (/bife|frango|peixe|atum|sardinha|carne|file|salmao|tilapia|peito de|sobrecoxa|\bovos?\b|omelete|escondidinho/.test(n)) return 'prot';
   if (/feijao|lentilha|grao de bico|ervilha/.test(n)) return 'leg';
   if (/leite|iogurte|queijo|cottage|ricota|requeijao/.test(n)) return 'lat';
@@ -228,6 +251,7 @@ const numDe = q => { const m = String(q).match(/^\s*(½|⅓|¼|¾|\d+(?:[.,]\d+)
 const PLURAL = { pegador: 'pegadores', fatia: 'fatias', colher: 'colheres', concha: 'conchas', pote: 'potes', copo: 'copos', 'pedaço': 'pedaços', 'filé': 'filés', xícara: 'xícaras' };
 function escala(q, f) {
   const n = numDe(q); if (n == null) return q;
+  if (/^\s*\d+(?:[.,]\d+)?\s*(g|ml)\b/i.test(String(q))) return String(q).replace(/^\s*\d+(?:[.,]\d+)?/, String(Math.round(n * f / 10) * 10)); // gramas: de 10 em 10
   const v = Math.round(n * f * 2) / 2;
   const txt = v === 0.5 ? '½' : Number.isInteger(v) ? String(v) : `${Math.floor(v)} e ½`;
   let resto = String(q).replace(/^\s*(½|⅓|¼|¾|\d+(?:[.,]\d+)?)/, '').trim();
