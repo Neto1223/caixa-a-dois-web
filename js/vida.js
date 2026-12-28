@@ -1,12 +1,14 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.7.0';
-import { hojeISO, somaDias, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.7.0';
-import { icone } from './icones.js?v=1.7.0';
+import * as D from './dados.js?v=1.8.0';
+import { hojeISO, somaDias, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.8.0';
+import { icone } from './icones.js?v=1.8.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let diaCardapio = null; // 0..6
 let editandoTreino = null;
+let timer = null;       // { fim, total } do descanso
+let tickTimer = null;
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const SEMANA_LONGA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -46,7 +48,8 @@ const FASES = {
 
 // ---------- telas ----------
 export function tela() {
-  if (sub === 'treino') return telaTreino();
+  if (sub === 'sessao' && sessaoAtual()) return telaSessao();
+  if (sub === 'treino' || sub === 'sessao') return telaTreino();
   if (sub === 'alimentacao') return telaAlimentacao();
   if (sub === 'ciclo') return telaCiclo();
   return telaInicio();
@@ -84,15 +87,138 @@ function telaInicio() {
   </section>`;
 }
 
+// ---------- Treino com cargas ----------
+// "Agachamento 3x12" → { nome, series: 3, reps: '12' }. Repetições podem ser texto ("30s").
+export function lerExercicio(linha) {
+  const m = linha.trim().match(/^(.*?)\s+(\d+)\s*[x×]\s*([\w,.]+)\s*(.*)$/i);
+  if (!m) return { nome: linha.trim(), series: 3, reps: '' };
+  return { nome: m[1].trim(), series: Math.min(10, Number(m[2])), reps: m[3], obs: m[4].trim() };
+}
+const chave = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+const sessoes = quem => doTipo('sessao').filter(x => !quem || x.quem === quem).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : (b.atualizadoEm || 0) - (a.atualizadoEm || 0)));
+const num = t => { const n = parseFloat(String(t ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+const kgTxt = n => `${String(Math.round(n * 10) / 10).replace('.', ',')} kg`;
+
+// Última vez que a pessoa fez esse exercício
+export function ultimaVez(quem, nome) {
+  for (const se of sessoes(quem)) {
+    const ex = (se.exercicios || []).find(x => chave(x.nome) === chave(nome));
+    if (ex && ex.series?.some(z => z.feito)) return { data: se.data, series: ex.series.filter(z => z.feito) };
+  }
+  return null;
+}
+
+// Progressão simples: se bateu as repetições em todas as séries com a mesma carga, sugere +2,5 kg
+export function sugestao(quem, ex) {
+  const u = ultimaVez(quem, ex.nome);
+  const alvo = parseInt(ex.reps, 10);
+  if (!u || !alvo) return null;
+  const kg = Math.max(...u.series.map(z => num(z.kg)));
+  if (!kg) return null;
+  const bateu = u.series.length >= ex.series && u.series.every(z => num(z.reps) >= alvo);
+  return bateu ? { kg: kg + 2.5, motivo: `fez ${u.series.length}×${alvo} com ${kgTxt(kg)}` } : null;
+}
+
+// Evolução: maior carga de cada sessão, por exercício
+export function evolucao(quem) {
+  const mapa = {};
+  for (const se of [...sessoes(quem)].reverse()) for (const ex of se.exercicios || []) {
+    const feitos = (ex.series || []).filter(z => z.feito && num(z.kg));
+    if (!feitos.length) continue;
+    const k = chave(ex.nome);
+    (mapa[k] ||= { nome: ex.nome, pontos: [] }).pontos.push({ data: se.data, kg: Math.max(...feitos.map(z => num(z.kg))) });
+  }
+  return Object.values(mapa).sort((a, b) => b.pontos.length - a.pontos.length);
+}
+
+const sessaoAtual = () => D.get().local.sessaoTreino || null;
+const guardarSessao = se => D.salvarLocal({ sessaoTreino: se });
+
+function comecarSessao(treinoId, quem) {
+  const t = (D.vidaItem('v-treinos')?.itens || []).find(x => x.id === treinoId);
+  if (!t) return;
+  const exercicios = (t.exercicios || '').split('\n').filter(x => x.trim()).map(lerExercicio).map(ex => {
+    const u = ultimaVez(quem, ex.nome); const sg = sugestao(quem, ex);
+    return { nome: ex.nome, alvo: ex.reps, obs: ex.obs || '',
+      series: Array.from({ length: ex.series }, (_, i) => ({ kg: sg ? String(sg.kg).replace('.', ',') : (u?.series[i] || u?.series[u.series.length - 1])?.kg || '', reps: (u?.series[i]?.reps) || String(parseInt(ex.reps, 10) || ''), feito: false })),
+      sugestao: sg?.motivo || '' };
+  });
+  guardarSessao({ treino: t.id, nomeTreino: t.nome, quem, inicio: Date.now(), descanso: 90, exercicios });
+  sub = 'sessao';
+}
+
+function telaSessao() {
+  const se = sessaoAtual();
+  const feitas = se.exercicios.reduce((n, ex) => n + ex.series.filter(z => z.feito).length, 0);
+  const total = se.exercicios.reduce((n, ex) => n + ex.series.length, 0);
+  return `
+  <div class="topo"><div><button class="voltar" data-sessao="sair">‹ Treino</button><h1>${e(se.nomeTreino)}</h1><p class="sub">${e(D.nomeDe(se.quem))} · ${feitas} de ${total} séries</p></div></div>
+  <div class="barra" style="margin:-6px 0 14px"><i style="width:${total ? Math.round(feitas / total * 100) : 0}%"></i></div>
+  ${timer ? `<div class="descanso" id="descanso"><span>Descanso</span><b id="descansoTempo">${fmtTempo(Math.max(0, Math.ceil((timer.fim - Date.now()) / 1000)))}</b>
+    <button class="chip" data-descanso="-15">−15s</button><button class="chip" data-descanso="15">+15s</button><button class="chip" data-descanso="0">pular</button></div>` : ''}
+  ${se.exercicios.map((ex, i) => {
+    const u = ultimaVez(se.quem, ex.nome);
+    return `<section class="cartao exercicio">
+      <div class="cabeca-lista"><h2>${e(ex.nome)}</h2><span class="sub">${ex.series.length}×${e(ex.alvo || '—')}</span></div>
+      <p class="sub" style="margin:-6px 0 8px">${u ? `Última vez (${dataCurta(u.data)}): ${u.series.map(z => `${e(z.kg || '0')}×${e(z.reps || '?')}`).join(' · ')}` : 'Primeira vez: anote a carga que usar.'}${ex.sugestao ? `<br><b class="sobe">↑ Sugestão: ${e(ex.series[0].kg)} kg</b> (na última, ${e(ex.sugestao)})` : ''}</p>
+      <table class="series"><tr><th>Série</th><th>Carga (kg)</th><th>Reps</th><th></th></tr>
+      ${ex.series.map((z, j) => `<tr class="${z.feito ? 'ok' : ''}"><td>${j + 1}</td>
+        <td><input inputmode="decimal" value="${e(z.kg)}" data-s="${i}|${j}|kg" placeholder="0"></td>
+        <td><input inputmode="numeric" value="${e(z.reps)}" data-s="${i}|${j}|reps" placeholder="0"></td>
+        <td><button class="check-serie ${z.feito ? 'feito' : ''}" data-serie="${i}|${j}" aria-label="Série feita">✓</button></td></tr>`).join('')}
+      </table>
+      <div class="btns" style="margin:8px 0 0"><button class="chip" data-serie-mais="${i}">+ série</button></div>
+    </section>`;
+  }).join('')}
+  <div class="linha l-2">
+    <div><label>Descanso entre séries</label><select data-descanso-padrao>${[45, 60, 90, 120, 180].map(n => `<option value="${n}" ${se.descanso === n ? 'selected' : ''}>${fmtTempo(n)}</option>`).join('')}</select></div>
+    <div style="align-self:end"><button class="btn largo" data-sessao="terminar">Terminar treino</button></div>
+  </div>
+  <button class="btn perigo largo" data-sessao="descartar" style="margin-bottom:14px">Descartar este treino</button>`;
+}
+
+const fmtTempo = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+function iniciarDescanso(seg, aviso) {
+  timer = { fim: Date.now() + seg * 1000 };
+  clearInterval(tickTimer);
+  tickTimer = setInterval(() => {
+    if (!timer) return clearInterval(tickTimer);
+    const resta = Math.ceil((timer.fim - Date.now()) / 1000);
+    const el = document.getElementById('descansoTempo');
+    if (el) el.textContent = fmtTempo(Math.max(0, resta));
+    if (resta <= 0) {
+      timer = null; clearInterval(tickTimer);
+      document.getElementById('descanso')?.remove();
+      navigator.vibrate?.([300, 120, 300]);
+      aviso('Descanso acabou: próxima série 💪');
+    }
+  }, 500);
+}
+
+function terminarSessao(aviso) {
+  const se = sessaoAtual();
+  const exercicios = se.exercicios.map(ex => ({ nome: ex.nome, alvo: ex.alvo, series: ex.series.map(z => ({ kg: z.kg, reps: z.reps, feito: z.feito })) }));
+  if (!exercicios.some(ex => ex.series.some(z => z.feito))) { aviso('Marque pelo menos uma série feita'); return false; }
+  D.salvarVida({ tipo: 'sessao', data: hojeISO(), quem: se.quem, treino: se.treino, nomeTreino: se.nomeTreino, minutos: Math.round((Date.now() - se.inicio) / 60000), exercicios });
+  guardarSessao(null); timer = null; sub = 'treino';
+  return true;
+}
+
+// Volume (carga × repetições) somado da sessão
+const volume = se => (se.exercicios || []).reduce((t, ex) => t + ex.series.filter(z => z.feito).reduce((s, z) => s + num(z.kg) * num(z.reps), 0), 0);
+
 // ---------- Treino ----------
 function telaTreino() {
   const h = hojeISO(); const ds = diaSemana(h);
   const itens = D.vidaItem('v-treinos')?.itens || [];
-  const feitos = doTipo('treino-feito');
+  const feitos = [...doTipo('treino-feito'), ...doTipo('sessao')];
+  const aberta = sessaoAtual();
   const ultimos7 = Array.from({ length: 7 }, (_, i) => somaDias(h, i - 6));
   const ed = editandoTreino === 'novo' ? {} : itens.find(t => t.id === editandoTreino);
   return `
   ${voltar('Treino')}
+  ${aberta ? `<button class="aviso-sessao" data-sessao="voltar">▶ Treino em andamento: <b>${e(aberta.nomeTreino)}</b> (${e(D.nomeDe(aberta.quem))}). Toque para continuar.</button>` : ''}
   <section class="cartao">
     <h2>Últimos 7 dias</h2>
     <table class="semana-treino"><tr><td></td>${ultimos7.map(d => `<th>${SEMANA[diaSemana(d)][0]}<small>${partes(d).d}</small></th>`).join('')}<td></td></tr>
@@ -106,14 +232,18 @@ function telaTreino() {
     return `<section class="cartao treino ${hoje ? 'de-hoje' : ''}">
       <div class="cabeca-lista"><h2>${e(t.nome)}</h2><button class="chip" data-treino-editar="${e(t.id)}">editar</button></div>
       <p class="sub" style="margin:-6px 0 8px">${(t.dias || []).map(d => SEMANA[d]).join(', ') || 'sem dia fixo'} · ${t.quem === 'casal' ? 'os dois' : e(D.nomeDe(t.quem))}${hoje ? ' · <b>é hoje!</b>' : ''}</p>
-      ${t.exercicios ? `<ul class="exercicios">${t.exercicios.split('\n').filter(Boolean).map(x => `<li>${e(x)}</li>`).join('')}</ul>` : ''}
+      ${t.exercicios ? `<ul class="exercicios">${t.exercicios.split('\n').filter(x => x.trim()).map(lerExercicio).map(ex => {
+        const us = quem.map(([q, n]) => { const u = ultimaVez(q, ex.nome); return u ? `${e(n)}: ${kgTxt(Math.max(...u.series.map(z => num(z.kg))))}` : ''; }).filter(Boolean).join(' · ');
+        return `<li><b>${e(ex.nome)}</b> ${ex.series}×${e(ex.reps || '—')}${us ? `<small>${us}</small>` : ''}</li>`; }).join('')}</ul>` : ''}
       <div class="btns" style="margin:10px 0 0">${quem.map(([q, nome]) => { const feito = feitos.find(f => f.quem === q && f.data === h && f.treino === t.id); return feito
-        ? `<button class="chip feito" data-treino-desfazer="${e(feito.id)}">✓ ${e(nome)} treinou</button>`
-        : `<button class="chip" data-treino-feito="${e(t.id)}" data-quem="${q}">${e(nome)} treinou hoje</button>`; }).join('')}</div>
+        ? `<button class="chip feito" ${feito.tipo === 'treino-feito' ? `data-treino-desfazer="${e(feito.id)}"` : ''}>✓ ${e(nome)} treinou</button>`
+        : `<button class="btn pequeno" data-treino-comecar="${e(t.id)}" data-quem="${q}">▶ ${e(nome)}: começar</button>`; }).join('')}</div>
     </section>`;
   }).join('')}
 
-  ${ed ? formTreino(ed) : `<button class="btn largo" data-treino-editar="novo">+ Novo treino</button>`}
+  ${ed ? formTreino(ed) : `<button class="btn largo" data-treino-editar="novo" style="margin-bottom:14px">+ Novo treino</button>`}
+  ${blocoEvolucao()}
+  ${blocoHistorico()}
   <p class="dica" style="margin:12px 2px">Escreva um exercício por linha, por exemplo “Agachamento 3x12”. Se tiverem uma planilha de academia, me mandem que eu cadastro.</p>`;
 }
 
@@ -130,6 +260,26 @@ function formTreino(t) {
       <div class="linha" style="margin-top:10px"><div><label>Exercícios (um por linha)</label><textarea name="exercicios" placeholder="Agachamento 3x12&#10;Leg press 3x10&#10;Prancha 3x30s">${e(t.exercicios || '')}</textarea></div></div>
       <div class="btns" style="margin:0"><button class="btn">Salvar</button>${t.id ? `<button type="button" class="btn perigo" data-treino-apagar="${e(t.id)}">Apagar</button>` : ''}<button type="button" class="btn contorno" data-treino-editar="">Cancelar</button></div>
     </form></section>`;
+}
+
+function blocoEvolucao() {
+  const linhas = pessoas().map(([q, nome]) => ({ q, nome, ev: evolucao(q).filter(x => x.pontos.length) })).filter(x => x.ev.length);
+  if (!linhas.length) return '';
+  return `<section class="cartao"><h2>${icone('alvo', 'tit')} Evolução das cargas</h2>
+    ${linhas.map(({ nome, ev }) => `<p class="quem-ev">${e(nome)}</p>${ev.slice(0, 8).map(x => {
+      const pts = x.pontos.slice(-8); const max = Math.max(...pts.map(p => p.kg)); const dif = pts[pts.length - 1].kg - pts[0].kg;
+      return `<div class="ev"><div class="ev-cab"><b>${e(x.nome)}</b><span>${kgTxt(pts[pts.length - 1].kg)}${pts.length > 1 && dif ? ` <em class="${dif > 0 ? 'sobe' : ''}">${dif > 0 ? '+' : ''}${kgTxt(dif)}</em>` : ''}</span></div>
+        <div class="ev-barras">${pts.map(p => `<i style="height:${Math.max(12, Math.round(p.kg / max * 100))}%" title="${dataCurta(p.data)}: ${kgTxt(p.kg)}"></i>`).join('')}</div></div>`;
+    }).join('')}`).join('')}
+  </section>`;
+}
+
+function blocoHistorico() {
+  const ss = sessoes().slice(0, 8);
+  if (!ss.length) return '';
+  return `<section class="cartao"><h2>${icone('calendario', 'tit')} Últimos treinos</h2><ul class="lista">
+    ${ss.map(se => `<li><div class="info"><b>${e(se.nomeTreino || 'Treino')} · ${e(D.nomeDe(se.quem))}</b><small>${dataCurta(se.data)} · ${se.minutos || 0} min · volume ${Math.round(volume(se)).toLocaleString('pt-BR')} kg</small></div><button class="chip" data-vida-apagar="${e(se.id)}">✕</button></li>`).join('')}
+  </ul></section>`;
 }
 
 // ---------- Alimentação ----------
@@ -204,6 +354,32 @@ function telaCiclo() {
 export function aoClicar(t, { render, aviso }) {
   const ds = t.dataset;
   if (ds.vida !== undefined) { sub = ds.vida; editandoTreino = null; render(); window.scrollTo(0, 0); return true; }
+  if (ds.treinoComecar) {
+    if (sessaoAtual() && !confirm('Já tem um treino em andamento. Descartar e começar outro?')) { sub = 'sessao'; render(); return true; }
+    comecarSessao(ds.treinoComecar, ds.quem); render(); window.scrollTo(0, 0); return true;
+  }
+  if (ds.sessao) {
+    if (ds.sessao === 'sair') sub = 'treino';
+    if (ds.sessao === 'voltar') sub = 'sessao';
+    if (ds.sessao === 'terminar' && terminarSessao(aviso)) aviso('Treino salvo! 💪');
+    if (ds.sessao === 'descartar' && confirm('Descartar este treino? O que foi anotado nele se perde.')) { guardarSessao(null); timer = null; sub = 'treino'; }
+    render(); window.scrollTo(0, 0); return true;
+  }
+  if (ds.serie) {
+    const [i, j] = ds.serie.split('|').map(Number); const se = sessaoAtual();
+    const z = se.exercicios[i].series[j]; z.feito = !z.feito; guardarSessao(se);
+    if (z.feito) iniciarDescanso(se.descanso || 90, aviso);
+    render(); return true;
+  }
+  if (ds.serieMais) {
+    const se = sessaoAtual(); const ex = se.exercicios[Number(ds.serieMais)]; const ult = ex.series[ex.series.length - 1] || {};
+    ex.series.push({ kg: ult.kg || '', reps: ult.reps || '', feito: false }); guardarSessao(se); render(); return true;
+  }
+  if (ds.descanso !== undefined) {
+    const n = Number(ds.descanso);
+    if (!n) { timer = null; clearInterval(tickTimer); } else if (timer) timer.fim += n * 1000;
+    render(); return true;
+  }
   if (ds.treinoEditar !== undefined) { editandoTreino = ds.treinoEditar || null; render(); return true; }
   if (ds.treinoFeito) { D.salvarVida({ tipo: 'treino-feito', data: hojeISO(), quem: ds.quem, treino: ds.treinoFeito }); aviso('Treino registrado 💪'); render(); return true; }
   if (ds.treinoDesfazer) { D.removerVida(ds.treinoDesfazer); render(); return true; }
@@ -221,7 +397,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
+export const SELETOR = '[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;
@@ -248,4 +424,17 @@ export function aoEnviar(f, v, { aposSalvar }) {
     aposSalvar('Registrado ❤️');
   }
   return true;
+}
+
+// Campos de carga e repetições do treino em andamento (evento change)
+export function aoMudar(alvo) {
+  const se = sessaoAtual();
+  if (!se) return false;
+  if (alvo.dataset.s) {
+    const [i, j, campo] = alvo.dataset.s.split('|');
+    se.exercicios[Number(i)].series[Number(j)][campo] = alvo.value.trim();
+    guardarSessao(se); return true;
+  }
+  if (alvo.hasAttribute('data-descanso-padrao')) { se.descanso = Number(alvo.value); guardarSessao(se); return true; }
+  return false;
 }

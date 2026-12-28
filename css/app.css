@@ -393,3 +393,27 @@ dialog[open] { animation: subir .18s ease-out; }
 .dias-semana input:checked + span { background: var(--lima); color: var(--noite); border-color: transparent; }
 .ciclo-heroi { background: radial-gradient(120% 140% at 100% 0%, #ff9cc2 0%, rgba(255,156,194,0) 55%), linear-gradient(135deg, #8a2350 0%, #c2416f 60%, #e0668f 100%); box-shadow: 0 10px 26px rgba(160,40,90,.25); cursor: default; }
 @media (max-width: 380px) { .abas button span { font-size: 10.5px; } }
+
+/* Treino com cargas */
+.exercicios li small { display: block; color: var(--suave); font-size: 12px; }
+.aviso-sessao { width: 100%; text-align: left; background: var(--c-laranja-claro); color: var(--texto); border: 1px solid var(--c-laranja); border-radius: 14px; padding: 11px 13px; font: inherit; margin-bottom: 14px; cursor: pointer; }
+.series { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.series th { font-size: 11.5px; color: var(--suave); font-weight: 700; text-align: left; padding: 0 4px 4px; }
+.series td { padding: 4px; }
+.series td:first-child { width: 34px; font-weight: 800; color: var(--suave); text-align: center; }
+.series input { padding: 9px 10px; text-align: center; font-weight: 700; }
+.series tr.ok input { background: var(--verde-escuro); border-color: transparent; }
+.check-serie { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--borda); background: var(--cartao2); color: var(--suave); font-size: 18px; font-weight: 800; cursor: pointer; }
+.check-serie.feito { background: var(--lima); color: var(--noite); border-color: transparent; }
+.descanso { position: sticky; top: calc(8px + env(safe-area-inset-top)); z-index: 4; display: flex; align-items: center; gap: 8px; background: var(--noite); color: var(--creme); border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 8px 20px rgba(31,42,5,.3); }
+.descanso span { font-size: 13px; opacity: .85; }
+.descanso b { font-size: 24px; flex: 1; font-variant-numeric: tabular-nums; }
+.descanso .chip { background: rgba(241,251,211,.12); color: var(--creme); border-color: transparent; }
+.sobe { color: var(--verde); font-style: normal; }
+.quem-ev { font-weight: 800; margin: 6px 0 4px; }
+.ev { padding: 8px 0; border-top: 1px solid var(--borda); }
+.ev-cab { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.ev-cab span { font-weight: 700; white-space: nowrap; }
+.ev-barras { display: flex; align-items: flex-end; gap: 4px; height: 38px; margin-top: 6px; }
+.ev-barras i { flex: 1; max-width: 28px; background: var(--lima); border-radius: 5px 5px 2px 2px; opacity: .85; }
+.ev-barras i:last-child { background: var(--oliva); opacity: 1; }
