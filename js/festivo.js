@@ -1,7 +1,7 @@
 // Temas festivos: Natal (neve e luzinhas) e Advento (coroa com velas, estrela e calendário com versículos).
 // Só aparência: funciona no app instalado e no PC sem baixar nada.
-import * as D from './dados.js?v=1.15.0';
-import { hojeISO, somaDias, escapar as e } from './util.js?v=1.15.0';
+import * as D from './dados.js?v=1.15.1';
+import { hojeISO, somaDias, escapar as e } from './util.js?v=1.15.1';
 
 export const FESTIVOS = ['natal', 'advento'];
 export const ehFestivo = t => FESTIVOS.includes(t);
@@ -44,7 +44,7 @@ function iniciar(tipo) {
   };
   passo();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else if (tela && tipoAtual) { const t = tipoAtual; tipoAtual = ''; tela.remove(); tela = null; iniciar(t); } });
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else if (tela && tipoAtual) { const t = tipoAtual; tipoAtual = ''; tela.remove(); tela = null; iniciar(t); } });
 
 export function aplicar(tema) {
   const raiz = document.documentElement;
