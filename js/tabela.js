@@ -1,3 +1,4 @@
+import { bolinhaTipo } from './icones.js';
 // Tabela de saldos do mês, dia a dia: o que entrou, o que saiu e como fica o saldo em cada dia.
 // No celular mostra uma coluna por vez (escolhida nos chips); no computador mostra todas.
 import * as D from './dados.js';
@@ -79,7 +80,7 @@ export function telaTabela() {
     <h2>${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)}</h2>
     <button data-tmes="1" aria-label="Próximo mês">›</button>
   </div>
-  <div class="cols-tabela">${COLUNAS.map(c => `<button class="chip ${c.id === coluna ? 'feito' : ''}" data-coluna="${c.id}">${c.nome}</button>`).join('')}
+  <div class="cols-tabela">${COLUNAS.map(c => `<button class="chip ${c.id === coluna ? 'feito' : ''}" data-coluna="${c.id}">${bolinhaTipo(c.id, true)}${c.nome}</button>`).join('')}
     ${mes !== inicioDoMes(h) ? '<button class="chip" data-tmes="hoje">Hoje</button>' : ''}</div>
   <section class="cartao tabela-cartao">
     <table class="tab-saldos">

@@ -8,6 +8,7 @@ import * as F from './fatura.js';
 import * as M from './metas.js';
 import * as T from './tabela.js';
 import * as J from './jornada.js';
+import * as I from './icones.js';
 import { definirSaldoHoje } from './guia.js';
 import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js';
 import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
@@ -19,7 +20,6 @@ import {
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
 let aba = location.hash.slice(1) || 'diario';
-let tipoNovo = 'saida';
 let mesVisto = inicioDoMes(hojeISO());
 let janelaHorizonte = 90;
 let ultimaSimulacao = null;
@@ -63,117 +63,154 @@ function opcoesQuem(sel) {
 
 function itemMov(m, { mostrarData = true } = {}) {
   const feito = m.data <= hoje();
-  const det = [mostrarData ? dataCurta(m.data) : '', m.categoria, m.quem !== 'casal' ? D.nomeDe(m.quem) : '', m.recorrente ? (m.repetir === 'mensal' ? 'todo mês' : 'parcela') : '', m.meio ? (m.meio === 'credito' && m.valor < 0 ? 'crédito · vai para a fatura' : NOMES_MEIO[m.meio]) : '', m.origem === 'notificacao' ? 'via notificação' : '']
+  const det = [mostrarData ? dataCurta(m.data) : '', m.quem !== 'casal' ? D.nomeDe(m.quem) : '', m.recorrente ? ({ mensal: 'todo mês', diario: 'estimativa' }[m.repetir] || 'parcela') : '', m.meio ? (m.meio === 'credito' && m.valor < 0 ? 'no crédito' : NOMES_MEIO[m.meio]) : '', m.origem === 'notificacao' ? 'via notificação' : '']
     .filter(Boolean).join(' · ');
-  return `<li>
+  return `<li class="mov">
+    ${I.bolinha(m.categoria, m.tipo)}
     <div class="info" data-editar="${e(m.id)}" data-occ="${e(m.dataOriginal)}">
-      <b>${e(m.descricao)}</b><small>${e(det)}</small>
+      <b>${e(m.descricao)}</b><small>${e(det || m.categoria || '')}</small>
     </div>
-    <span class="valor ${m.valor > 0 ? 'pos' : ''} ${m.meio === 'credito' && m.valor < 0 ? 'cartao' : ''}">${reais(m.valor, { sinal: true })}</span>
-    ${feito ? `<span class="chip feito">✓ feito</span>` : `<button class="chip" data-feito="${e(m.id)}" data-occ="${e(m.dataOriginal)}" title="Marcar como feito hoje">previsto</button>`}
+    <div class="lado">
+      <span class="valor ${m.valor > 0 ? 'pos' : ''} ${m.meio === 'credito' && m.valor < 0 ? 'cartao' : ''}">${reais(m.valor, { sinal: true })}</span>
+      ${feito ? `<span class="estado feito">✓ feito</span>` : `<button class="estado" data-feito="${e(m.id)}" data-occ="${e(m.dataOriginal)}" title="Marcar como feito hoje">previsto</button>`}
+    </div>
   </li>`;
 }
 
 // ---------- DIÁRIO ----------
+const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
 function telaDiario() {
   const st = D.get();
   const h = hoje();
   const k = indicadores(st.cfg, M.comPrevisao(D.lista(), h), h);
   const movsHoje = [...movimentos(D.lista(), h, h), ...movimentos(D.lista(), h, h, { cartao: true })];
-  const proximos = movimentos(D.lista(), somaDias(h, 1), somaDias(h, 45)).slice(0, 15);
+  const proximos = movimentos(D.lista(), somaDias(h, 1), somaDias(h, 30)).slice(0, 8);
   const caixa = st.local.caixaEntrada;
+  const nome = st.local.configurado ? D.nomeDe(st.local.eu || 'a') : '';
+  const dataLonga = `${DIAS_SEMANA[new Date(`${h}T12:00:00Z`).getUTCDay()]}, ${new Date(`${h}T12:00:00Z`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`;
+  const aperto = k.diasNegativos > 0;
 
   return `
-  <div class="topo">
-    <div><h1>Diário</h1><p class="sub">Entrou ou saiu? Anota aqui em segundos. O futuro se ajusta sozinho.</p></div>
-    <div class="data">Hoje · <b>${dataBR(h)}</b></div>
+  <div class="ola">
+    <p>${maiuscula(dataLonga)}</p>
+    <h1>${nome ? `Oi, ${e(nome)}! 👋` : 'Caixa a Dois'}</h1>
   </div>
 
-  ${!st.local.configurado ? telaBoasVindas() : ''}
-  ${G.cartaoGuia()}
-  ${G.dica('diario')}
+  ${!st.local.configurado ? telaBoasVindas() : `
+  <section class="heroi ${aperto ? 'alerta' : ''}" data-ir="horizonte">
+    <small>Saldo da conta agora</small>
+    <strong>${reais(k.saldoHoje)}</strong>
+    <div class="heroi-linha">
+      <div><span>Fecha ${mesAno(k.fimMesQueVem.data).toLowerCase()}</span><b>${reais(k.fimMesQueVem.saldo)}</b></div>
+      <div><span>Dia mais apertado</span><b>${reais(k.pontoMaisBaixo.saldo)} <em>${dataCurta(k.pontoMaisBaixo.data)}</em></b></div>
+    </div>
+    <div class="selo-heroi">${aperto ? `⚠️ ${k.diasNegativos} ${k.diasNegativos === 1 ? 'dia' : 'dias'} no vermelho a partir de ${dataCurta(k.primeiroNegativo)}` : '✅ Sem dias no vermelho até o fim do mês que vem'}</div>
+  </section>
+
+  <div class="atalhos">
+    <button data-anotar="saida"><span class="bola c-vermelho">${I.icone('saiu')}</span>Saiu</button>
+    <button data-anotar="entrada"><span class="bola c-verde">${I.icone('entrou')}</span>Entrou</button>
+    <button data-ir="simular"><span class="bola c-roxo">${I.icone('frasco')}</span>Testar compra</button>
+    <button data-ir="fatura"><span class="bola c-laranja">${I.icone('arquivo')}</span>Fatura</button>
+  </div>
+  ${M.seletorModo()}`}
 
   ${caixa.length ? `
   <section class="cartao caixa">
-    <div class="cabeca-lista"><h2>Chegou pelo banco (${caixa.length})</h2>
-      ${caixa.length > 1 ? `<button class="btn pequeno escuro" data-acao="confirmar-todos">Confirmar todos</button>` : ''}</div>
+    <div class="cabeca-lista"><h2>${I.icone('sino', 'tit')} Chegou pelo banco (${caixa.length})</h2>
+      ${caixa.length > 1 ? `<button class="btn pequeno" data-acao="confirmar-todos">Confirmar todos</button>` : ''}</div>
     <p class="sub" style="margin:-4px 0 8px">Confira e confirme. Nada entra nas contas sem o seu toque.</p>
     <ul class="lista">${caixa.map(i => `
       <li>
+        ${I.bolinha(i.categoria, i.tipo)}
         <div class="info" data-caixa-editar="${e(i.id)}">
           <b>${e(i.descricao)}</b>
-          <small>${e([dataCurta(i.data), i.banco, i.meio ? (i.meio === 'credito' && i.tipo === 'saida' ? 'crédito · vai para a fatura' : NOMES_MEIO[i.meio]) : '', i.categoria || 'sem categoria'].filter(Boolean).join(' · '))}${i.confianca === 'baixa' ? ' · confira se entrou ou saiu' : ''}</small>
+          <small>${e([dataCurta(i.data), i.meio ? (i.meio === 'credito' && i.tipo === 'saida' ? 'crédito · vai para a fatura' : NOMES_MEIO[i.meio]) : '', i.categoria || 'sem categoria'].filter(Boolean).join(' · '))}${i.confianca === 'baixa' ? ' · confira se entrou ou saiu' : ''}</small>
           <div class="original">“${e(i.textoOriginal.slice(0, 120))}”</div>
         </div>
-        <span class="valor ${i.tipo === 'entrada' ? 'pos' : ''}">${reais(i.tipo === 'entrada' ? i.valor : -i.valor, { sinal: true })}</span>
-        <div style="display:flex;flex-direction:column;gap:6px">
-          <button class="chip feito" data-caixa-ok="${e(i.id)}">✓ ok</button>
-          <button class="chip" data-caixa-fora="${e(i.id)}">ignorar</button>
+        <div class="acoes-caixa">
+          <span class="valor ${i.tipo === 'entrada' ? 'pos' : ''}">${reais(i.tipo === 'entrada' ? i.valor : -i.valor, { sinal: true })}</span>
+          <div><button class="chip feito" data-caixa-ok="${e(i.id)}">✓ ok</button>
+          <button class="chip" data-caixa-fora="${e(i.id)}">ignorar</button></div>
         </div>
       </li>`).join('')}
     </ul>
   </section>` : ''}
 
+  ${G.cartaoGuia()}
+
   <section class="cartao">
-    <h2>Anotar agora</h2>
-    <div class="alterna">
-      <button type="button" class="${tipoNovo === 'saida' ? 'ativo saiu' : ''}" data-tipo="saida">− Saiu</button>
-      <button type="button" class="${tipoNovo === 'entrada' ? 'ativo entrou' : ''}" data-tipo="entrada">+ Entrou</button>
-    </div>
-    <form id="formNovo" autocomplete="off">
-      <div class="linha l-valor">
-        <div><label for="nDesc">O que foi</label><input id="nDesc" name="descricao" placeholder="Ex.: Mercado da semana" required></div>
-        <div class="campo-valor"><label for="nValor">Valor (R$)</label><input id="nValor" name="valor" inputmode="decimal" placeholder="0,00" required></div>
-      </div>
-      <div class="linha l-2">
-        <div><label for="nData">Data</label><input id="nData" type="date" name="data" value="${h}" required></div>
-        <div><label for="nCat">Categoria</label><select id="nCat" name="categoria">${opcoesCategoria(tipoNovo === 'entrada' ? 'Receita' : '')}</select></div>
-      </div>
-      <div class="linha l-2">
-        <div><label for="nQuem">De quem</label><select id="nQuem" name="quem">${opcoesQuem('casal')}</select></div>
-        <div><label for="nMeio">Como foi pago</label><select id="nMeio" name="meio">${opcoesMeio('', tipoNovo)}</select></div>
-      </div>
-      <div class="linha l-2">
-        <div><label for="nRep">Repetir</label>
-          <select id="nRep" name="repetir">
-            <option value="once">só desta vez</option>
-            <option value="mensal">todo mês</option>
-            <option value="parcelas">parcelado</option>
-          </select></div>
-      </div>
-      <div class="linha" id="campoParcelas" hidden>
-        <div><label for="nParc">Em quantas vezes? (o valor acima é o total)</label><input id="nParc" name="parcelas" type="number" min="2" max="72" value="2"></div>
-      </div>
-      <button class="btn largo">Anotar</button>
-      <p class="dica">Data de hoje ou passada entra como feito. Data futura entra como previsto.</p>
-    </form>
+    <div class="cabeca-lista"><h2>${I.icone('calendario', 'tit')} Hoje</h2></div>
+    ${movsHoje.length ? `<ul class="lista">${movsHoje.map(m => itemMov(m, { mostrarData: false })).join('')}</ul>` : `<p class="vazio">Nada anotado hoje ainda. Toque no <b>+</b> para anotar.</p>`}
   </section>
-
-  ${M.seletorModo()}
-  <div class="kpis">
-    <div class="kpi"><small>Fecha ${mesAno(k.fimMesQueVem.data)}</small><strong class="${k.fimMesQueVem.saldo < 0 ? 'neg' : ''}">${reais(k.fimMesQueVem.saldo)}</strong><span>saldo previsto</span></div>
-    <div class="kpi"><small>Ponto mais baixo</small><strong class="${k.pontoMaisBaixo.saldo < 0 ? 'neg' : ''}">${reais(k.pontoMaisBaixo.saldo)}</strong><span>${dataCurta(k.pontoMaisBaixo.data)}</span></div>
-    <div class="kpi"><small>Dias de aperto</small><strong class="${k.diasNegativos ? 'neg' : 'pos'}">${k.diasNegativos ? `${k.diasNegativos} ${k.diasNegativos === 1 ? 'dia' : 'dias'}` : 'nenhum'}</strong><span>${k.primeiroNegativo ? `a partir de ${dataCurta(k.primeiroNegativo)}` : 'saldo positivo'}</span></div>
-  </div>
-
-  <div class="btns">
-    <button class="btn escuro" data-ir="horizonte">Ver a tabela de saldos</button>
-    <button class="btn contorno" data-ir="simular">Testar uma compra antes</button>
-  </div>
 
   ${R.cartaoReserva()}
 
-  ${J.cartaoJornada()}
-
   <section class="cartao">
-    <div class="cabeca-lista"><h2>Hoje</h2><span class="sub">saldo agora: <b class="${k.saldoHoje < 0 ? 'neg' : ''}">${reais(k.saldoHoje)}</b></span></div>
-    ${movsHoje.length ? `<ul class="lista">${movsHoje.map(m => itemMov(m, { mostrarData: false })).join('')}</ul>` : `<p class="vazio">Nada anotado hoje ainda.</p>`}
+    <div class="cabeca-lista"><h2>${I.icone('raio', 'tit')} Próximos 30 dias</h2><button class="chip" data-ir="horizonte">ver tudo</button></div>
+    ${proximos.length ? `<ul class="lista">${proximos.map(m => itemMov(m)).join('')}</ul>` : `<p class="vazio">Sem nada previsto. Cadastre salário, aluguel e contas fixas com “todo mês”.</p>`}
   </section>
 
-  <section class="cartao">
-    <h2>Próximos movimentos</h2>
-    ${proximos.length ? `<ul class="lista">${proximos.map(m => itemMov(m)).join('')}</ul>` : `<p class="vazio">Sem nada previsto. Cadastre salário, aluguel e contas fixas com “todo mês”.</p>`}
-  </section>`;
+  ${J.cartaoJornada()}
+  ${G.dica('diario')}`;
+}
+
+// Anotar em uma folha que sobe de baixo (pelo + ou pelos atalhos Saiu/Entrou).
+function abrirAnotar(tipo = 'saida') {
+  const h = hoje();
+  folha.innerHTML = `
+    <h2>Anotar</h2>
+    <div class="alterna">
+      <button type="button" class="${tipo === 'saida' ? 'ativo saiu' : ''}" data-ntipo="saida">− Saiu</button>
+      <button type="button" class="${tipo === 'entrada' ? 'ativo entrou' : ''}" data-ntipo="entrada">+ Entrou</button>
+    </div>
+    <form id="formNovo" autocomplete="off" method="dialog">
+      <input type="hidden" name="tipo" value="${tipo}">
+      <div class="campo-grande"><label for="nValor">Valor (R$)</label><input id="nValor" name="valor" inputmode="decimal" placeholder="0,00" required></div>
+      <div class="linha"><div><label for="nDesc">O que foi</label><input id="nDesc" name="descricao" placeholder="Ex.: Mercado da semana" required></div></div>
+      <div class="linha l-2">
+        <div><label for="nCat">Categoria</label><select id="nCat" name="categoria">${opcoesCategoria(tipo === 'entrada' ? 'Receita' : '')}</select></div>
+        <div><label for="nMeio">Como foi pago</label><select id="nMeio" name="meio">${opcoesMeio('', tipo)}</select></div>
+      </div>
+      <details class="mais-opcoes"><summary>Data, quem e repetição</summary>
+        <div class="linha l-2" style="margin-top:10px">
+          <div><label for="nData">Data</label><input id="nData" type="date" name="data" value="${h}" required></div>
+          <div><label for="nQuem">De quem</label><select id="nQuem" name="quem">${opcoesQuem('casal')}</select></div>
+        </div>
+        <div class="linha l-2">
+          <div><label for="nRep">Repetir</label>
+            <select id="nRep" name="repetir"><option value="once">só desta vez</option><option value="mensal">todo mês</option><option value="parcelas">parcelado</option></select></div>
+          <div id="campoParcelas" hidden><label for="nParc">Quantas vezes?</label><input id="nParc" name="parcelas" type="number" min="2" max="72" value="2"></div>
+        </div>
+        <p class="dica">Data futura entra como previsto. No parcelado, o valor é o total.</p>
+      </details>
+      <div class="btns" style="margin:14px 0 0"><button class="btn largo" value="ok">Anotar</button></div>
+      <button class="fechar-folha" value="fechar" formnovalidate aria-label="Fechar">✕</button>
+    </form>`;
+  folha.showModal();
+  const f = folha.querySelector('form');
+  f.querySelectorAll('[data-ntipo]').forEach(b => b.onclick = () => {
+    const t = b.dataset.ntipo;
+    f.tipo.value = t;
+    f.querySelectorAll('[data-ntipo]').forEach(x => x.className = '');
+    b.className = `ativo ${t === 'saida' ? 'saiu' : 'entrou'}`;
+    f.categoria.innerHTML = opcoesCategoria(t === 'entrada' ? 'Receita' : f.categoria.value);
+    f.meio.innerHTML = opcoesMeio(f.meio.value, t);
+  });
+  f.repetir.onchange = () => { f.querySelector('#campoParcelas').hidden = f.repetir.value !== 'parcelas'; };
+  setTimeout(() => f.valor.focus(), 60);
+  f.onsubmit = ev => {
+    if (ev.submitter?.value !== 'ok') return;
+    const v = Object.fromEntries(new FormData(f));
+    const valor = paraCentavos(v.valor);
+    if (!valor) { ev.preventDefault(); aviso('Coloque um valor'); return; }
+    D.salvarLancamento({
+      tipo: v.tipo, descricao: v.descricao.trim(), valor, data: v.data, categoria: v.categoria, quem: v.quem, meio: v.meio || '',
+      repetir: v.repetir, parcelas: v.repetir === 'parcelas' ? Math.max(2, Number(v.parcelas) || 2) : 1,
+    });
+    aposSalvar(v.data > hoje() ? 'Anotado como previsto' : 'Anotado');
+  };
 }
 
 function telaBoasVindas() {
@@ -254,18 +291,18 @@ function grafico(pts) {
   const area = `${linha}L${x(pts.length - 1).toFixed(1)},${zero.toFixed(1)}L${x(0).toFixed(1)},${zero.toFixed(1)}Z`;
   // Marcas de mês no eixo
   const marcas = [];
-  pts.forEach((p, i) => { if (partes(p.data).d === 1) marcas.push(`<text x="${x(i).toFixed(1)}" y="${A - 8}" fill="#9fb0a7" font-size="11" text-anchor="middle">${mesAno(p.data).split('/')[0].toLowerCase()}</text><line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${mt}" y2="${A - mb}" stroke="#2b3832" stroke-width="1"/>`); });
+  pts.forEach((p, i) => { if (partes(p.data).d === 1) marcas.push(`<text x="${x(i).toFixed(1)}" y="${A - 8}" style="fill:var(--suave)" font-size="11" text-anchor="middle">${mesAno(p.data).split('/')[0].toLowerCase()}</text><line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${mt}" y2="${A - mb}" style="stroke:var(--borda)" stroke-width="1"/>`); });
   let iMin = 0; pts.forEach((p, i) => { if (p.saldo < pts[iMin].saldo) iMin = i; });
   return `<svg viewBox="0 0 ${L} ${A}" role="img" aria-label="Saldo previsto dia a dia">
     <defs><clipPath id="abaixo"><rect x="0" y="${zero}" width="${L}" height="${A}"/></clipPath></defs>
     ${marcas.join('')}
-    <path d="${area}" fill="#e5534b" opacity=".28" clip-path="url(#abaixo)"/>
-    <line x1="${ml}" x2="${L - mx}" y1="${zero}" y2="${zero}" stroke="#9fb0a7" stroke-dasharray="4 4" stroke-width="1"/>
-    <text x="${L - mx}" y="${zero - 5}" fill="#9fb0a7" font-size="11" text-anchor="end">R$ 0</text>
-    <path d="${linha}" fill="none" stroke="#34c98a" stroke-width="2" stroke-linejoin="round"/>
-    <circle cx="${x(iMin)}" cy="${y(pts[iMin].saldo)}" r="5" fill="${pts[iMin].saldo < 0 ? '#ff8a80' : '#34c98a'}" stroke="#18201c" stroke-width="2"/>
-    <line id="cruz" x1="0" x2="0" y1="${mt}" y2="${A - mb}" stroke="#eef3ef" stroke-width="1" opacity="0"/>
-    <circle id="pontoCruz" r="5" fill="#eef3ef" opacity="0"/>
+    <path d="${area}" style="fill:var(--vermelho)" opacity=".28" clip-path="url(#abaixo)"/>
+    <line x1="${ml}" x2="${L - mx}" y1="${zero}" y2="${zero}" style="stroke:var(--suave)" stroke-dasharray="4 4" stroke-width="1"/>
+    <text x="${L - mx}" y="${zero - 5}" style="fill:var(--suave)" font-size="11" text-anchor="end">R$ 0</text>
+    <path d="${linha}" fill="none" style="stroke:var(--verde)" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${x(iMin)}" cy="${y(pts[iMin].saldo)}" r="5" style="fill:${pts[iMin].saldo < 0 ? 'var(--vermelho)' : 'var(--verde)'}" style="stroke:var(--cartao)" stroke-width="2"/>
+    <line id="cruz" x1="0" x2="0" y1="${mt}" y2="${A - mb}" style="stroke:var(--texto)" stroke-width="1" opacity="0"/>
+    <circle id="pontoCruz" r="5" style="fill:var(--texto)" opacity="0"/>
     <rect id="alvo" x="0" y="0" width="${L}" height="${A}" fill="transparent"/>
   </svg>`;
 }
@@ -339,7 +376,7 @@ function telaMes() {
     ${linhasCat.length ? linhasCat.map(c => {
       const pct = c.orcamento ? Math.min(100, Math.round((c.gasto / c.orcamento) * 100)) : 0;
       const estourou = c.orcamento && c.gasto > c.orcamento;
-      return `<div class="cat"><div class="cab"><b>${e(c.nome)}</b><span>${reais(c.gasto)}${c.orcamento ? ` de ${reais(c.orcamento)}` : ''}</span></div>
+      return `<div class="cat"><div class="cab"><b class="cat-nome">${I.bolinha(c.nome, 'saida').replace('class="bola', 'class="bola peq')}${e(c.nome)}</b><span>${reais(c.gasto)}${c.orcamento ? ` de ${reais(c.orcamento)}` : ''}</span></div>
         ${c.orcamento ? `<div class="barra"><i class="${estourou ? 'estourou' : ''}" style="width:${pct}%"></i></div>
         <small class="${estourou ? 'neg' : 'sub'}">${estourou ? `passou ${reais(c.gasto - c.orcamento)} do combinado` : `restam ${reais(c.orcamento - c.gasto)}`}</small>` : ''}
       </div>`;
@@ -401,6 +438,14 @@ function telaCasa() {
   const saldo = saldoEm(c, D.lista(), h);
   return `
   <div class="topo"><div><h1>Casa</h1><p class="sub">Ajustes de vocês dois, leitura do banco e sincronização.</p></div></div>
+
+  <section class="cartao">
+    <h2>${I.icone('brilho', 'tit')} Aparência</h2>
+    <div class="modo-previsao" style="margin:0"><div class="seg">
+      <button class="${st.local.tema !== 'escuro' ? 'ativo' : ''}" data-tema="claro">☀️ Claro</button>
+      <button class="${st.local.tema === 'escuro' ? 'ativo' : ''}" data-tema="escuro">🌙 Escuro</button>
+    </div></div>
+  </section>
 
   <section class="cartao">
     <h2>Passo a passo</h2>
@@ -671,7 +716,14 @@ async function puxarNotificacoes() {
 }
 
 // ---------- render e eventos ----------
+function aplicarTema() {
+  const escuro = D.get().local.tema === 'escuro';
+  document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', escuro ? '#0f1512' : '#f6f0e3');
+}
+
 function render() {
+  aplicarTema();
   const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura };
   if (!telas[aba]) aba = 'diario';
   tela.innerHTML = telas[aba]();
@@ -697,12 +749,7 @@ function irPara(nova) {
 document.querySelector('.abas').addEventListener('click', ev => {
   const b = ev.target.closest('[data-aba]');
   if (!b) return;
-  if (b.dataset.aba === 'novo') {
-    irPara('diario');
-    const f = document.getElementById('formNovo');
-    if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => document.getElementById('nDesc')?.focus(), 350); }
-    return;
-  }
+  if (b.dataset.aba === 'novo') { abrirAnotar('saida'); return; }
   irPara(b.dataset.aba);
 });
 
@@ -713,6 +760,10 @@ tela.addEventListener('click', async ev => {
   if (g && G.aoClicar(g, { render, aviso })) return;
   const fx = ev.target.closest('[data-fatura-outra],[data-fatura-escolher]');
   if (fx && FT.aoClicar(fx)) return;
+  const tm = ev.target.closest('[data-tema]');
+  if (tm) { D.salvarLocal({ tema: tm.dataset.tema }); render(); return; }
+  const an = ev.target.closest('[data-anotar]');
+  if (an) { abrirAnotar(an.dataset.anotar); return; }
   const vz = ev.target.closest('[data-visao]');
   if (vz) { D.salvarLocal({ visaoHorizonte: vz.dataset.visao }); render(); return; }
   const tb = ev.target.closest('[data-tmes],[data-coluna],[data-tdia]');
@@ -721,21 +772,10 @@ tela.addEventListener('click', async ev => {
   if (md) { D.salvarLocal({ modoPrevisao: md.dataset.modo }); render(); return; }
   const rv = ev.target.closest('[data-reserva]');
   if (rv && R.aoClicar(rv, { render })) return;
-  const t = ev.target.closest('[data-tipo],[data-ir],[data-editar],[data-feito],[data-caixa-ok],[data-caixa-fora],[data-caixa-editar],[data-mes],[data-janela],[data-acao]');
+  const t = ev.target.closest('[data-ir],[data-editar],[data-feito],[data-caixa-ok],[data-caixa-fora],[data-caixa-editar],[data-mes],[data-janela],[data-acao]');
   if (!t) return;
   const ds = t.dataset;
-  if (ds.tipo) {
-    tipoNovo = ds.tipo;
-    const form = document.getElementById('formNovo');
-    const guardado = form ? Object.fromEntries(new FormData(form)) : null;
-    render();
-    if (guardado) {
-      const f = document.getElementById('formNovo');
-      for (const [k, v] of Object.entries(guardado)) if (f[k] && k !== 'categoria') f[k].value = v;
-      document.getElementById('campoParcelas').hidden = f.repetir.value !== 'parcelas';
-    }
-  }
-  else if (ds.ir) irPara(ds.ir);
+  if (ds.ir) irPara(ds.ir);
   else if (ds.editar) abrirEdicao(ds.editar, ds.occ);
   else if (ds.feito) {
     const l = D.get().lancamentos[ds.feito];
@@ -789,17 +829,7 @@ tela.addEventListener('submit', async ev => {
   if (R.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (FT.aoEnviar(f, v)) return;
   if (M.aoEnviar(f, v, { aposSalvar })) return;
-  if (f.id === 'formNovo') {
-    const valor = paraCentavos(v.valor);
-    if (!valor) { aviso('Coloque um valor'); return; }
-    D.salvarLancamento({
-      tipo: tipoNovo, descricao: v.descricao.trim(), valor, data: v.data, categoria: v.categoria, quem: v.quem, meio: v.meio || '',
-      repetir: v.repetir, parcelas: v.repetir === 'parcelas' ? Math.max(2, Number(v.parcelas) || 2) : 1,
-    });
-    aposSalvar(v.data > hoje() ? 'Anotado como previsto' : 'Anotado');
-    document.getElementById('nDesc')?.focus();
-  }
-  else if (f.id === 'formInicio') {
+  if (f.id === 'formInicio') {
     D.salvarCfg({ pessoaA: v.pessoaA.trim(), pessoaB: v.pessoaB.trim() });
     definirSaldoHoje(paraCentavos(v.saldo));
     D.salvarLocal({ configurado: true, eu: 'a' });

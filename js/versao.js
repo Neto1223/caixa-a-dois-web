@@ -1,2 +1,2 @@
 // Versão das telas e da lógica. Sobe a cada atualização publicada (scripts/publicar-atualizacao.sh).
-export const VERSAO = '1.3.2';
+export const VERSAO = '1.4.0';
