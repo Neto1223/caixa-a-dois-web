@@ -3,12 +3,12 @@
 // O app mantém um lançamento mensal e recalcula o valor de cada mês pelos dias úteis.
 // Contamos a chegada no último dia do mês (o pior caso) e que o crédito paga os dias úteis
 // do mês seguinte; as duas coisas mudam em "ajustar".
-import * as D from './dados.js?v=1.6.0';
-import { iso, partes, diasNoMes, somaDias, somaMeses, hojeISO, reais, paraCentavos } from './util.js?v=1.6.0';
-import { icone } from './icones.js?v=1.6.0';
+import * as D from './dados.js?v=1.6.1';
+import { iso, partes, diasNoMes, somaDias, somaMeses, hojeISO, reais, paraCentavos } from './util.js?v=1.6.1';
+import { icone } from './icones.js?v=1.6.1';
 
 export const ID = 'vale-alimentacao';
-const PADRAO = { valorDia: 7000, referencia: 'seguinte', facultativos: false };
+const PADRAO = { valorDia: 7000, referencia: 'seguinte', facultativos: false, local: 'sp' };
 export const config = () => ({ ...PADRAO, ...(D.get().cfg.vale || {}) });
 const lanc = () => { const l = D.get().lancamentos[ID]; return l && !l.apagado ? l : null; };
 
@@ -23,7 +23,7 @@ function pascoa(y) {
 
 // Feriados nacionais (lei federal). Carnaval e Corpus Christi são ponto facultativo:
 // só contam como folga se a empresa folgar. Feriados estaduais e municipais não entram.
-export function feriados(y, { facultativos = false } = {}) {
+export function feriados(y, { facultativos = false, local = '' } = {}) {
   const p = pascoa(y);
   const lista = {
     [iso(y, 1, 1)]: 'Ano Novo', [somaDias(p, -2)]: 'Sexta Santa', [iso(y, 4, 21)]: 'Tiradentes',
@@ -31,6 +31,8 @@ export function feriados(y, { facultativos = false } = {}) {
     [iso(y, 11, 2)]: 'Finados', [iso(y, 11, 15)]: 'República', [iso(y, 11, 20)]: 'Consciência Negra',
     [iso(y, 12, 25)]: 'Natal',
   };
+  // Cidade de São Paulo (Lei municipal 14.485/2007) e estado de SP (9 de julho, Lei estadual 9.497/1997)
+  if (local === 'sp') Object.assign(lista, { [iso(y, 1, 25)]: 'aniversário de SP', [iso(y, 7, 9)]: 'Revolução de 32', [somaDias(p, 60)]: 'Corpus Christi' });
   if (facultativos) Object.assign(lista, { [somaDias(p, -48)]: 'Carnaval', [somaDias(p, -47)]: 'Carnaval', [somaDias(p, 60)]: 'Corpus Christi' });
   return lista;
 }
@@ -51,7 +53,7 @@ export function diasUteis(y, m, opc = {}) {
 export function doMes(y, m) {
   const c = config();
   const r = c.referencia === 'seguinte' ? partes(somaMeses(iso(y, m, 1), 1)) : { y, m };
-  const { n, fora } = diasUteis(r.y, r.m, { facultativos: c.facultativos });
+  const { n, fora } = diasUteis(r.y, r.m, { facultativos: c.facultativos, local: c.local });
   return { valor: n * c.valorDia, dias: n, fora, ref: iso(r.y, r.m, 1), data: iso(y, m, diasNoMes(y, m)) };
 }
 
@@ -105,6 +107,9 @@ export function cartaoVale() {
           <option value="seguinte" ${c.referencia === 'seguinte' ? 'selected' : ''}>mês seguinte</option>
           <option value="mesmo" ${c.referencia === 'mesmo' ? 'selected' : ''}>mesmo mês</option></select></div>
       </div>
+      <div class="linha"><div><label>Feriados da cidade da empresa</label><select name="local">
+          <option value="sp" ${c.local === 'sp' ? 'selected' : ''}>São Paulo (capital)</option>
+          <option value="" ${c.local !== 'sp' ? 'selected' : ''}>só os nacionais</option></select></div></div>
       <div class="linha"><div><label>Folga no Carnaval e Corpus Christi?</label><select name="facultativos">
           <option value="" ${!c.facultativos ? 'selected' : ''}>não, trabalha</option>
           <option value="1" ${c.facultativos ? 'selected' : ''}>sim, folga</option></select></div></div>
@@ -120,7 +125,7 @@ export function aoClicar(t, { render }) {
 
 export function aoEnviar(f, v, { aposSalvar }) {
   if (!f.dataset.valeForm) return false;
-  D.salvarCfg({ vale: { ...config(), valorDia: paraCentavos(v.valorDia) || config().valorDia, referencia: v.referencia, facultativos: !!v.facultativos } });
+  D.salvarCfg({ vale: { ...config(), valorDia: paraCentavos(v.valorDia) || config().valorDia, referencia: v.referencia, facultativos: !!v.facultativos, local: v.local } });
   atualizarPrevisao();
   ajustando = false;
   aposSalvar('Vale alimentação recalculado');
