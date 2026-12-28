@@ -2,6 +2,8 @@ import * as D from './dados.js';
 import * as S from './sync.js';
 import * as N from './nativo.js';
 import * as A from './atualizador.js';
+import * as G from './guia.js';
+import { definirSaldoHoje } from './guia.js';
 import { lerNotificacao, BANCOS } from './leitor.js';
 import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
 import {
@@ -75,6 +77,8 @@ function telaDiario() {
   </div>
 
   ${!st.local.configurado ? telaBoasVindas() : ''}
+  ${G.cartaoGuia()}
+  ${G.dica('diario')}
 
   ${caixa.length ? `
   <section class="cartao caixa">
@@ -172,14 +176,6 @@ function telaBoasVindas() {
   </section>`;
 }
 
-// Saldo informado "agora": vale para o fim de ontem menos o que já está anotado hoje,
-// assim o que for anotado hoje (antes ou depois) entra certo na conta.
-function definirSaldoHoje(centavos) {
-  const h = hoje();
-  const movsHoje = movimentos(D.lista(), h, h).reduce((s, m) => s + m.valor, 0);
-  D.salvarCfg({ saldoBase: centavos - movsHoje, saldoBaseData: somaDias(h, -1) });
-}
-
 // ---------- HORIZONTE ----------
 function telaHorizonte() {
   const st = D.get();
@@ -199,6 +195,7 @@ function telaHorizonte() {
 
   return `
   <div class="topo"><div><h1>Horizonte</h1><p class="sub">Como o saldo vai andar, dia a dia, com tudo o que já está previsto.</p></div></div>
+  ${G.dica('horizonte')}
   <div class="btns">${[30, 90, 180, 365].map(n => `<button class="chip ${n === janelaHorizonte ? 'feito' : ''}" data-janela="${n}">${n} dias</button>`).join('')}</div>
   <section class="cartao">
     <div class="grafico" id="grafico">${grafico(pts)}<div class="dica-graf" id="dicaGraf"></div></div>
@@ -291,6 +288,7 @@ function telaMes() {
 
   return `
   <div class="topo"><div><h1>Mês</h1><p class="sub">Para onde o dinheiro foi (e vai) neste mês.</p></div></div>
+  ${G.dica('mes')}
   <div class="mes-nav">
     <button data-mes="-1" aria-label="Mês anterior">‹</button>
     <h2>${maiuscula(mesLongo(ini))}</h2>
@@ -336,6 +334,7 @@ function telaSimular() {
   };
   return `
   <div class="topo"><div><h1>Simular</h1><p class="sub">Testa uma compra antes de fazer. Nada é salvo.</p></div></div>
+  ${G.dica('simular')}
   <section class="cartao">
     <form id="formSim" autocomplete="off">
       <div class="linha l-valor">
@@ -368,6 +367,12 @@ function telaCasa() {
   const saldo = saldoEm(c, D.lista(), h);
   return `
   <div class="topo"><div><h1>Casa</h1><p class="sub">Ajustes de vocês dois, leitura do banco e sincronização.</p></div></div>
+
+  <section class="cartao">
+    <h2>Passo a passo</h2>
+    <p class="sub" style="margin:-4px 0 10px">${(() => { const g = G.progresso(); return g.feitos === g.total ? 'Vocês completaram todos os passos. Dá para revisar quando quiser.' : `${g.feitos} de ${g.total} passos feitos para montar a vida financeira do zero.`; })()}</p>
+    <button class="btn pequeno escuro" data-acao="abrir-guia">Abrir o passo a passo</button>
+  </section>
 
   <section class="cartao">
     <h2>Vocês</h2>
@@ -469,6 +474,7 @@ async function atualizarStatusLeitura() {
   if (!s.disponivel) {
     el.innerHTML = 'Isso funciona no app instalado no Android. No navegador, use o teste abaixo para ver como a leitura funciona.';
   } else if (s.ativo) {
+    if (!D.get().local.leituraAtiva) D.salvarLocal({ leituraAtiva: true });
     el.innerHTML = `<span class="status pos">Ligado</span><br>Quando o banco avisar uma compra ou um Pix, aparece no Diário para você confirmar.
       <div class="btns" style="margin-top:8px"><button class="btn pequeno escuro" data-acao="bateria">Evitar que o celular desligue a leitura</button></div>`;
   } else {
@@ -620,7 +626,7 @@ async function puxarNotificacoes() {
 
 // ---------- render e eventos ----------
 function render() {
-  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa };
+  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia };
   if (!telas[aba]) aba = 'diario';
   tela.innerHTML = telas[aba]();
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
@@ -646,6 +652,8 @@ document.querySelector('.abas').addEventListener('click', ev => {
 });
 
 tela.addEventListener('click', async ev => {
+  const g = ev.target.closest('[data-guia-abrir],[data-guia-proximo],[data-guia-pular],[data-guia-fechar],[data-dica-ok],[data-sugestao],[data-guia-acao]');
+  if (g && G.aoClicar(g, { render, aviso })) return;
   const t = ev.target.closest('[data-tipo],[data-ir],[data-editar],[data-feito],[data-caixa-ok],[data-caixa-fora],[data-caixa-editar],[data-mes],[data-janela],[data-acao]');
   if (!t) return;
   const ds = t.dataset;
@@ -695,6 +703,7 @@ tela.addEventListener('click', async ev => {
       else if (r.estado === 'navegador') aviso('Atualização automática só no app instalado');
       else if (r.estado === 'erro' || r.estado === 'sem-manifesto') { aviso('Não consegui atualizar agora'); const el = document.getElementById('erroAtualizacao'); if (el) el.textContent = `Motivo: ${r.erro || 'desconhecido'}`; }
     }
+    else if (a === 'abrir-guia') { D.salvarLocal({ guiaFechado: false }); irPara('guia'); }
     else if (a === 'exportar') {
       const blob = new Blob([D.exportar()], { type: 'application/json' });
       const link = document.createElement('a');
@@ -709,6 +718,7 @@ tela.addEventListener('submit', async ev => {
   const f = ev.target;
   ev.preventDefault();
   const v = Object.fromEntries(new FormData(f));
+  if (G.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (f.id === 'formNovo') {
     const valor = paraCentavos(v.valor);
     if (!valor) { aviso('Coloque um valor'); return; }
@@ -723,7 +733,7 @@ tela.addEventListener('submit', async ev => {
     D.salvarCfg({ pessoaA: v.pessoaA.trim(), pessoaB: v.pessoaB.trim() });
     definirSaldoHoje(paraCentavos(v.saldo));
     D.salvarLocal({ configurado: true, eu: 'a' });
-    aposSalvar('Pronto! Agora cadastre salários e contas fixas com “todo mês”.');
+    aposSalvar('Pronto! Agora siga o passo a passo logo abaixo.');
   }
   else if (f.id === 'formBancos') {
     const bancos = [...f.querySelectorAll('input[name=banco]:checked')].flatMap(i => i.value.split(','));

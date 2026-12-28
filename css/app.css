@@ -125,3 +125,16 @@ dialog h2 { margin-bottom: 12px; }
   .kpi { padding: 10px 8px; }
   .l-valor { grid-template-columns: 1fr 110px; }
 }
+
+/* Passo a passo */
+.guia-convite { border-color: var(--verde); background: linear-gradient(180deg, #16271f, var(--cartao)); }
+.passo-guia { padding: 0; overflow: hidden; }
+.cab-passo { width: 100%; display: flex; align-items: center; gap: 12px; background: none; border: 0; color: var(--texto); padding: 14px; font: inherit; text-align: left; cursor: pointer; }
+.cab-passo .num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--cartao2); color: var(--suave); font-weight: 700; font-size: 13px; flex: none; }
+.passo-guia.feito .num { background: var(--verde-escuro); color: var(--verde); }
+.passo-guia.aberto { border-color: var(--verde); }
+.cab-passo .tit { flex: 1; font-weight: 600; }
+.passo-guia.feito .tit { color: var(--suave); }
+.cab-passo .seta { color: var(--suave); font-size: 20px; width: 20px; text-align: center; }
+.corpo-passo { padding: 0 14px 14px; }
+.dica-cartao { border-color: #4a4320; background: #1d1b10; font-size: 14px; }
