@@ -690,7 +690,7 @@ tela.addEventListener('click', async ev => {
     else if (a === 'sync-sair') { if (confirm('Desligar a sincronização neste celular? Os dados continuam aqui.')) { S.sair(); render(); } }
     else if (a === 'procurar-atualizacao') {
       aviso('Procurando…');
-      const r = await A.procurar({ avisar: aviso });
+      const r = await A.procurar({ avisar: aviso, aplicarJa: true });
       if (r.estado === 'em-dia') aviso('Você já está na versão mais nova');
       else if (r.estado === 'navegador') aviso('Atualização automática só no app instalado');
       else if (r.estado === 'erro' || r.estado === 'sem-manifesto') { aviso('Não consegui atualizar agora'); const el = document.getElementById('erroAtualizacao'); if (el) el.textContent = `Motivo: ${r.erro || 'desconhecido'}`; }
@@ -810,7 +810,7 @@ N.definirBancos(D.get().local.bancos || ['com.nu.production']);
   if (fica.length !== caixa.length) D.salvarLocal({ caixaEntrada: fica });
 })();
 render();
-setTimeout(() => A.procurar({ avisar: aviso }), 3000);
+setTimeout(() => A.procurar({ avisar: aviso }), 800);
 if (S.configurado()) S.ligarAutomatico();
 puxarNotificacoes();
 N.aoChegar(() => puxarNotificacoes());

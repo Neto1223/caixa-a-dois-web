@@ -28,7 +28,13 @@ export async function confirmarQueAbriu() {
   try { await p.notifyAppReady(); } catch { /* sem plugin, segue */ }
 }
 
-export async function procurar({ avisar } = {}) {
+// Se ninguém tocou na tela ainda (app acabou de abrir), dá para trocar de versão na hora.
+const abertoEm = Date.now();
+let mexeu = false;
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { mexeu = true; }, { once: true, capture: true }));
+const podeTrocarJa = () => !mexeu && Date.now() - abertoEm < 20000;
+
+export async function procurar({ avisar, aplicarJa = false } = {}) {
   const p = plugin();
   if (!p) return { estado: 'navegador' };
   try {
@@ -36,12 +42,18 @@ export async function procurar({ avisar } = {}) {
     if (!r.ok) return { estado: 'sem-manifesto', erro: `servidor respondeu ${r.status}` };
     const m = await r.json();
     if (!m.version || !m.url || !maisNova(m.version, VERSAO)) return { estado: 'em-dia' };
-    // Já baixada antes? Só agenda.
     const { bundles = [] } = await p.list();
-    let pacote = bundles.find(b => b.version === m.version && b.status !== 'error');
+    const mesmas = bundles.filter(b => b.version === m.version);
+    // Essa versão já falhou neste aparelho: não fica tentando em loop, só avisa.
+    if (mesmas.some(b => b.status === 'error')) return { estado: 'erro', erro: `a versão ${m.version} falhou ao abrir e foi desfeita` };
+    let pacote = mesmas.find(b => b.status === 'success' || b.status === 'pending');
     if (!pacote) pacote = await p.download({ url: m.url, version: m.version, checksum: m.checksum || '' });
+    if (aplicarJa || podeTrocarJa()) {
+      await p.set({ id: pacote.id }); // recarrega o app já na versão nova
+      return { estado: 'aplicada', versao: m.version };
+    }
     await p.next({ id: pacote.id });
-    avisar?.(`Versão ${m.version} baixada. Vale na próxima vez que abrir o app.`);
+    avisar?.(`Versão ${m.version} pronta. Entra na próxima vez que abrir o app.`);
     return { estado: 'baixada', versao: m.version };
   } catch (e) {
     const erro = e?.message || String(e);
