@@ -1,23 +1,25 @@
-import * as D from './dados.js?v=1.11.0';
-import * as S from './sync.js?v=1.11.0';
-import * as N from './nativo.js?v=1.11.0';
-import * as A from './atualizador.js?v=1.11.0';
-import * as G from './guia.js?v=1.11.0';
-import * as R from './reserva.js?v=1.11.0';
-import * as F from './fatura.js?v=1.11.0';
-import * as M from './metas.js?v=1.11.0';
-import * as T from './tabela.js?v=1.11.0';
-import * as J from './jornada.js?v=1.11.0';
-import * as I from './icones.js?v=1.11.0';
-import * as V from './vale.js?v=1.11.0';
-import * as VI from './vida.js?v=1.11.0';
-import { definirSaldoHoje } from './guia.js?v=1.11.0';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.11.0';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.11.0';
+import * as D from './dados.js?v=1.12.0';
+import * as S from './sync.js?v=1.12.0';
+import * as N from './nativo.js?v=1.12.0';
+import * as A from './atualizador.js?v=1.12.0';
+import * as G from './guia.js?v=1.12.0';
+import * as R from './reserva.js?v=1.12.0';
+import * as F from './fatura.js?v=1.12.0';
+import * as M from './metas.js?v=1.12.0';
+import * as T from './tabela.js?v=1.12.0';
+import * as J from './jornada.js?v=1.12.0';
+import * as I from './icones.js?v=1.12.0';
+import * as V from './vale.js?v=1.12.0';
+import * as VI from './vida.js?v=1.12.0';
+import * as L from './lembretes.js?v=1.12.0';
+import * as NV from './novidades.js?v=1.12.0';
+import { definirSaldoHoje } from './guia.js?v=1.12.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.12.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.12.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.11.0';
+} from './util.js?v=1.12.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -163,6 +165,30 @@ function telaDiario() {
 
   ${J.cartaoJornada()}
   ${G.dica('diario')}`;
+}
+
+// ---------- Lembretes ----------
+function cartaoLembretes() {
+  const c = L.config(); const eu = D.get().local.eu || 'a';
+  const sw = (k, t, d) => `<label class="lemb"><input type="checkbox" data-lemb="${k}" ${c[k] ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`;
+  return `<section class="cartao" id="cartaoLembretes">
+    <h2>🔔 Lembretes no celular</h2>
+    <p class="sub" style="margin:-4px 0 10px">Cada celular avisa o próprio dono: este aqui avisa ${e(D.nomeDe(eu))}. Funciona no app instalado, sem precisar de internet.</p>
+    ${L.disponivel() ? `<div class="btns" style="margin:0 0 12px"><button class="btn pequeno" data-acao="lemb-permitir">Permitir notificações</button><button class="btn pequeno contorno" data-acao="lemb-testar">Mandar um teste</button></div>` : '<p class="dica">No PC não dá para mandar notificação. Ligue tudo pelo app no celular.</p>'}
+    ${sw('agua', '💧 Água', `De ${c.aguaDe} às ${c.aguaAte}, a cada ${c.aguaCada} horas, com o botão "Bebi 250 ml"`)}
+    ${sw('refeicoes', '🍽️ Refeições do cardápio', 'Na hora de cada refeição, com o que tem no cardápio da semana')}
+    ${sw('treino', '🏋️ Treino', `Nos dias de treino, às ${c.treinoHora}${eu === 'b' ? ', e água 2 horas antes' : ''}`)}
+    ${sw('financas', '💸 Contas e salário', 'Na véspera e no dia de cada conta, quando entra dinheiro e se o saldo for ficar negativo')}
+    ${sw('mercado', '🛒 Mercado', 'Domingo para confirmar o cardápio, sábado para lembrar da lista')}
+    ${eu === 'b' ? sw('ciclo', '🌸 Ciclo', '2 dias antes de a menstruação poder chegar') + sw('diario', '📝 Como estou', 'Todo dia às 21h30, para anotar humor e sintomas') : ''}
+    <div class="linha l-2" style="margin-top:10px">
+      <div><label>Água a cada</label><select data-lemb-valor="aguaCada">${[1, 2, 3].map(n => `<option value="${n}" ${Number(c.aguaCada) === n ? 'selected' : ''}>${n} ${n === 1 ? 'hora' : 'horas'}</option>`).join('')}</select></div>
+      <div><label>Horário do treino</label><input type="time" data-lemb-valor="treinoHora" value="${c.treinoHora}"></div>
+    </div>
+    <details style="margin-top:6px"><summary class="sub">Horário de cada refeição</summary>
+      <div class="linha l-2" style="margin-top:8px">${VI.REFEICOES.map(([k, n]) => `<div><label>${n}</label><input type="time" data-lemb-hora="${k}" value="${c.horarios[k] || ''}"></div>`).join('')}</div>
+    </details>
+  </section>`;
 }
 
 // Anotar em uma folha que sobe de baixo (pelo + ou pelos atalhos Saiu/Entrou).
@@ -506,6 +532,8 @@ function telaCasa() {
   return `
   <div class="topo"><div><h1>Casa</h1><p class="sub">Ajustes de vocês dois, leitura do banco e sincronização.</p></div></div>
 
+  ${cartaoLembretes()}
+
   <section class="cartao">
     <h2>${I.icone('brilho', 'tit')} Aparência</h2>
     <div class="modo-previsao" style="margin:0"><div class="seg">
@@ -803,6 +831,9 @@ function render() {
   const n = D.get().local.caixaEntrada.length;
   const selo = document.getElementById('seloCaixa');
   selo.hidden = !n; selo.textContent = n;
+  if (aba === 'ajustes') NV.marcar('lembretes');
+  NV.atualizarFixos();
+  clearTimeout(render.lemb); render.lemb = setTimeout(() => L.agendar().catch(() => {}), 4000);
   if (aba === 'horizonte') ligarGrafico();
   if (aba === 'ajustes') atualizarStatusLeitura();
   const rep = document.getElementById('nRep');
@@ -901,6 +932,8 @@ tela.addEventListener('click', async ev => {
       else if (r.estado === 'navegador') aviso('Atualização automática só no app instalado');
       else if (r.estado === 'erro' || r.estado === 'sem-manifesto') { aviso('Não consegui atualizar agora'); const el = document.getElementById('erroAtualizacao'); if (el) el.textContent = `Motivo: ${r.erro || 'desconhecido'}`; }
     }
+    else if (a === 'lemb-permitir') { aviso((await L.pedirPermissao()) ? 'Lembretes ligados 🔔' : 'O Android não deixou. Libere em Ajustes do celular › Apps › Caixa a Dois › Notificações.'); }
+    else if (a === 'lemb-testar') { if (await L.pedirPermissao()) { await L.testar(); aviso('Chega em 3 segundos'); } }
     else if (a === 'abrir-guia') { D.salvarLocal({ guiaFechado: false }); irPara('guia'); }
     else if (a === 'exportar') {
       const blob = new Blob([D.exportar()], { type: 'application/json' });
@@ -987,6 +1020,10 @@ tela.addEventListener('submit', async ev => {
 
 tela.addEventListener('change', async ev => {
   if (VI.aoMudar(ev.target)) return;
+  const lb = ev.target.dataset;
+  if (lb.lemb) { L.salvarConfig({ [lb.lemb]: ev.target.checked }); L.agendar({ forcar: true }); aviso(ev.target.checked ? 'Lembrete ligado' : 'Lembrete desligado'); return; }
+  if (lb.lembValor) { L.salvarConfig({ [lb.lembValor]: ev.target.value }); L.agendar({ forcar: true }); render(); return; }
+  if (lb.lembHora) { L.salvarConfig({ horarios: { ...L.config().horarios, [lb.lembHora]: ev.target.value } }); L.agendar({ forcar: true }); return; }
   if (ev.target.id === 'arqImport') {
     const arq = ev.target.files[0];
     if (!arq) return;
@@ -1016,6 +1053,11 @@ N.definirBancos(D.get().local.bancos || ['com.nu.production']);
 render();
 setTimeout(() => A.procurar({ avisar: aviso }), 800);
 if (S.configurado()) S.ligarAutomatico();
+L.iniciar({ aoAbrir: (dest, msg) => {
+  const mapa = { corpo: ['treino', 'corpo'], treino: ['treino', 'planilha'], cardapio: ['alimentacao', 'cardapio'], compras: ['alimentacao', 'compras'], ciclo: ['ciclo', 'resumo'], 'ciclo-dia': ['ciclo', 'dia'] };
+  if (mapa[dest]) { VI.irPara(...mapa[dest]); irPara('vida'); } else irPara(dest || 'diario');
+  if (msg) aviso(msg);
+} }).catch(() => {});
 puxarNotificacoes();
 N.aoChegar(() => puxarNotificacoes());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { puxarNotificacoes(); render(); } });

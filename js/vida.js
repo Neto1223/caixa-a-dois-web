@@ -1,8 +1,11 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.11.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.11.0';
-import { icone } from './icones.js?v=1.11.0';
+import * as D from './dados.js?v=1.12.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.12.0';
+import { icone } from './icones.js?v=1.12.0';
+import * as EX from './exercicios.js?v=1.12.0';
+import * as PL from './planos.js?v=1.12.0';
+import * as NV from './novidades.js?v=1.12.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -13,7 +16,7 @@ let tickTimer = null;
 
 const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const SEMANA_LONGA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-const REFEICOES = [['cafe', 'Café da manhã'], ['colacao', 'Colação'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['lanche2', 'Lanche II'], ['jantar', 'Jantar'], ['ceia', 'Ceia']];
+export const REFEICOES = [['cafe', 'Café da manhã'], ['colacao', 'Colação'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['lanche2', 'Lanche II'], ['jantar', 'Jantar'], ['ceia', 'Ceia']];
 const EXTRAS = ['colacao', 'lanche2', 'ceia'];   // só aparecem para quem usa (ex.: dieta da nutricionista)
 let mostrarExtras = false;
 const REF_EM = { cafe: '☕', colacao: '🍎', almoco: '🍽️', lanche: '🍐', lanche2: '🥪', jantar: '🌙', ceia: '🥛' };
@@ -108,9 +111,22 @@ const diaReg = data => D.vidaItem(`v-dia-${data}`);
 
 // ---------- telas ----------
 export const subAtual = () => sub;
+// Usado pelos lembretes (notificações)
+export function adicionarAgua(q, ml, data = hojeISO()) {
+  const r = corpoDe(q, data);
+  D.salvarVida({ ...r, id: `v-corpo-${q}-${data}`, tipo: 'corpo', quem: q, data, agua: Math.max(0, (r.agua || 0) + ml) });
+}
+export const aguaDoDia = (q, data = hojeISO()) => corpoDe(q, data).agua || 0;
+export const treinosDoDia = (q, data) => (D.vidaItem('v-treinos')?.itens || []).filter(t => t.dias?.includes(diaSemana(data)) && ((t.quem || 'casal') === q || (t.quem || 'casal') === 'casal'));
+export const cardapioConfirmado = (q, seg) => !!D.vidaItem(idDe('v-cardapios', q))?.confirmadas?.[seg];
+export const comprasPendentes = () => doTipo('compra').filter(x => !x.feito).length;
+export function irPara(subtela, interna) { sub = subtela; if (subtela === 'treino' && interna) subTreino = interna; if (subtela === 'alimentacao' && interna) subComida = interna; if (subtela === 'ciclo' && interna) subCiclo = interna; }
+export const resumoRefeicao = t => { const r = String(t || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').split(';').map(z => z.trim()).filter(Boolean).join(' · '); return r.length > 110 ? `${r.slice(0, 107).replace(/\s\S*$/, '')}…` : r; };
 export function irSub(x) { sub = x; editandoTreino = null; }
 
 export function tela() {
+  if (sub === 'treino') NV.marcar(NOVO_SUB[`treino|${subTreino}`]);
+  if (sub === 'alimentacao') NV.marcar(NOVO_SUB[`comida|${subComida}`]);
   if (sub === 'sessao' && sessaoAtual()) return telaSessao();
   if (sub === 'treino' || sub === 'sessao') return telaTreino();
   if (sub === 'alimentacao') return telaAlimentacao();
@@ -222,7 +238,8 @@ function telaSessao() {
   ${se.exercicios.map((ex, i) => {
     const u = ultimaVez(se.quem, ex.nome);
     return `<section class="cartao exercicio">
-      <div class="cabeca-lista"><h2>${e(ex.nome)}</h2><span class="sub">${ex.series.length}×${e(ex.alvo || '—')}</span></div>
+      <div class="cabeca-lista ex-cab" data-ex-abrir="s|${i}">${EX.animacao(EX.acharExercicio(ex.nome), 'mini')}<h2>${e(ex.nome)}</h2><span class="sub">${ex.series.length}×${e(ex.alvo || '—')} ${exAberto === `s|${i}` ? '▴' : '▾'}</span></div>
+      ${exAberto === `s|${i}` ? EX.detalhe(EX.acharExercicio(ex.nome), ex.nome) : ''}
       <p class="sub" style="margin:-6px 0 8px">${u ? `Última vez (${dataCurta(u.data)}): ${u.series.map(z => `${e(z.kg || '0')}×${e(z.reps || '?')}`).join(' · ')}` : 'Primeira vez: anote a carga que usar.'}${ex.sugestao ? `<br><b class="sobe">↑ Sugestão: ${e(ex.series[0].kg)} kg</b> (na última, ${e(ex.sugestao)})` : ''}</p>
       <table class="series"><tr><th>Série</th><th>Carga (kg)</th><th>Reps</th><th></th></tr>
       ${ex.series.map((z, j) => `<tr class="${z.feito ? 'ok' : ''}"><td>${j + 1}</td>
@@ -284,8 +301,8 @@ function telaTreino() {
   return `
   ${voltar('Treino')}
   ${seletorPessoa()}
-  ${subAbas('treino', [['planilha', 'Treinos'], ['evolucao', 'Evolução'], ['historico', 'Histórico']], subTreino)}
-  ${subTreino === 'evolucao' ? (blocoEvolucao(pv) || '<section class="cartao"><p class="vazio">A evolução aparece depois do primeiro treino com cargas.</p></section>') : subTreino === 'historico' ? (blocoHistorico(pv) || '<section class="cartao"><p class="vazio">Nenhum treino feito ainda.</p></section>') : `
+  ${subAbas('treino', [['planilha', 'Treinos'], ['sugestoes', 'Sugestões'], ['corpo', 'Corpo'], ['evolucao', 'Evolução'], ['historico', 'Histórico']], subTreino)}
+  ${subTreino === 'sugestoes' ? blocoSugestoes(pv) : subTreino === 'corpo' ? blocoCorpo(pv) : subTreino === 'evolucao' ? (blocoEvolucao(pv) || '<section class="cartao"><p class="vazio">A evolução aparece depois do primeiro treino com cargas.</p></section>') : subTreino === 'historico' ? (blocoHistorico(pv) || '<section class="cartao"><p class="vazio">Nenhum treino feito ainda.</p></section>') : `
   ${aberta ? `<button class="aviso-sessao" data-sessao="voltar">▶ Treino em andamento: <b>${e(aberta.nomeTreino)}</b> (${e(D.nomeDe(aberta.quem))}). Toque para continuar.</button>` : ''}
   <section class="cartao">
     <h2>Últimos 7 dias</h2>
@@ -301,9 +318,10 @@ function telaTreino() {
     return `<section class="cartao treino ${hoje ? 'de-hoje' : ''}">
       <div class="cabeca-lista"><h2>${e(t.nome)}</h2><button class="chip" data-treino-editar="${e(t.id)}">editar</button></div>
       <p class="sub" style="margin:-6px 0 8px">${(t.dias || []).map(d => SEMANA[d]).join(', ') || 'sem dia fixo'} · ${t.quem === 'casal' ? 'os dois' : e(D.nomeDe(t.quem))}${hoje ? ' · <b>é hoje!</b>' : ''}</p>
-      ${t.exercicios ? `<ul class="exercicios">${t.exercicios.split('\n').filter(x => x.trim()).map(lerExercicio).map(ex => {
+      ${t.exercicios ? `<ul class="exercicios">${t.exercicios.split('\n').filter(x => x.trim()).map(lerExercicio).map((ex, ix) => {
         const us = quem.map(([q, n]) => { const u = ultimaVez(q, ex.nome); return u ? `${e(n)}: ${kgTxt(Math.max(...u.series.map(z => num(z.kg))))}` : ''; }).filter(Boolean).join(' · ');
-        return `<li><b>${e(ex.nome)}</b> ${ex.series}×${e(ex.reps || '—')}${us ? `<small>${us}</small>` : ''}</li>`; }).join('')}</ul>` : ''}
+        const cat = EX.acharExercicio(ex.nome); const ab = exAberto === `${t.id}|${ix}`;
+        return `<li class="ex-li ${ab ? 'aberto' : ''}" data-ex-abrir="${e(t.id)}|${ix}">${EX.animacao(cat, 'mini')}<div class="ex-txt"><b>${e(ex.nome)}</b> <span class="sub">${ex.series}×${e(ex.reps || '—')}</span>${us ? `<small>${us}</small>` : ''}</div><span class="ex-seta">${ab ? '▴' : '▾'}</span></li>${ab ? `<li class="ex-det">${EX.detalhe(cat, ex.nome)}</li>` : ''}`; }).join('')}</ul>` : ''}
       <div class="btns" style="margin:10px 0 0">${quem.map(([q, nome]) => { const feito = feitos.find(f => f.quem === q && f.data === h && f.treino === t.id); return feito
         ? `<button class="chip feito" ${feito.tipo === 'treino-feito' ? `data-treino-desfazer="${e(feito.id)}"` : ''}>✓ ${e(nome)} treinou</button>`
         : `<button class="btn pequeno" data-treino-comecar="${e(t.id)}" data-quem="${q}">▶ ${e(nome)}: começar</button>`; }).join('')}</div>
@@ -312,6 +330,89 @@ function telaTreino() {
 
   ${ed ? formTreino(ed) : `<button class="btn largo" data-treino-editar="novo" style="margin-bottom:14px">+ Novo treino ${pv === 'casal' ? 'dos dois' : `de ${e(nomeVisao(pv))}`}</button>`}
   <p class="dica" style="margin:12px 2px">Escreva um exercício por linha, por exemplo “Agachamento 3x12”. Se tiverem uma planilha de academia, me mandem que eu cadastro.</p>`}`;
+}
+
+let exAberto = null;
+let diaCorpo = null;
+
+// ---------- Sugestões de planilha ----------
+const perfilDe = q => ({ ...PL.PADRAO[q], ...(D.vidaItem(`v-perfil-${q}`)?.respostas || {}) });
+function blocoSugestoes(pv) {
+  const r = perfilDe(pv); const respondido = !!D.vidaItem(`v-perfil-${pv}`);
+  const plano = PL.gerarPlano(r, pv);
+  return `
+  <section class="cartao">
+    <h2>🧭 Perguntas para adaptar ${pv === 'casal' ? 'o treino de vocês' : `o treino de ${e(nomeVisao(pv))}`}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${respondido ? 'Mude qualquer resposta e a planilha abaixo se ajusta na hora.' : 'Já deixei respostas iniciais pelo que sei de vocês. Confiram e mudem o que não bater.'}</p>
+    ${PL.PERGUNTAS.filter(q => pv !== 'casal' || q.k !== 'dias' || true).map(q => `<p class="grupo-marcas">${q.t}</p><div class="marcas" style="margin-bottom:8px">${q.op.map(([v, n]) => {
+      const on = q.multi ? (r[q.k] || []).includes(v) : String(r[q.k]) === v;
+      return `<button class="marca ${on ? 'ativa' : ''}" style="--cor:var(--c-verde)" data-resp="${q.k}|${v}">${on ? '✓ ' : ''}${n}</button>`; }).join('')}</div>`).join('')}
+  </section>
+  <div class="sem-cartao"><h2>📋 Planilha sugerida</h2></div>
+  ${plano.map(t => `<section class="cartao treino">
+    <div class="cabeca-lista"><h2>${e(t.nome)}</h2><span class="sub">${t.dias.map(d => SEMANA[d]).join(', ')}</span></div>
+    <p class="sub" style="margin:-6px 0 8px">${e(t.porque)}</p>
+    <ul class="exercicios">${t.exercicios.split('\n').map(lerExercicio).map(ex => `<li class="ex-li">${EX.animacao(EX.acharExercicio(ex.nome), 'mini')}<div class="ex-txt"><b>${e(ex.nome)}</b> <span class="sub">${ex.series}×${e(ex.reps)}</span></div></li>`).join('')}</ul>
+  </section>`).join('')}
+  <button class="btn largo" data-usar-plano="1" style="margin-bottom:14px">Usar esta planilha ${pv === 'casal' ? 'para os dois' : `para ${e(nomeVisao(pv))}`}</button>
+  <section class="cartao">
+    <h2>💡 Dicas para dar certo</h2>
+    <ul class="dicas-saude">${PL.dicas(r, pv, condicoes()).map(x => `<li>${e(x)}</li>`).join('')}</ul>
+  </section>
+  <section class="cartao">
+    <h2>📚 De onde vêm as sugestões</h2>
+    <ul class="dicas-saude">
+      <li><b>OMS (2020):</b> adultos devem somar de 150 a 300 minutos de atividade moderada por semana e fazer fortalecimento muscular em 2 dias ou mais.</li>
+      <li><b>Colégio Americano de Medicina do Esporte (ACSM):</b> quem está começando rende bem com 1 a 3 séries de 8 a 12 repetições, 2 a 3 vezes por semana, subindo a carga aos poucos.</li>
+      <li><b>Diretriz internacional de SOP (2023):</b> aeróbico e força em 2 dias não seguidos, e cerca de 250 minutos por semana para ajudar no peso.</li>
+    </ul>
+    <p class="dica" style="margin-bottom:0">São planilhas gerais montadas a partir desses princípios, não uma prescrição feita para vocês. O ideal é mostrar para um educador físico na academia e, no caso da ${e(D.nomeDe('b'))}, ter a liberação da médica.</p>
+  </section>`;
+}
+
+// ---------- Corpo: água, peso, temperatura e notas ----------
+const corpoDe = (q, d) => {
+  const c = D.vidaItem(`v-corpo-${q}-${d}`);
+  if (c) return c;
+  const v = q === 'b' ? diaReg(d) : null;   // anotações antigas, feitas na aba Ciclo
+  return v ? { agua: v.agua, peso: v.peso, temp: v.temp, nota: v.nota } : {};
+};
+function blocoCorpo(pv) {
+  if (pv === 'casal') return `<section class="cartao"><p class="vazio" style="margin-bottom:10px">Água, peso e notas são de cada um.</p><div class="btns" style="justify-content:center;margin:0">${pessoas().map(([q, n]) => `<button class="btn contorno" data-pessoa-vida="${q}">${e(n)}</button>`).join('')}</div></section>`;
+  const h = hojeISO(); const d = diaCorpo || h; const r = corpoDe(pv, d);
+  const pesos = doTipo('corpo').filter(x => x.quem === pv && x.peso).map(x => ({ data: x.data, peso: x.peso }));
+  if (pv === 'b') for (const v of doTipo('dia')) if (v.peso && !pesos.some(p => p.data === v.data)) pesos.push({ data: v.data, peso: v.peso });
+  pesos.sort((a, b) => (a.data < b.data ? -1 : 1));
+  const max = Math.max(...pesos.map(p => p.peso)), min = Math.min(...pesos.map(p => p.peso));
+  return `
+  <div class="data-nav"><button data-corpo-nav="-1">‹</button><div><b>${d === h ? 'Hoje' : dataCurta(d)}</b><small>${e(nomeVisao(pv))}</small></div><button data-corpo-nav="1" ${d >= h ? 'disabled' : ''}>›</button></div>
+  <section class="cartao grupo-card">
+    <div class="grupo-cab"><span class="bola c-azul">💧</span><h2>Água</h2></div>
+    <div class="agua-ctrl"><button class="btn contorno" data-agua="-250">−</button><div><strong>${((r.agua || 0) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L</strong><small>de 2 L · cada toque é um copo de 250 ml</small></div><button class="btn" data-agua="250">+</button></div>
+    ${aguaBarra(r.agua || 0)}
+  </section>
+  <section class="cartao grupo-card">
+    <div class="grupo-cab"><span class="bola c-cinza">📏</span><h2>Peso${pv === 'b' ? ', temperatura' : ''} e notas</h2></div>
+    <form data-vida-form="corpo" autocomplete="off">
+      <div class="linha ${pv === 'b' ? 'l-2' : ''}">
+        <div><label>Peso (kg)</label><input name="peso" inputmode="decimal" value="${e(r.peso ?? '')}" placeholder="—"></div>
+        ${pv === 'b' ? `<div><label>Temperatura basal (°C)</label><input name="temp" inputmode="decimal" value="${e(r.temp ?? '')}" placeholder="—"></div>` : ''}
+      </div>
+      <div class="linha"><div><label>Notas</label><textarea name="nota" rows="2" placeholder="Como foi o dia, o treino, o sono...">${e(r.nota || '')}</textarea></div></div>
+      <button class="btn largo">Salvar</button>
+    </form>
+  </section>
+  <section class="cartao grupo-card">
+    <div class="grupo-cab"><span class="bola c-verde">📉</span><h2>Evolução do peso</h2></div>
+    ${pesos.length ? `
+    <div class="kpis" style="margin-bottom:10px">
+      <div class="kpi"><small>Atual</small><strong>${pesos[pesos.length - 1].peso.toLocaleString('pt-BR')} kg</strong></div>
+      <div class="kpi"><small>Início</small><strong>${pesos[0].peso.toLocaleString('pt-BR')} kg</strong></div>
+      <div class="kpi"><small>Diferença</small><strong>${(pesos[pesos.length - 1].peso - pesos[0].peso).toLocaleString('pt-BR', { maximumFractionDigits: 1, signDisplay: 'exceptZero' })} kg</strong></div>
+    </div>
+    ${pesos.length > 1 ? `<div class="ev-barras grande">${pesos.slice(-16).map(p => `<i style="height:${max === min ? 60 : Math.round(25 + (p.peso - min) / (max - min) * 75)}%" title="${dataCurta(p.data)}: ${p.peso} kg"></i>`).join('')}</div>` : ''}
+    <ul class="lista">${pesos.slice(-5).reverse().map(p => `<li><div class="info"><b>${p.peso.toLocaleString('pt-BR')} kg</b><small>${dataCurta(p.data)} de ${p.data.slice(0, 4)}</small></div></li>`).join('')}</ul>` : '<p class="vazio">Anote o peso acima para ver a evolução. Uma vez por semana, no mesmo horário, já basta.</p>'}
+  </section>`;
 }
 
 function formTreino(t) {
@@ -360,7 +461,7 @@ function itensRefeicao(t) {
 // ---------- Cardápio por semana ----------
 // Cada cardápio vale para a semana inteira (segunda a domingo) e continua valendo
 // nas semanas seguintes até que um novo cardápio comece.
-const segundaDe = d => somaDias(d, -((diaSemana(d) + 6) % 7));
+export const segundaDe = d => somaDias(d, -((diaSemana(d) + 6) % 7));
 const semanasDe = q => D.vidaItem(idDe('v-cardapios', q))?.semanas || {};
 export function cardapioDaSemana(q, seg) {
   const ini = Object.keys(semanasDe(q)).filter(k => k <= seg).sort().pop();
@@ -395,6 +496,11 @@ function blocoCardapio(pv) {
   ${atual ? `
   ${atual.inicio !== seg ? `<p class="dica" style="margin:-4px 2px 10px">Mesmo cardápio desde a semana de ${dataCurta(atual.inicio)}.</p>` : ''}
   <ul class="refeicoes">${REFEICOES.filter(([k]) => ref[k]).map(([k, n]) => `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}</b><div>${itensRefeicao(ref[k])}</div></li>`).join('')}</ul>` : '<section class="cartao"><p class="vazio">Nenhum cardápio para esta semana ainda.</p></section>'}
+  ${atual ? (cardapioConfirmado(pv, seg) ? `<div class="confirmado">✅ Cardápio confirmado. A lista de compras desta semana já foi montada. <button class="chip" data-sub-aba="comida|compras">ver lista</button></div>` : `<section class="cartao confirmar-card">
+    <b>🛒 Vão seguir este cardápio ${seg === hojeSeg ? 'esta semana' : 'nesta semana'}?</b>
+    <p class="sub">Confirmando, eu monto a lista de compras com tudo o que ele precisa. O que já estiver na lista não repete.</p>
+    <button class="btn largo" data-confirmar-cardapio="${seg}">Confirmar e montar a lista</button>
+  </section>`) : ''}
   <div class="btns" style="margin:12px 0 14px">
     ${atual ? '<button class="btn contorno" data-modo-cardapio="editar">Editar este cardápio</button>' : ''}
     ${temProx ? '<button class="btn" data-semana-nav="7">Ver o da próxima semana</button>' : `<button class="btn" data-modo-cardapio="novo">+ ${atual ? 'Novo cardápio para a próxima semana' : 'Criar cardápio'}</button>`}
@@ -479,7 +585,8 @@ function blocoCompras() {
 // ---------- Ciclo ----------
 let verAno = false;
 let subCiclo = 'resumo', subTreino = 'planilha', subComida = 'cardapio';
-const subAbas = (nome, itens, atual) => `<div class="sub-abas">${itens.map(([k, n]) => `<button class="${k === atual ? 'ativa' : ''}" data-sub-aba="${nome}|${k}">${n}</button>`).join('')}</div>`;
+const NOVO_SUB = { 'treino|sugestoes': 'treino-sugestoes', 'treino|corpo': 'treino-corpo', 'treino|planilha': 'treino-imagens', 'comida|cardapio': 'comida-confirmar' };
+const subAbas = (nome, itens, atual) => `<div class="sub-abas">${itens.map(([k, n]) => `<button class="${k === atual ? 'ativa' : ''}" data-sub-aba="${nome}|${k}">${n}${k === atual ? '' : NV.bolinha(NOVO_SUB[`${nome}|${k}`] || [])}</button>`).join('')}</div>`;
 let diaMarcas = null;
 
 function calendario(meses) {
@@ -509,7 +616,7 @@ function telaCiclo() {
 
 function cicloResumo(c, h) {
   if (!c) return `<section class="cartao"><p class="vazio">Registre o início da última menstruação em Histórico.</p></section>`;
-  const f = FASES[c.fase]; const r = diaReg(h) || {};
+  const f = FASES[c.fase]; const r = corpoDe('b', h);
   const marc = marcasDoDia(h);
   return `
   <section class="heroi ciclo-heroi">
@@ -547,22 +654,7 @@ function cicloDia(c, h) {
     <div class="grupo-cab"><span class="bola c-${m.cor}">${m.em}</span><h2>${m.g}</h2>${n ? `<span class="conta">${n}</span>` : ''}</div>
     <div class="marcas">${m.itens.map(x => `<button class="marca ${marcas.includes(x) ? 'ativa' : ''}" style="--cor:var(--c-${m.cor})" data-marca="${e(x)}">${marcas.includes(x) ? '✓ ' : ''}${x}</button>`).join('')}</div>
   </section>`; }).join('')}
-  <section class="cartao grupo-card">
-    <div class="grupo-cab"><span class="bola c-azul">💧</span><h2>Água</h2></div>
-    <div class="agua-ctrl"><button class="btn contorno" data-agua="-250">−</button><div><strong>${((r.agua || 0) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L</strong><small>de 2 L · cada toque é um copo de 250 ml</small></div><button class="btn" data-agua="250">+</button></div>
-    ${aguaBarra(r.agua || 0)}
-  </section>
-  <section class="cartao grupo-card">
-    <div class="grupo-cab"><span class="bola c-cinza">📏</span><h2>Peso, temperatura e notas</h2></div>
-    <form data-vida-form="dia-extra" autocomplete="off">
-      <div class="linha l-2">
-        <div><label>Peso (kg)</label><input name="peso" inputmode="decimal" value="${e(r.peso ?? '')}" placeholder="—"></div>
-        <div><label>Temperatura basal (°C)</label><input name="temp" inputmode="decimal" value="${e(r.temp ?? '')}" placeholder="—"></div>
-      </div>
-      <div class="linha"><div><label>Notas</label><textarea name="nota" rows="2" placeholder="Outros sintomas ou como você está se sentindo">${e(r.nota || '')}</textarea></div></div>
-      <button class="btn largo">Salvar</button>
-    </form>
-  </section>`;
+  <p class="dica" style="margin:0 2px 14px">Água, peso, temperatura e notas ficam agora em Treino › Corpo.</p>`;
 }
 
 function cicloCalendario(c, h) {
@@ -681,9 +773,27 @@ export function aoClicar(t, { render, aviso }) {
     render(); return true;
   }
   if (ds.agua) {
-    const data = diaMarcas || hojeISO(); const r = diaReg(data) || {};
-    D.salvarVida({ id: `v-dia-${data}`, tipo: 'dia', data, quem: 'b', marcas: r.marcas || [], agua: Math.max(0, (r.agua || 0) + Number(ds.agua)) });
+    const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const data = diaCorpo || hojeISO(); const r = corpoDe(q, data);
+    D.salvarVida({ ...r, id: `v-corpo-${q}-${data}`, tipo: 'corpo', quem: q, data, agua: Math.max(0, (r.agua || 0) + Number(ds.agua)) });
     render(); return true;
+  }
+  if (ds.corpoNav) { const n = somaDias(diaCorpo || hojeISO(), Number(ds.corpoNav)); diaCorpo = n > hojeISO() ? hojeISO() : n; render(); return true; }
+  if (ds.exAbrir) { exAberto = exAberto === ds.exAbrir ? null : ds.exAbrir; render(); return true; }
+  if (ds.resp) {
+    const q = pessoaVida(); const [k, v] = ds.resp.split('|'); const r = perfilDe(q);
+    const perg = PL.PERGUNTAS.find(x => x.k === k);
+    const val = perg.multi ? ((r[k] || []).includes(v) ? r[k].filter(x => x !== v) : [...(r[k] || []), v]) : v;
+    D.salvarVida({ id: `v-perfil-${q}`, respostas: { ...r, [k]: val } });
+    render(); return true;
+  }
+  if (ds.usarPlano) {
+    const q = pessoaVida(); const plano = PL.gerarPlano(perfilDe(q), q);
+    const doc = D.vidaItem('v-treinos') || { itens: [] };
+    const outros = doc.itens.filter(t => !(t.gerado && (t.quem || 'casal') === q));
+    const tem = doc.itens.some(t => t.gerado && (t.quem || 'casal') === q);
+    if (tem && !confirm('Trocar a planilha sugerida que já está em uso por esta? Os treinos que vocês criaram à mão continuam.')) return true;
+    D.salvarVida({ id: 'v-treinos', itens: [...outros, ...plano.map((t, i) => ({ id: `g${q}${Date.now().toString(36)}${i}`, nome: t.nome, quem: q, dias: t.dias, exercicios: t.exercicios, gerado: true }))] });
+    subTreino = 'planilha'; aviso('Planilha pronta! Toque em ▶ começar no dia do treino.'); render(); window.scrollTo(0, 0); return true;
   }
   if (ds.diaNav) { const n = somaDias(diaMarcas || hojeISO(), Number(ds.diaNav)); diaMarcas = n > hojeISO() ? hojeISO() : n; render(); return true; }
   if (ds.subAba) {
@@ -702,16 +812,26 @@ export function aoClicar(t, { render, aviso }) {
   }
   if (ds.extras) { mostrarExtras = true; render(); return true; }
   if (ds.pessoaVida) { D.salvarLocal({ pessoaVida: ds.pessoaVida }); editandoTreino = null; modoCardapio = 'ver'; semanaVista = null; editandoReceita = false; render(); return true; }
+  if (ds.confirmarCardapio) {
+    const q = pessoaVida(); const seg = ds.confirmarCardapio; const atual = cardapioDaSemana(q, seg);
+    const doc = D.vidaItem(idDe('v-cardapios', q)) || { semanas: {} };
+    const tem = new Set(doTipo('compra').filter(x => !x.feito).map(x => chave(x.nome)));
+    const novos = ingredientesDoCardapio({ s: atual?.ref }).filter(n => !tem.has(chave(n)));
+    novos.forEach((nome, i) => D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() + i, semana: seg }));
+    D.salvarVida({ id: idDe('v-cardapios', q), semanas: doc.semanas || {}, confirmadas: { ...(doc.confirmadas || {}), [seg]: Date.now() } });
+    aviso(novos.length ? `Cardápio confirmado: ${novos.length} itens na lista de compras 🛒` : 'Cardápio confirmado. A lista já tinha tudo.');
+    render(); return true;
+  }
   if (ds.semanaNav) { semanaVista = somaDias(semanaVista || segundaDe(hojeISO()), Number(ds.semanaNav)); modoCardapio = 'ver'; render(); return true; }
   if (ds.usarIdeia) {
     const q = pessoaVida(); const seg = semanaVista || segundaDe(hojeISO());
     const ideia = (D.vidaItem(idDe('v-cardapio', q))?.dias || {})[ds.usarIdeia];
-    if (ideia && confirm(`Usar o exemplo de ${SEMANA_LONGA[ds.usarIdeia]} como cardápio da semana de ${dataCurta(seg)}?`)) D.salvarVida({ id: idDe('v-cardapios', q), semanas: { ...semanasDe(q), [seg]: { ...ideia } } });
+    if (ideia && confirm(`Usar o exemplo de ${SEMANA_LONGA[ds.usarIdeia]} como cardápio da semana de ${dataCurta(seg)}?`)) D.salvarVida({ ...(D.vidaItem(idDe('v-cardapios', q)) || {}), id: idDe('v-cardapios', q), semanas: { ...semanasDe(q), [seg]: { ...ideia } } });
     render(); window.scrollTo(0, 0); return true;
   }
   if (ds.apagarCardapio) {
     const q = pessoaVida();
-    if (confirm('Apagar este cardápio? As semanas dele passam a usar o cardápio anterior.')) { const sem = { ...semanasDe(q) }; delete sem[ds.apagarCardapio]; D.salvarVida({ id: idDe('v-cardapios', q), semanas: sem }); modoCardapio = 'ver'; }
+    if (confirm('Apagar este cardápio? As semanas dele passam a usar o cardápio anterior.')) { const sem = { ...semanasDe(q) }; delete sem[ds.apagarCardapio]; D.salvarVida({ ...(D.vidaItem(idDe('v-cardapios', q)) || {}), id: idDe('v-cardapios', q), semanas: sem }); modoCardapio = 'ver'; }
     render(); return true;
   }
   if (ds.modoCardapio) { modoCardapio = ds.modoCardapio; render(); return true; }
@@ -724,7 +844,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data]';
+export const SELETOR = '[data-confirmar-cardapio],[data-corpo-nav],[data-ex-abrir],[data-resp],[data-usar-plano],[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;
@@ -741,7 +861,7 @@ export function aoEnviar(f, v, { aposSalvar }) {
     const atual = cardapioDaSemana(q, seg);
     const inicio = modoCardapio === 'novo' ? somaDias(seg, 7) : atual?.inicio || seg;
     const antes = semanasDe(q)[inicio] || atual?.ref || {};
-    D.salvarVida({ id: idDe('v-cardapios', q), semanas: { ...semanasDe(q), [inicio]: Object.fromEntries(REFEICOES.map(([k]) => [k, (v[k] ?? antes[k] ?? '').trim()])) } });
+    D.salvarVida({ ...(D.vidaItem(idDe('v-cardapios', q)) || {}), id: idDe('v-cardapios', q), semanas: { ...semanasDe(q), [inicio]: Object.fromEntries(REFEICOES.map(([k]) => [k, (v[k] ?? antes[k] ?? '').trim()])) } });
     if (modoCardapio === 'novo') semanaVista = inicio;
     modoCardapio = 'ver'; mostrarExtras = false; aposSalvar(`Cardápio salvo: vale a partir de ${dataCurta(inicio)}`);
   } else if (qual === 'compra') {
@@ -756,6 +876,11 @@ export function aoEnviar(f, v, { aposSalvar }) {
     const existe = doTipo('menstruacao').find(x => x.data === v.data);
     D.salvarVida({ ...(existe ? { id: existe.id } : {}), tipo: 'menstruacao', data: v.data, dias, quem: 'b' });
     aposSalvar('Início registrado');
+  } else if (qual === 'corpo') {
+    const q = pessoaVida(); const data = diaCorpo || hojeISO(); const r = corpoDe(q, data);
+    const n = x => { const t = String(x || '').replace(',', '.').trim(); return t ? Number(t) : null; };
+    D.salvarVida({ ...r, id: `v-corpo-${q}-${data}`, tipo: 'corpo', quem: q, data, peso: n(v.peso), temp: n(v.temp), nota: (v.nota || '').trim() });
+    aposSalvar('Anotado');
   } else if (qual === 'dia-extra') {
     const data = diaMarcas || hojeISO(); const r = diaReg(data) || {};
     const n = x => { const t = String(x || '').replace(',', '.').trim(); return t ? Number(t) : null; };

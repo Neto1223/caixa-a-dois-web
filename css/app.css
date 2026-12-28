@@ -525,3 +525,41 @@ main { padding-top: 8px; }
 .card-rec b { display: block; color: var(--texto); font-size: 15px; margin-bottom: 4px; }
 .card-rec ul { margin: 4px 0 0; padding-left: 18px; color: var(--texto); }
 .card-rec li { font-size: 13.5px; line-height: 1.45; margin-bottom: 3px; }
+
+/* Exercícios com imagem animada */
+.ex-anim { position: relative; display: inline-block; flex: none; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; background: #fff; border: 1px solid var(--borda); }
+.ex-anim img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ex-anim img + img { animation: quadro 1.6s steps(1) infinite; }
+@keyframes quadro { 0% { opacity: 0; } 50% { opacity: 1; } }
+.ex-anim.vazio { display: grid; place-items: center; font-size: 22px; background: var(--fundo); }
+.ex-anim.grande { width: 100%; height: auto; aspect-ratio: 4 / 3; max-width: 360px; display: block; margin: 0 auto 10px; border-radius: 16px; }
+.ex-anim.grande.vazio { aspect-ratio: auto; height: 80px; }
+.exercicios .ex-li { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; list-style: none; }
+.exercicios { padding-left: 0; }
+.ex-txt { flex: 1; min-width: 0; }
+.ex-txt small { display: block; color: var(--suave); }
+.ex-seta { color: var(--suave); }
+.exercicios .ex-det { list-style: none; padding: 4px 0 12px; }
+.ex-detalhe p { font-size: 14px; line-height: 1.45; }
+.ex-cab { cursor: pointer; gap: 10px; justify-content: flex-start; }
+.ex-cab h2 { flex: 1; margin: 0; }
+
+/* Bolinha de novidade */
+.novo-dot { position: absolute; top: 2px; right: calc(50% - 22px); width: 10px; height: 10px; border-radius: 50%; background: #e0457b; box-shadow: 0 0 0 2px var(--fundo); animation: pulsa 1.8s ease-in-out infinite; }
+.seg-area button, .sub-abas button, .engrenagem { position: relative; }
+.seg-area .novo-dot { top: 4px; right: 14px; }
+.sub-abas .novo-dot { top: -2px; right: -2px; }
+.engrenagem .novo-dot { top: 0; right: 0; }
+@keyframes pulsa { 50% { transform: scale(1.3); } }
+.sub-abas { padding-top: 8px; }
+
+/* Lembretes */
+.lemb { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--borda); cursor: pointer; }
+.lemb input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--lima); flex: none; }
+.lemb b { display: block; font-size: 14.5px; }
+.lemb small { color: var(--suave); font-size: 12.5px; }
+
+/* Confirmar cardápio */
+.confirmar-card { border: 2px dashed var(--lima); }
+.confirmar-card b { display: block; font-size: 15.5px; margin-bottom: 4px; }
+.confirmado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--c-verde-claro); color: var(--texto); font-size: 14px; margin-top: 10px; }
