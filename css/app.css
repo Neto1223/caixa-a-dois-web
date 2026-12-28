@@ -142,3 +142,9 @@ dialog h2 { margin-bottom: 12px; }
 /* Reserva */
 .reserva { border-color: #2d4a6b; background: linear-gradient(180deg, #13202d, var(--cartao)); }
 .valor-reserva { font-size: 22px; color: #8cc4ff; }
+
+/* Importar fatura */
+.barra-cat { margin-bottom: 10px; }
+.barra-cat .cabeca-lista { margin-bottom: 4px; font-size: 14px; }
+.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--suave); }
+.check input { width: auto; }

@@ -4,6 +4,7 @@ import * as N from './nativo.js';
 import * as A from './atualizador.js';
 import * as G from './guia.js';
 import * as R from './reserva.js';
+import * as F from './fatura.js';
 import { definirSaldoHoje } from './guia.js';
 import { lerNotificacao, BANCOS } from './leitor.js';
 import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
@@ -402,6 +403,12 @@ function telaCasa() {
 
   ${R.cartaoAjuste()}
 
+  <section class="cartao">
+    <h2>Fatura do cartão</h2>
+    <p class="sub" style="margin:-4px 0 10px">Importe a fatura do Nubank (arquivo CSV) e o app acerta o valor real e prevê as próximas, com as parcelas que já estão assumidas.</p>
+    <button class="btn pequeno escuro" data-ir="fatura">Importar fatura</button>
+  </section>
+
   <section class="cartao" id="secLeitura">
     <h2>Ler notificações do banco</h2>
     <div id="statusLeitura" class="sub">Verificando…</div>
@@ -632,7 +639,7 @@ async function puxarNotificacoes() {
 
 // ---------- render e eventos ----------
 function render() {
-  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia };
+  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura };
   if (!telas[aba]) aba = 'diario';
   tela.innerHTML = telas[aba]();
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
@@ -657,9 +664,13 @@ document.querySelector('.abas').addEventListener('click', ev => {
   if (b) irPara(b.dataset.aba);
 });
 
+const FT = F.ligar({ render, aviso, irPara });
+
 tela.addEventListener('click', async ev => {
   const g = ev.target.closest('[data-guia-abrir],[data-guia-proximo],[data-guia-pular],[data-guia-fechar],[data-dica-ok],[data-sugestao],[data-guia-acao]');
   if (g && G.aoClicar(g, { render, aviso })) return;
+  const fx = ev.target.closest('[data-fatura-outra]');
+  if (fx && FT.aoClicar(fx)) return;
   const rv = ev.target.closest('[data-reserva]');
   if (rv && R.aoClicar(rv, { render })) return;
   const t = ev.target.closest('[data-tipo],[data-ir],[data-editar],[data-feito],[data-caixa-ok],[data-caixa-fora],[data-caixa-editar],[data-mes],[data-janela],[data-acao]');
@@ -728,6 +739,7 @@ tela.addEventListener('submit', async ev => {
   const v = Object.fromEntries(new FormData(f));
   if (G.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (R.aoEnviar(f, v, { aposSalvar, aviso })) return;
+  if (FT.aoEnviar(f, v)) return;
   if (f.id === 'formNovo') {
     const valor = paraCentavos(v.valor);
     if (!valor) { aviso('Coloque um valor'); return; }
