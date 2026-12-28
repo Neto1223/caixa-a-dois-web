@@ -6,6 +6,8 @@ import * as G from './guia.js';
 import * as R from './reserva.js';
 import * as F from './fatura.js';
 import * as M from './metas.js';
+import * as T from './tabela.js';
+import * as J from './jornada.js';
 import { definirSaldoHoje } from './guia.js';
 import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js';
 import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
@@ -161,6 +163,8 @@ function telaDiario() {
 
   ${R.cartaoReserva()}
 
+  ${J.cartaoJornada()}
+
   <section class="cartao">
     <div class="cabeca-lista"><h2>Hoje</h2><span class="sub">saldo agora: <b class="${k.saldoHoje < 0 ? 'neg' : ''}">${reais(k.saldoHoje)}</b></span></div>
     ${movsHoje.length ? `<ul class="lista">${movsHoje.map(m => itemMov(m, { mostrarData: false })).join('')}</ul>` : `<p class="vazio">Nada anotado hoje ainda.</p>`}
@@ -210,10 +214,17 @@ function telaHorizonte() {
     fins.push({ data: d, saldo: p.saldo });
   }
 
-  return `
+  const visao = st.local.visaoHorizonte === 'grafico' ? 'grafico' : 'tabela';
+  const cabeca = `
   <div class="topo"><div><h1>Horizonte</h1><p class="sub">Como o saldo vai andar, dia a dia, com tudo o que já está previsto.</p></div></div>
   ${G.dica('horizonte')}
-  ${M.seletorModo()}
+  <div class="modo-previsao"><div class="seg">
+    <button class="${visao === 'tabela' ? 'ativo' : ''}" data-visao="tabela">Tabela do mês</button>
+    <button class="${visao === 'grafico' ? 'ativo' : ''}" data-visao="grafico">Gráfico</button>
+  </div></div>
+  ${M.seletorModo()}`;
+  if (visao === 'tabela') return cabeca + T.telaTabela();
+  return `${cabeca}
   <div class="btns">${[30, 90, 180, 365].map(n => `<button class="chip ${n === janelaHorizonte ? 'feito' : ''}" data-janela="${n}">${n} dias</button>`).join('')}</div>
   <section class="cartao">
     <div class="grafico" id="grafico">${grafico(pts)}<div class="dica-graf" id="dicaGraf"></div></div>
@@ -693,6 +704,10 @@ tela.addEventListener('click', async ev => {
   if (g && G.aoClicar(g, { render, aviso })) return;
   const fx = ev.target.closest('[data-fatura-outra],[data-fatura-escolher]');
   if (fx && FT.aoClicar(fx)) return;
+  const vz = ev.target.closest('[data-visao]');
+  if (vz) { D.salvarLocal({ visaoHorizonte: vz.dataset.visao }); render(); return; }
+  const tb = ev.target.closest('[data-tmes],[data-coluna],[data-tdia]');
+  if (tb && T.aoClicar(tb, { render })) return;
   const md = ev.target.closest('[data-modo]');
   if (md) { D.salvarLocal({ modoPrevisao: md.dataset.modo }); render(); return; }
   const rv = ev.target.closest('[data-reserva]');

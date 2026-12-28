@@ -157,3 +157,35 @@ dialog h2 { margin-bottom: 12px; }
 .modo-previsao .dica { margin: 6px 2px 0; }
 
 .valor.cartao { color: var(--suave); text-decoration: none; }
+
+/* Tabela de saldos do mês */
+.cols-tabela { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+.cols-tabela .chip { flex: none; }
+.tabela-cartao { padding: 0; overflow: hidden; }
+.tab-saldos { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tab-saldos th { position: sticky; top: 0; background: var(--cartao2); color: var(--suave); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 10px 8px; }
+.tab-saldos td { padding: 9px 8px; border-top: 1px solid rgba(255,255,255,.05); }
+.tab-saldos .n { text-align: right; white-space: nowrap; }
+.tab-saldos .dia { width: 44px; text-align: left; color: var(--suave); font-weight: 600; position: relative; }
+.tab-saldos .dia i { font-style: normal; color: var(--verde); font-size: 10px; margin-left: 3px; vertical-align: top; }
+.tab-saldos .zero { color: rgba(255,255,255,.18); }
+.tab-saldos tr.passado td:not(.saldo) { opacity: .62; }
+.tab-saldos tr.hoje td { box-shadow: inset 0 2px 0 var(--verde), inset 0 -2px 0 var(--verde); }
+.tab-saldos tr.hoje .dia { color: var(--texto); }
+.tab-saldos tr.tem { cursor: pointer; }
+.tab-saldos .saldo { font-weight: 700; color: var(--texto); width: 42%; }
+.tab-saldos tfoot td { font-weight: 700; background: var(--cartao2); border-top: 2px solid rgba(255,255,255,.12); }
+.tab-saldos .detalhe td { background: rgba(0,0,0,.25); padding: 6px 12px; }
+.tab-saldos .detalhe ul { list-style: none; margin: 0; padding: 0; }
+.tab-saldos .detalhe li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 13px; }
+.tab-saldos .detalhe small { color: var(--suave); }
+@media (max-width: 719px) { .tab-saldos .c:not(.sel) { display: none; } }
+@media (min-width: 720px) { .cols-tabela .chip[data-coluna] { display: none; } .tab-saldos .saldo { width: auto; } }
+
+/* Jornada */
+.fases { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.fases li { display: flex; align-items: center; gap: 10px; color: var(--suave); padding: 8px 10px; border-radius: 12px; }
+.fases li span { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--cartao2); font-size: 14px; flex: none; }
+.fases li.feita { color: var(--suave); }
+.fases li.feita span { background: var(--verde-escuro); color: var(--verde); }
+.fases li.atual { background: rgba(52,199,123,.12); color: var(--texto); font-weight: 700; border: 1px solid var(--verde); }
