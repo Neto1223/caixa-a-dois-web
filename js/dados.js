@@ -1,5 +1,5 @@
 // Guarda tudo no aparelho (localStorage) e marca o que mudou para a sincronização enviar.
-import { uid, hojeISO } from './util.js?v=1.15.1';
+import { uid, hojeISO } from './util.js?v=1.15.2';
 
 const CHAVE = 'caixa-a-dois:v1';
 
@@ -166,19 +166,23 @@ export function limparSujos(ids) {
 }
 
 // Junta o que veio da nuvem: vence quem foi alterado por último.
-export function mesclarRemotos(registros) {
+// doServidor: o servidor guarda a última gravação que recebeu. Ela vale, a não ser que este aparelho
+// tenha uma mudança própria ainda não enviada. Assim um relógio adiantado não "trava" a versão antiga.
+export function mesclarRemotos(registros, { doServidor = false } = {}) {
   let mudou = false;
+  const pendentes = new Set(estado.local.sujos || []);
+  const vence = (r, atual) => !atual || (doServidor ? !pendentes.has(r.id) && JSON.stringify(atual) !== JSON.stringify(r.dados) : (r.atualizadoEm || 0) > (atual.atualizadoEm || 0));
   for (const r of registros) {
     if (r.tipo === 'cfg') {
-      if ((r.atualizadoEm || 0) > (estado.cfg.atualizadoEm || 0)) { estado.cfg = { ...estado.cfg, ...r.dados }; mudou = true; }
+      if (doServidor ? !pendentes.has('cfg') && JSON.stringify({ ...estado.cfg, ...r.dados }) !== JSON.stringify(estado.cfg) : (r.atualizadoEm || 0) > (estado.cfg.atualizadoEm || 0)) { estado.cfg = { ...estado.cfg, ...r.dados }; mudou = true; }
       // Celular novo entrando numa casa que já existe: não precisa da tela de boas-vindas
       if (r.dados?.saldoBaseData && !estado.local.configurado) { estado.local.configurado = true; estado.local.eu = 'b'; mudou = true; }
     } else if (r.tipo === 'vida') {
       const atual = estado.vida[r.id];
-      if (!atual || (r.atualizadoEm || 0) > (atual.atualizadoEm || 0)) { estado.vida[r.id] = r.dados; mudou = true; }
+      if (vence(r, atual)) { estado.vida[r.id] = r.dados; mudou = true; }
     } else {
       const atual = estado.lancamentos[r.id];
-      if (!atual || (r.atualizadoEm || 0) > (atual.atualizadoEm || 0)) { estado.lancamentos[r.id] = r.dados; mudou = true; }
+      if (vence(r, atual)) { estado.lancamentos[r.id] = r.dados; mudou = true; }
     }
   }
   if (mudou) salvar();

@@ -1,8 +1,8 @@
 // Sincronização entre os dois celulares usando o Supabase (banco na nuvem com plano gratuito).
 // Cada um entra com seu e-mail e senha; os dois entram na mesma "casa" com um código.
 // Tudo é feito por chamadas HTTP simples, sem biblioteca extra.
-import * as D from './dados.js?v=1.15.1';
-import { SUPABASE_URL, SUPABASE_CHAVE_PUBLICA } from './config.js?v=1.15.1';
+import * as D from './dados.js?v=1.15.2';
+import { SUPABASE_URL, SUPABASE_CHAVE_PUBLICA } from './config.js?v=1.15.2';
 
 let rodando = false;
 let timer = null;
@@ -88,12 +88,14 @@ export async function sincronizar() {
     // 2) Baixa o que chegou no servidor desde a última vez. Usa a hora do SERVIDOR (recebido_em),
     //    não a hora em que o dado foi criado no celular: assim nada fica para trás quando
     //    alguém anota sem internet ou cria a conta depois.
+    // Uma vez só (1.15.2): baixa tudo de novo para corrigir aparelhos que tinham ficado com versão antiga
+    if (!D.get().local.ressinc1152) { D.salvarLocal({ ressinc1152: true }); s.ultimoRecebido = ''; }
     const cursor = s.ultimoRecebido || '1970-01-01T00:00:00Z';
     // 10 s de sobreposição para não perder gravações que chegaram ao mesmo tempo (mesclar é seguro repetir)
     const desde = new Date(new Date(cursor).getTime() - 10000).toISOString();
     const linhas = await http(`/rest/v1/registros?casa=eq.${encodeURIComponent(s.casa)}&recebido_em=gt.${encodeURIComponent(desde)}&select=id,tipo,dados,atualizado_em,recebido_em&order=recebido_em.asc&limit=5000`);
     const lista = linhas || [];
-    const mudou = D.mesclarRemotos(lista.map(l => ({ id: l.id, tipo: l.tipo, dados: l.dados, atualizadoEm: Number(l.atualizado_em) })));
+    const mudou = D.mesclarRemotos(lista.map(l => ({ id: l.id, tipo: l.tipo, dados: l.dados, atualizadoEm: Number(l.atualizado_em) })), { doServidor: true });
     const novoCursor = lista.length ? lista[lista.length - 1].recebido_em : cursor;
     D.salvarSync({ ultimoRecebido: novoCursor, ultimoOk: Date.now(), ultimoErro: '' });
     if (mudou) window.dispatchEvent(new Event('caixa:sincronizou'));
