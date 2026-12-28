@@ -1,25 +1,25 @@
-import * as D from './dados.js?v=1.12.0';
-import * as S from './sync.js?v=1.12.0';
-import * as N from './nativo.js?v=1.12.0';
-import * as A from './atualizador.js?v=1.12.0';
-import * as G from './guia.js?v=1.12.0';
-import * as R from './reserva.js?v=1.12.0';
-import * as F from './fatura.js?v=1.12.0';
-import * as M from './metas.js?v=1.12.0';
-import * as T from './tabela.js?v=1.12.0';
-import * as J from './jornada.js?v=1.12.0';
-import * as I from './icones.js?v=1.12.0';
-import * as V from './vale.js?v=1.12.0';
-import * as VI from './vida.js?v=1.12.0';
-import * as L from './lembretes.js?v=1.12.0';
-import * as NV from './novidades.js?v=1.12.0';
-import { definirSaldoHoje } from './guia.js?v=1.12.0';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.12.0';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.12.0';
+import * as D from './dados.js?v=1.13.0';
+import * as S from './sync.js?v=1.13.0';
+import * as N from './nativo.js?v=1.13.0';
+import * as A from './atualizador.js?v=1.13.0';
+import * as G from './guia.js?v=1.13.0';
+import * as R from './reserva.js?v=1.13.0';
+import * as F from './fatura.js?v=1.13.0';
+import * as M from './metas.js?v=1.13.0';
+import * as T from './tabela.js?v=1.13.0';
+import * as J from './jornada.js?v=1.13.0';
+import * as I from './icones.js?v=1.13.0';
+import * as V from './vale.js?v=1.13.0';
+import * as VI from './vida.js?v=1.13.0';
+import * as L from './lembretes.js?v=1.13.0';
+import * as NV from './novidades.js?v=1.13.0';
+import { definirSaldoHoje } from './guia.js?v=1.13.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.13.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.13.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.12.0';
+} from './util.js?v=1.13.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -833,7 +833,7 @@ function render() {
   selo.hidden = !n; selo.textContent = n;
   if (aba === 'ajustes') NV.marcar('lembretes');
   NV.atualizarFixos();
-  clearTimeout(render.lemb); render.lemb = setTimeout(() => L.agendar().catch(() => {}), 4000);
+  clearTimeout(render.lemb); render.lemb = setTimeout(() => { L.agendar().catch(() => {}); L.avisarJogo(aviso).catch(() => {}); }, 4000);
   if (aba === 'horizonte') ligarGrafico();
   if (aba === 'ajustes') atualizarStatusLeitura();
   const rep = document.getElementById('nRep');
@@ -1032,11 +1032,14 @@ tela.addEventListener('change', async ev => {
   }
 });
 
+const mexendo = () => !!tela.querySelector('form[data-mexido]');
+tela.addEventListener('input', ev => { if (ev.target.form) ev.target.form.dataset.mexido = '1'; });
+tela.addEventListener('change', ev => { if (ev.target.form) ev.target.form.dataset.mexido = '1'; }, true);
 // Quando a nuvem traz novidades, redesenha na hora (sem atrapalhar quem está digitando).
 window.addEventListener('caixa:sincronizou', () => {
   const ativo = document.activeElement;
   if (ativo && tela.contains(ativo) && /INPUT|SELECT|TEXTAREA/.test(ativo.tagName)) return;
-  if (folha.open) return;
+  if (folha.open || mexendo()) return;
   render();
 });
 
@@ -1054,11 +1057,11 @@ render();
 setTimeout(() => A.procurar({ avisar: aviso }), 800);
 if (S.configurado()) S.ligarAutomatico();
 L.iniciar({ aoAbrir: (dest, msg) => {
-  const mapa = { corpo: ['treino', 'corpo'], treino: ['treino', 'planilha'], cardapio: ['alimentacao', 'cardapio'], compras: ['alimentacao', 'compras'], ciclo: ['ciclo', 'resumo'], 'ciclo-dia': ['ciclo', 'dia'] };
+  const mapa = { evolucao: ['treino', 'evolucao'], corpo: ['treino', 'corpo'], treino: ['treino', 'planilha'], cardapio: ['alimentacao', 'cardapio'], compras: ['alimentacao', 'compras'], ciclo: ['ciclo', 'resumo'], 'ciclo-dia': ['ciclo', 'dia'] };
   if (mapa[dest]) { VI.irPara(...mapa[dest]); irPara('vida'); } else irPara(dest || 'diario');
   if (msg) aviso(msg);
 } }).catch(() => {});
 puxarNotificacoes();
 N.aoChegar(() => puxarNotificacoes());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { puxarNotificacoes(); render(); } });
-setInterval(() => { if (S.configurado()) { const a = document.activeElement; if (!(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) && !folha.open) render(); } }, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { puxarNotificacoes(); if (!mexendo()) render(); } });
+setInterval(() => { if (S.configurado()) { const a = document.activeElement; if (!(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) && !folha.open && !mexendo()) render(); } }, 20000);

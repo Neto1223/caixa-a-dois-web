@@ -9,7 +9,8 @@
 export const PERGUNTAS = [
   { k: 'objetivo', t: 'Qual o principal objetivo?', op: [['emagrecer', 'Emagrecer'], ['massa', 'Ganhar massa e força'], ['saude', 'Saúde e disposição']] },
   { k: 'local', t: 'Onde vai treinar?', op: [['academia', 'Academia'], ['casa', 'Em casa ou no parque']] },
-  { k: 'dias', t: 'Quantos dias por semana dá para treinar?', op: [['2', '2 dias'], ['3', '3 dias'], ['4', '4 dias'], ['5', '5 dias']] },
+  { k: 'dias', t: 'Quantos dias por semana dá para treinar?', op: [['2', '2 dias'], ['3', '3 dias'], ['4', '4 dias'], ['5', '5 dias'], ['6', '6 dias']] },
+  { k: 'divisao', t: 'Como dividir os treinos?', op: [['auto', 'O app escolhe pelos dias'], ['ab', 'AB: corpo todo'], ['abc', 'ABC'], ['abcd', 'ABCD'], ['supinf', 'Superior e inferior']] },
   { k: 'nivel', t: 'Como está hoje?', op: [['iniciante', 'Começando ou parado há meses'], ['intermediario', 'Treino há mais de 6 meses']] },
   { k: 'tempo', t: 'Quanto tempo por treino?', op: [['30', '30 min'], ['45', '45 min'], ['60', '1 hora']] },
   { k: 'limites', t: 'Alguma dor ou limitação?', multi: true, op: [['joelho', 'Joelho'], ['coluna', 'Coluna ou lombar'], ['ombro', 'Ombro'], ['impacto', 'Prefiro sem impacto']] },
@@ -17,12 +18,14 @@ export const PERGUNTAS = [
 
 // Respostas iniciais: o que já sabemos de cada um. Ninguém precisa aceitar sem conferir.
 export const PADRAO = {
-  a: { objetivo: 'saude', local: 'academia', dias: '3', nivel: 'iniciante', tempo: '45', limites: [] },
+  a: { objetivo: 'massa', local: 'academia', dias: '4', nivel: 'iniciante', tempo: '60', limites: [] },
   b: { objetivo: 'emagrecer', local: 'academia', dias: '3', nivel: 'iniciante', tempo: '45', limites: ['impacto'] },
   casal: { objetivo: 'saude', local: 'casa', dias: '2', nivel: 'iniciante', tempo: '45', limites: [] },
 };
 
 const DIAS_DA_SEMANA = { 2: [[2], [5]], 3: [[1, 5], [3]], 4: [[1], [2], [4], [5]], 5: [[1], [2], [3], [4], [5]] };
+// Dias da semana usados conforme a quantidade de treinos (1 = segunda)
+const VAGAS = { 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6] };
 
 // Trocas por limitação: [exercício que sai, exercício que entra]
 const TROCAS = {
@@ -41,6 +44,13 @@ const BLOCOS = {
     infA: ['Agachamento com barra', 'Leg press', 'Cadeira extensora', 'Mesa flexora', 'Panturrilha em pé', 'Prancha'],
     infB: ['Levantamento terra romeno', 'Hip thrust', 'Afundo parado', 'Cadeira abdutora', 'Panturrilha sentado', 'Dead bug'],
     cardio: ['Elíptico', 'Bicicleta ergométrica', 'Caminhada na esteira'],
+    abcA: ['Supino com halteres', 'Supino inclinado máquina', 'Desenvolvimento máquina', 'Elevação lateral', 'Tríceps na polia', 'Tríceps francês na polia', 'Prancha'],
+    abcB: ['Puxada alta', 'Remada baixa', 'Remada unilateral com halter', 'Face pull', 'Rosca direta com halteres', 'Rosca martelo', 'Dead bug'],
+    abcC: ['Agachamento com barra', 'Leg press', 'Hip thrust', 'Cadeira extensora', 'Mesa flexora', 'Cadeira abdutora', 'Panturrilha em pé'],
+    abcdA: ['Supino com halteres', 'Supino inclinado máquina', 'Supino máquina', 'Tríceps na polia', 'Tríceps francês na polia', 'Prancha'],
+    abcdB: ['Puxada alta', 'Remada baixa', 'Remada unilateral com halter', 'Rosca direta com halteres', 'Rosca martelo', 'Dead bug'],
+    abcdC: ['Agachamento com barra', 'Leg press', 'Cadeira extensora', 'Mesa flexora', 'Afundo parado', 'Panturrilha em pé'],
+    abcdD: ['Desenvolvimento máquina', 'Elevação lateral', 'Face pull', 'Hip thrust', 'Levantamento terra romeno', 'Cadeira abdutora', 'Pallof press'],
   },
   casa: {
     fullA: ['Agachamento livre', 'Flexão inclinada', 'Ponte de glúteo', 'Superman', 'Prancha'],
@@ -50,6 +60,13 @@ const BLOCOS = {
     infA: ['Agachamento livre', 'Afundo parado', 'Ponte de glúteo', 'Panturrilha em pé', 'Prancha'],
     infB: ['Subida no banco', 'Coice de glúteo', 'Sentar e levantar do banco', 'Panturrilha em pé', 'Dead bug'],
     cardio: ['Caminhada ao ar livre', 'Polichinelo', 'Escalador'],
+    abcA: ['Flexão de braço', 'Flexão inclinada', 'Abertura com elástico', 'Prancha'],
+    abcB: ['Superman', 'Abertura com elástico', 'Dead bug', 'Prancha'],
+    abcC: ['Agachamento livre', 'Afundo parado', 'Ponte de glúteo', 'Coice de glúteo', 'Panturrilha em pé'],
+    abcdA: ['Flexão de braço', 'Flexão inclinada', 'Prancha'],
+    abcdB: ['Superman', 'Abertura com elástico', 'Dead bug'],
+    abcdC: ['Agachamento livre', 'Afundo parado', 'Sentar e levantar do banco', 'Panturrilha em pé'],
+    abcdD: ['Ponte de glúteo', 'Coice de glúteo', 'Subida no banco', 'Prancha'],
   },
 };
 
@@ -75,9 +92,9 @@ function cardioMin(r) {
 // Devolve os treinos sugeridos: [{ nome, dias, exercicios (texto, um por linha), porque }]
 export function gerarPlano(r, quem) {
   const b = BLOCOS[r.local] || BLOCOS.academia;
-  const n = Math.min(5, Math.max(2, Number(r.dias) || 3));
+  const n = Math.min(6, Math.max(2, Number(r.dias) || 3));
   const s = series(r); const cm = cardioMin(r);
-  const maxEx = Number(r.tempo) <= 30 ? 4 : Number(r.tempo) >= 60 ? 7 : 5;
+  const maxEx = Number(r.tempo) <= 30 ? 4 : Number(r.tempo) >= 60 ? 7 : 6;
   const cardio = aplicaTrocas([b.cardio[0]], r.limites)[0];
   const monta = (lista, extraCardio = true) => {
     const ex = aplicaTrocas(lista, r.limites).slice(0, maxEx).map(x => `${x} ${x === 'Prancha' ? s.split('x')[0] + 'x30s' : x === 'Dead bug' ? s.split('x')[0] + 'x10' : s}`);
@@ -92,19 +109,22 @@ export function gerarPlano(r, quem) {
       { nome: 'Caminhada juntos', dias: [0], exercicios: `Caminhada ao ar livre 1x${Math.max(30, Number(r.tempo) || 45)}min`, porque: 'Ritmo de conversa. Conta para os 150 minutos de atividade por semana da OMS.' },
     ];
     if (n >= 3) treinos.push({ nome: 'Cardio a dois', dias: [3], exercicios: `${aplicaTrocas(['Bicicleta ergométrica'], r.limites)[0]} 1x30min\nPrancha 3x30s`, porque: 'Mais um dia de movimento juntos no meio da semana.' });
-  } else if (n <= 3) {
-    treinos = [
-      { nome: 'Treino A: corpo todo', dias: dias[0], exercicios: monta(b.fullA), porque: 'Para quem treina 2 ou 3 vezes, trabalhar o corpo todo em cada treino é o que mais rende.' },
-      { nome: 'Treino B: corpo todo', dias: dias[1] || [], exercicios: monta(b.fullB), porque: 'Varia os exercícios do A para trabalhar os mesmos músculos de outro jeito.' },
-    ];
   } else {
-    treinos = [
-      { nome: 'Superior A', dias: dias[0], exercicios: monta(b.supA, r.objetivo !== 'massa'), porque: 'Com 4 ou mais dias, dividir parte de cima e de baixo dá tempo de cada músculo descansar.' },
-      { nome: 'Inferior A', dias: dias[1], exercicios: monta(b.infA), porque: 'Pernas e glúteos: os maiores músculos, os que mais ajudam no metabolismo.' },
-      { nome: 'Superior B', dias: dias[2], exercicios: monta(b.supB, r.objetivo !== 'massa'), porque: 'Variação da parte de cima.' },
-      { nome: 'Inferior B', dias: dias[3], exercicios: monta(b.infB), porque: 'Variação de pernas, com mais foco atrás da coxa e glúteo.' },
-    ];
-    if (n === 5) treinos.push({ nome: 'Cardio e abdômen', dias: dias[4], exercicios: `${cardio} 1x30min\nPrancha 3x30s\nDead bug 3x10\nPallof press 3x12`, porque: 'Um dia mais leve para somar minutos de aeróbico.' });
+    const div = r.divisao && r.divisao !== 'auto' ? r.divisao : n <= 3 ? 'ab' : n === 4 ? 'supinf' : 'abc';
+    const comCardio = r.objetivo !== 'massa';
+    const MODELOS = {
+      ab: [['Treino A: corpo todo', b.fullA, 'Trabalha o corpo todo. Para quem treina 2 ou 3 vezes, é o que mais rende.'], ['Treino B: corpo todo', b.fullB, 'Varia os exercícios do A para trabalhar os mesmos músculos de outro jeito.']],
+      supinf: [['Superior A', b.supA, 'Parte de cima: peito, costas, ombros e braços.'], ['Inferior A', b.infA, 'Pernas e glúteos: os maiores músculos, os que mais ajudam no metabolismo.'], ['Superior B', b.supB, 'Variação da parte de cima.'], ['Inferior B', b.infB, 'Variação de pernas, com mais foco atrás da coxa e glúteo.']],
+      abc: [['Treino A: peito, ombro e tríceps', b.abcA, 'Os músculos de empurrar.'], ['Treino B: costas e bíceps', b.abcB, 'Os músculos de puxar, mais abdômen.'], ['Treino C: pernas e glúteos', b.abcC, 'O dia mais pesado da semana. Capriche no descanso entre as séries.']],
+      abcd: [['Treino A: peito e tríceps', b.abcdA, 'Empurrar, com foco no peito.'], ['Treino B: costas e bíceps', b.abcdB, 'Puxar, com foco nas costas.'], ['Treino C: pernas', b.abcdC, 'Frente da coxa e panturrilha.'], ['Treino D: ombros e glúteos', b.abcdD, 'Ombros, glúteos e a parte de trás da coxa.']],
+    }[div];
+    // Distribui os dias da semana em rodízio: com 6 dias no ABC, cada treino aparece 2 vezes
+    const vagas = VAGAS[n] || VAGAS[3];
+    const diasDe = MODELOS.map(() => []);
+    vagas.forEach((d, i) => diasDe[i % MODELOS.length].push(d));
+    if (div === 'ab' && n === 3) { diasDe[0] = [1, 5]; diasDe[1] = [3]; }
+    treinos = MODELOS.map(([nome, lista, porque], i) => ({ nome, dias: diasDe[i], exercicios: monta(lista, comCardio && !/C: pernas|Inferior/.test(nome)), porque: diasDe[i].length ? porque : `${porque} Com ${n} dias, faça na ordem A, B, C... sem se prender ao dia da semana.` }));
+    if (n > vagas.length) treinos.push({ nome: 'Cardio e abdômen', dias: [6], exercicios: `${cardio} 1x30min\nPrancha 3x30s\nDead bug 3x10`, porque: 'Um dia mais leve para somar minutos de aeróbico.' });
   }
   return treinos;
 }

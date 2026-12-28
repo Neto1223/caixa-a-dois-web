@@ -1,10 +1,11 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.12.0';
-import * as VI from './vida.js?v=1.12.0';
-import { movimentos, saldoEm } from './previsao.js?v=1.12.0';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.12.0';
+import * as D from './dados.js?v=1.13.0';
+import * as VI from './vida.js?v=1.13.0';
+import * as RPG from './rpg.js?v=1.13.0';
+import { movimentos, saldoEm } from './previsao.js?v=1.13.0';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.13.0';
 
 const HORARIOS_PADRAO = {
   b: { cafe: '07:00', colacao: '09:30', almoco: '12:00', lanche: '14:30', lanche2: '17:00', jantar: '19:30', ceia: '21:30' },   // comer a cada 2h30 (nutricionista)
@@ -154,4 +155,21 @@ export async function testar() {
   const eu = D.get().local.eu || 'a';
   await p.schedule({ notifications: [{ id: 99999, title: '💧 Assim ficam os lembretes', body: `Oi, ${D.nomeDe(eu)}! Toque em "Bebi 250 ml ✓" e o app anota a água para você.`, schedule: { at: new Date(Date.now() + 3000) }, actionTypeId: 'agua', smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'corpo' } }] });
   return true;
+}
+
+// Força e nível: avisa quando o outro mandou força ou quando você sobe de nível
+export async function avisarJogo(aviso) {
+  const st = D.get(); const eu = st.local.eu || 'a';
+  const p = plugin(); const pode = p && (await p.checkPermissions().catch(() => ({}))).display === 'granted';
+  const notificar = (id, title, body) => pode ? p.schedule({ notifications: [{ id, title, body, schedule: { at: new Date(Date.now() + 1000) }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'evolucao' } }] }).catch(() => {}) : aviso?.(`${title}: ${body}`);
+  const forcas = RPG.forcasRecebidas(eu);
+  if (st.local.forcaVista === undefined) D.salvarLocal({ forcaVista: forcas[0]?.quando || 0 });
+  else {
+    const novas = forcas.filter(x => (x.quando || 0) > st.local.forcaVista);
+    if (novas.length) { D.salvarLocal({ forcaVista: novas[0].quando }); notificar(98001, `💌 ${D.nomeDe(novas[0].de)} mandou força`, novas[0].msg); }
+  }
+  const f = RPG.ficha(eu);
+  const visto = st.local.nivelVisto;
+  if (visto === undefined) D.salvarLocal({ nivelVisto: f.nivel });
+  else if (f.nivel > visto) { D.salvarLocal({ nivelVisto: f.nivel }); notificar(98002, `🎉 Nível ${f.nivel}!`, `Agora você é ${f.titulo}. Continua assim!`); }
 }
