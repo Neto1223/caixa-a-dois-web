@@ -41,6 +41,11 @@ export function ocorrencias(l, de, ate) {
       if (d > somaMeses(ate, 1, 31)) break;
       empurra(d, l.valor, i + 1, 1);
     }
+  } else if (l.repetir === 'diario') {
+    // Uma ocorrência por dia (usado na previsão do gasto do dia a dia).
+    let d = l.data > de ? l.data : de;
+    const fimJanela = l.ate && l.ate < ate ? l.ate : ate;
+    for (let i = 0; d <= fimJanela && i < 4000; i++, d = somaDias(d, 1)) empurra(d, l.valor, 1, 1);
   } else if (l.repetir === 'parcelas') {
     const n = Math.max(1, l.parcelas | 0);
     const base = Math.floor(l.valor / n);

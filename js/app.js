@@ -5,6 +5,7 @@ import * as A from './atualizador.js';
 import * as G from './guia.js';
 import * as R from './reserva.js';
 import * as F from './fatura.js';
+import * as M from './metas.js';
 import { definirSaldoHoje } from './guia.js';
 import { lerNotificacao, BANCOS } from './leitor.js';
 import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
@@ -67,7 +68,7 @@ function itemMov(m, { mostrarData = true } = {}) {
 function telaDiario() {
   const st = D.get();
   const h = hoje();
-  const k = indicadores(st.cfg, D.lista(), h);
+  const k = indicadores(st.cfg, M.comPrevisao(D.lista(), h), h);
   const movsHoje = movimentos(D.lista(), h, h);
   const proximos = movimentos(D.lista(), somaDias(h, 1), somaDias(h, 45)).slice(0, 15);
   const caixa = st.local.caixaEntrada;
@@ -185,7 +186,7 @@ function telaHorizonte() {
   const st = D.get();
   const h = hoje();
   const ate = somaDias(h, janelaHorizonte);
-  const pts = serie(st.cfg, D.lista(), h, ate);
+  const pts = serie(st.cfg, M.comPrevisao(D.lista(), h), h, ate);
   let min = pts[0], max = pts[0];
   for (const p of pts) { if (p.saldo < min.saldo) min = p; if (p.saldo > max.saldo) max = p; }
   const negativos = pts.filter(p => p.saldo < 0).length;
@@ -250,7 +251,7 @@ function ligarGrafico() {
   if (!box) return;
   const st = D.get();
   const h = hoje();
-  const pts = serie(st.cfg, D.lista(), h, somaDias(h, janelaHorizonte));
+  const pts = serie(st.cfg, M.comPrevisao(D.lista(), h), h, somaDias(h, janelaHorizonte));
   const svg = box.querySelector('svg');
   const dica = document.getElementById('dicaGraf');
   const L = 400, A = 230, mx = 4, mt = 12, mb = 22, ml = 4;
@@ -282,8 +283,8 @@ function ligarGrafico() {
 // ---------- MÊS ----------
 function telaMes() {
   const ini = mesVisto, fim = fimDoMes(mesVisto);
-  const r = resumoMes(D.lista(), ini, fim);
-  const sobra = r.entradas - r.saidas;
+  const r = resumoMes(M.comPrevisao(D.lista(), hoje()), ini, fim);
+  const sobra = r.entradas - r.saidas - r.guardado;
   const orc = Object.fromEntries(cats().map(c => [c.nome, c.orcamento || 0]));
   const linhasCat = Object.keys({ ...r.porCategoria, ...Object.fromEntries(cats().filter(c => c.orcamento).map(c => [c.nome, 0])) })
     .map(n => ({ nome: n, gasto: r.porCategoria[n] || 0, orcamento: orc[n] || 0 }))
@@ -304,6 +305,7 @@ function telaMes() {
     <div class="kpi"><small>Sobrou</small><strong class="${sobra < 0 ? 'neg' : 'pos'}">${reais(sobra)}</strong></div>
   </div>
   ${r.guardado ? `<p class="dica" style="margin:-4px 0 12px">Guardado na reserva neste mês: <b>${reais(r.guardado)}</b> (não conta como gasto).</p>` : ''}
+  ${M.cartaoNumeros(ini)}
 
   <section class="cartao">
     <h2>Por categoria</h2>
@@ -402,6 +404,8 @@ function telaCasa() {
   </section>
 
   ${R.cartaoAjuste()}
+
+  ${M.cartaoAjuste()}
 
   <section class="cartao">
     <h2>Fatura do cartão</h2>
@@ -740,6 +744,7 @@ tela.addEventListener('submit', async ev => {
   if (G.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (R.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (FT.aoEnviar(f, v)) return;
+  if (M.aoEnviar(f, v, { aposSalvar })) return;
   if (f.id === 'formNovo') {
     const valor = paraCentavos(v.valor);
     if (!valor) { aviso('Coloque um valor'); return; }
@@ -785,7 +790,7 @@ tela.addEventListener('submit', async ev => {
   else if (f.id === 'formSim') {
     const entrada = { descricao: v.descricao.trim(), valor: paraCentavos(v.valor), data: v.data || hoje(), parcelas: Number(v.parcelas) || 1 };
     if (!entrada.valor) { aviso('Coloque um valor'); return; }
-    ultimaSimulacao = { entrada, r: simularCompra(D.get().cfg, D.lista(), hoje(), entrada) };
+    ultimaSimulacao = { entrada, r: simularCompra(D.get().cfg, M.comPrevisao(D.lista(), hoje()), hoje(), entrada) };
     render();
   }
   else if (f.id === 'formTeste') {

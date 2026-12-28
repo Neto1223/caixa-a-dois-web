@@ -3,7 +3,8 @@
 // guardar = sai da conta e entra na reserva; tirar = volta para a conta.
 import * as D from './dados.js';
 import { movimentos } from './previsao.js';
-import { hojeISO, somaDias, reais, paraCentavos, fimDoMes, somaMeses } from './util.js';
+import { hojeISO, somaDias, reais, paraCentavos, fimDoMes, somaMeses, partes, iso } from './util.js';
+import { metas, custoDeVida } from './metas.js';
 
 export const CATEGORIA = 'Reserva';
 const ehReserva = l => l.categoria === CATEGORIA;
@@ -38,10 +39,32 @@ export function cartaoReserva() {
   </section>`;
   const fim = fimDoMes(somaMeses(hojeISO(), 1));
   const futuro = saldoReserva(fim);
+  const custo = custoDeVida();
+  const meta = metas().reservaMeses;
+  const alvo = custo * meta;
+  const cobre = custo ? agora / custo : 0;
+  const cobreTxt = cobre >= 1 ? `${cobre.toFixed(1).replace('.', ',')} ${cobre < 2 ? 'mês' : 'meses'}` : `${Math.max(0, Math.round(cobre * 30))} ${Math.round(cobre * 30) === 1 ? 'dia' : 'dias'}`;
+  const pctMeta = alvo ? Math.min(100, Math.round((agora / alvo) * 100)) : 0;
+  const temGuardarMensal = D.lista().some(l => l.categoria === CATEGORIA && l.tipo === 'saida' && l.repetir === 'mensal');
+  let quando = '';
+  if (alvo && agora < alvo && temGuardarMensal) {
+    for (let i = 1; i <= 120; i++) {
+      const d = fimDoMes(somaMeses(hojeISO(), i, 1));
+      if (saldoReserva(d) >= alvo) { quando = new Date(`${d}T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }); break; }
+    }
+  }
   return `
   <section class="cartao reserva">
     <div class="cabeca-lista"><h2>Reserva</h2><strong class="valor-reserva">${reais(agora)}</strong></div>
-    ${futuro !== agora ? `<p class="dica" style="margin:-6px 0 8px">Com o que já está previsto, chega a <b>${reais(futuro)}</b> no fim do mês que vem.</p>` : ''}
+    ${custo ? `<p class="sub" style="margin:-6px 0 6px">Cobre <b>${cobreTxt}</b> do custo de vida de vocês (${reais(custo)} por mês).</p>
+    <div class="barra"><i style="width:${pctMeta}%"></i></div>
+    <p class="dica" style="margin:4px 0 8px">${agora >= alvo ? `Meta de ${meta} meses alcançada!` : `${pctMeta}% da meta de ${meta} meses (${reais(alvo)}). Faltam ${reais(alvo - agora)}.`}
+      ${quando ? ` No ritmo previsto, vocês chegam lá em <b>${quando}</b>.` : ''}
+      ${futuro !== agora ? ` Fim do mês que vem: <b>${reais(futuro)}</b>.` : ''}</p>` : ''}
+    ${!temGuardarMensal && agora < alvo ? `<form data-reserva-form="mensal" class="linha l-valor" style="margin:4px 0 10px">
+      <div><label>Guardar todo mês (R$)</label><input name="valor" inputmode="decimal" placeholder="0,00" required></div>
+      <div class="linha l-2" style="margin:0;align-self:end"><div><label>Dia</label><input name="dia" type="number" min="1" max="31" value="6" required></div><div style="align-self:end"><button class="btn largo">Salvar</button></div></div>
+    </form>` : ''}
     <div class="btns" style="margin:0">
       <button class="btn pequeno ${formAberto === 'guardar' ? '' : 'contorno'}" data-reserva="guardar">+ Guardar</button>
       <button class="btn pequeno ${formAberto === 'tirar' ? '' : 'contorno'}" data-reserva="tirar">− Tirar</button>
@@ -81,6 +104,15 @@ export function aoEnviar(f, v, { aposSalvar, aviso }) {
   const valor = paraCentavos(v.valor);
   if (qual === 'corrigir') { definirReservaHoje(valor); aposSalvar('Reserva salva'); return true; }
   if (!valor) { aviso('Coloque um valor'); return true; }
+  if (qual === 'mensal') {
+    if (D.get().cfg.reserva == null) definirReservaHoje(0);
+    garantirCategoria();
+    const h = hojeISO(); const { y, m, d } = partes(h); const dia = Math.min(28, Math.max(1, Number(v.dia) || 6));
+    const data = dia > d ? iso(y, m, dia) : somaMeses(iso(y, m, 1), 1, dia);
+    D.salvarLancamento({ tipo: 'saida', descricao: 'Guardar na reserva', valor, data, repetir: 'mensal', categoria: CATEGORIA, quem: 'casal' });
+    aposSalvar(`Combinado: ${reais(valor)} na reserva todo dia ${dia}`);
+    return true;
+  }
   if (D.get().cfg.reserva == null) definirReservaHoje(0);
   garantirCategoria();
   const guardar = qual === 'guardar';
