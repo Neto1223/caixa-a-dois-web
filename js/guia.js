@@ -218,10 +218,10 @@ export function telaGuia() {
 
 // ---------- dicas rápidas ----------
 const DICAS = {
-  horizonte: 'A linha mostra quanto vai ter na conta em cada dia, com tudo o que já está previsto. Se ela entrar na faixa vermelha, é sinal de aperto: dá tempo de se organizar antes.',
+  horizonte: 'Cada linha é um dia do mês e mostra como o saldo fica no fim dele. Verde é folga, amarelo é perto do zero e vermelho é saldo negativo. Toque num dia para ver o que entra e sai.',
   mes: 'Aqui é o retrato do mês: quanto entrou, quanto saiu e em quê. Use as setas para ver meses passados ou os próximos.',
   simular: 'Antes de uma compra maior, teste aqui. O app diz se o saldo aguenta até o fim do mês que vem, à vista ou parcelado.',
-  diario: 'Anotou um gasto com data futura? Ele entra como "previsto" e já conta no Horizonte. Quando acontecer, toque em "previsto" para marcar como feito.',
+  diario: 'Anotou um gasto com data futura? Ele entra como "previsto" e já conta nos Saldos. Quando acontecer, toque em "previsto" para marcar como feito.',
 };
 
 export function dica(chave) {

@@ -157,7 +157,7 @@ function telaDiario() {
   </div>
 
   <div class="btns">
-    <button class="btn escuro" data-ir="horizonte">Ver o horizonte de saldos</button>
+    <button class="btn escuro" data-ir="horizonte">Ver a tabela de saldos</button>
     <button class="btn contorno" data-ir="simular">Testar uma compra antes</button>
   </div>
 
@@ -216,12 +216,12 @@ function telaHorizonte() {
 
   const visao = st.local.visaoHorizonte === 'grafico' ? 'grafico' : 'tabela';
   const cabeca = `
-  <div class="topo"><div><h1>Horizonte</h1><p class="sub">Como o saldo vai andar, dia a dia, com tudo o que já está previsto.</p></div></div>
+  <div class="topo"><div><h1>Saldos</h1></div>
+    <div class="modo-previsao" style="margin:0"><div class="seg">
+      <button class="${visao === 'tabela' ? 'ativo' : ''}" data-visao="tabela">Tabela</button>
+      <button class="${visao === 'grafico' ? 'ativo' : ''}" data-visao="grafico">Gráfico</button>
+    </div></div></div>
   ${G.dica('horizonte')}
-  <div class="modo-previsao"><div class="seg">
-    <button class="${visao === 'tabela' ? 'ativo' : ''}" data-visao="tabela">Tabela do mês</button>
-    <button class="${visao === 'grafico' ? 'ativo' : ''}" data-visao="grafico">Gráfico</button>
-  </div></div>
   ${M.seletorModo()}`;
   if (visao === 'tabela') return cabeca + T.telaTabela();
   return `${cabeca}
@@ -316,7 +316,7 @@ function telaMes() {
     .sort((a, b) => b.gasto - a.gasto);
 
   return `
-  <div class="topo"><div><h1>Mês</h1><p class="sub">Para onde o dinheiro foi (e vai) neste mês.</p></div></div>
+  <div class="topo"><div><h1>Totais do mês</h1><p class="sub">Para onde o dinheiro foi (e vai) neste mês.</p></div></div>
   ${G.dica('mes')}
   <div class="mes-nav">
     <button data-mes="-1" aria-label="Mês anterior">‹</button>
@@ -690,11 +690,20 @@ function irPara(nova) {
   history.replaceState(null, '', `#${nova}`);
   window.scrollTo(0, 0);
   render();
+  // Na tabela de saldos, já abre mostrando o dia de hoje.
+  if (nova === 'horizonte') setTimeout(() => document.querySelector('.tab-saldos tr.hoje')?.scrollIntoView({ block: 'center' }), 50);
 }
 
 document.querySelector('.abas').addEventListener('click', ev => {
   const b = ev.target.closest('[data-aba]');
-  if (b) irPara(b.dataset.aba);
+  if (!b) return;
+  if (b.dataset.aba === 'novo') {
+    irPara('diario');
+    const f = document.getElementById('formNovo');
+    if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => document.getElementById('nDesc')?.focus(), 350); }
+    return;
+  }
+  irPara(b.dataset.aba);
 });
 
 const FT = F.ligar({ render, aviso, irPara });

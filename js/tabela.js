@@ -43,7 +43,7 @@ export function dadosDoMes(ini, hoje = hojeISO()) {
       saldo += m.valor;
     }
     for (const m of linha.compras) linha.cartao += -m.valor;
-    linha.saldo = saldo;
+    linha.saldo = cfg.saldoBaseData && d < cfg.saldoBaseData ? null : saldo; // antes de começar a usar o app, não sabemos
     dias.push(linha);
   }
   const total = Object.fromEntries(COLUNAS.map(c => [c.id, dias.reduce((s, x) => s + x[c.id], 0)]));
@@ -68,8 +68,9 @@ export function telaTabela() {
   const h = hojeISO();
   if (!mes) mes = inicioDoMes(h);
   const { dias, total } = dadosDoMes(mes, h);
-  const max = Math.max(...dias.map(x => x.saldo), 0);
-  const min = Math.min(...dias.map(x => x.saldo), 0);
+  const conhecidos = dias.filter(x => x.saldo !== null).map(x => x.saldo);
+  const max = Math.max(...conhecidos, 0);
+  const min = Math.min(...conhecidos, 0);
   const nomeMes = new Date(`${mes}T12:00:00Z`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const cel = (c, v) => `<td class="c ${c === coluna ? 'sel' : ''} n">${valorCel(v)}</td>`;
   return `
@@ -92,7 +93,7 @@ export function telaTabela() {
         <tr class="${ehHoje ? 'hoje' : ''} ${passado ? 'passado' : ''} ${tem ? 'tem' : ''}" data-tdia="${x.data}">
           <td class="dia">${d}${passado ? '<i>✓</i>' : ''}</td>
           ${COLUNAS.map(c => cel(c.id, x[c.id])).join('')}
-          <td class="n saldo" style="${corSaldo(x.saldo, max, min)}">${reais(x.saldo)}</td>
+          ${x.saldo === null ? '<td class="n saldo"><span class="zero">—</span></td>' : `<td class="n saldo" style="${corSaldo(x.saldo, max, min)}">${reais(x.saldo)}</td>`}
         </tr>
         ${aberto === x.data && tem ? `<tr class="detalhe"><td colspan="${COLUNAS.length + 2}"><ul>${[...x.movs, ...x.compras].map(m => `
           <li><span>${e(m.descricao)}${m.meio === 'credito' && m.valor < 0 ? ' <small>(crédito)</small>' : ''}${m.id === '__diaadia__' ? ' <small>(previsto)</small>' : ''}</span><b class="${m.valor > 0 ? 'pos' : ''}">${reais(m.valor, { sinal: true })}</b></li>`).join('')}</ul></td></tr>` : ''}`;

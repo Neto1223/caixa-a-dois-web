@@ -36,9 +36,9 @@ export function seletorModo() {
   const m = modo();
   const g = gastoPorDia();
   const exp = m === 'anotado'
-    ? 'Só o que está cadastrado: contas, salários e faturas. Sem o gasto do dia a dia.'
+    ? 'Só o que está cadastrado, sem o gasto do dia a dia.'
     : g.valor
-      ? `Inclui o dia a dia: ${reais(g.valor)} por dia, ${g.fonte === 'real' ? `pela média real dos últimos ${g.dias} dias` : 'pelo valor combinado em Metas (com 2 semanas de gastos anotados, passa a usar a média real)'}.`
+      ? `Com o dia a dia: ${reais(g.valor)} por dia (${g.fonte === 'real' ? `média real dos últimos ${g.dias} dias` : 'valor combinado em Metas'}).`
       : 'Combine um valor para o dia a dia em Casa › Metas para ver a previsão provável.';
   return `
   <div class="modo-previsao">

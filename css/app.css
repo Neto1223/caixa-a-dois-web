@@ -189,3 +189,8 @@ dialog h2 { margin-bottom: 12px; }
 .fases li.feita { color: var(--suave); }
 .fases li.feita span { background: var(--verde-escuro); color: var(--verde); }
 .fases li.atual { background: rgba(52,199,123,.12); color: var(--texto); font-weight: 700; border: 1px solid var(--verde); }
+
+/* Botão + no meio da barra */
+.abas button.mais { align-self: center; }
+.abas button.mais svg { width: 52px; height: 52px; padding: 13px; border-radius: 50%; background: var(--verde); color: #06130d; stroke-width: 2.4; margin-top: -18px; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.abas button.mais.ativa svg { background: var(--verde); }
