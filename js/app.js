@@ -1,27 +1,29 @@
-import * as D from './dados.js?v=1.8.1';
-import * as S from './sync.js?v=1.8.1';
-import * as N from './nativo.js?v=1.8.1';
-import * as A from './atualizador.js?v=1.8.1';
-import * as G from './guia.js?v=1.8.1';
-import * as R from './reserva.js?v=1.8.1';
-import * as F from './fatura.js?v=1.8.1';
-import * as M from './metas.js?v=1.8.1';
-import * as T from './tabela.js?v=1.8.1';
-import * as J from './jornada.js?v=1.8.1';
-import * as I from './icones.js?v=1.8.1';
-import * as V from './vale.js?v=1.8.1';
-import * as VI from './vida.js?v=1.8.1';
-import { definirSaldoHoje } from './guia.js?v=1.8.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.8.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.8.1';
+import * as D from './dados.js?v=1.9.0';
+import * as S from './sync.js?v=1.9.0';
+import * as N from './nativo.js?v=1.9.0';
+import * as A from './atualizador.js?v=1.9.0';
+import * as G from './guia.js?v=1.9.0';
+import * as R from './reserva.js?v=1.9.0';
+import * as F from './fatura.js?v=1.9.0';
+import * as M from './metas.js?v=1.9.0';
+import * as T from './tabela.js?v=1.9.0';
+import * as J from './jornada.js?v=1.9.0';
+import * as I from './icones.js?v=1.9.0';
+import * as V from './vale.js?v=1.9.0';
+import * as VI from './vida.js?v=1.9.0';
+import { definirSaldoHoje } from './guia.js?v=1.9.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.9.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.9.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.8.1';
+} from './util.js?v=1.9.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
 let aba = location.hash.slice(1) || 'diario';
+let ultimaFin = aba === 'vida' || aba === 'ajustes' ? 'diario' : aba;
+let area = aba === 'vida' ? 'vida' : 'fin';
 let mesVisto = inicioDoMes(hojeISO());
 let janelaHorizonte = 90;
 let ultimaSimulacao = null;
@@ -793,7 +795,11 @@ function render() {
   const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura, vida: VI.tela };
   if (!telas[aba]) aba = 'diario';
   tela.innerHTML = telas[aba]();
-  document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
+  if (aba === 'vida') area = 'vida'; else if (aba !== 'ajustes') { area = 'fin'; ultimaFin = aba; }
+  document.querySelectorAll('[data-barra]').forEach(n => { n.hidden = n.dataset.barra !== area; });
+  document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('ativa', b.dataset.area === area && aba !== 'ajustes'));
+  document.querySelector('.engrenagem').classList.toggle('ativa', aba === 'ajustes');
+  document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba && (aba !== 'vida' || b.dataset.sub === VI.subAtual())));
   const n = D.get().local.caixaEntrada.length;
   const selo = document.getElementById('seloCaixa');
   selo.hidden = !n; selo.textContent = n;
@@ -812,12 +818,15 @@ function irPara(nova) {
   if (nova === 'horizonte') setTimeout(() => document.querySelector('.tab-saldos tr.hoje')?.scrollIntoView({ block: 'center' }), 50);
 }
 
-document.querySelector('.abas').addEventListener('click', ev => {
+document.querySelectorAll('.abas, .areas').forEach(n => n.addEventListener('click', ev => {
+  const ar = ev.target.closest('[data-area]');
+  if (ar) { if (ar.dataset.area === 'vida') VI.irSub(''); irPara(ar.dataset.area === 'vida' ? 'vida' : ultimaFin); return; }
   const b = ev.target.closest('[data-aba]');
   if (!b) return;
   if (b.dataset.aba === 'novo') { abrirAnotar('saida'); return; }
+  if (b.dataset.sub !== undefined) VI.irSub(b.dataset.sub);
   irPara(b.dataset.aba);
-});
+}));
 
 const FT = F.ligar({ render, aviso, irPara });
 

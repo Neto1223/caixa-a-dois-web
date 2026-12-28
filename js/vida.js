@@ -1,8 +1,8 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.8.1';
-import { hojeISO, somaDias, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.8.1';
-import { icone } from './icones.js?v=1.8.1';
+import * as D from './dados.js?v=1.9.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.9.0';
+import { icone } from './icones.js?v=1.9.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let diaCardapio = null; // 0..6
@@ -17,6 +17,16 @@ const diaSemana = iso => new Date(`${iso}T12:00:00Z`).getUTCDay();
 const pessoas = () => [['a', D.nomeDe('a')], ['b', D.nomeDe('b')]];
 const doTipo = t => D.vidaItens().filter(v => v.tipo === t);
 
+// De quem é a visão de Treino e Comida: 'a' (Lucas), 'b' (Kamila) ou 'casal' (juntos)
+const pessoaVida = () => D.get().local.pessoaVida || D.get().local.eu || 'a';
+const nomeVisao = q => (q === 'casal' ? 'Juntos' : D.nomeDe(q));
+const idDe = (base, q) => (q === 'casal' ? base : `${base}-${q}`);   // o cardápio antigo vira o de "Juntos"
+const quemPode = q => (q === 'casal' ? pessoas() : pessoas().filter(([x]) => x === q));
+function seletorPessoa() {
+  const p = pessoaVida();
+  return `<div class="seg-pessoa">${[...pessoas(), ['casal', 'Juntos']].map(([q, n]) => `<button class="${q === p ? 'ativa' : ''}" data-pessoa-vida="${q}">${e(n)}</button>`).join('')}</div>`;
+}
+
 export const MODULOS = [
   { id: 'treino', nome: 'Treino', cor: 'laranja', ic: 'raio', desc: 'Planilha de cada um e o que foi feito' },
   { id: 'alimentacao', nome: 'Alimentação', cor: 'verde', ic: 'talheres', desc: 'Cardápio, lista de compras e receita da médica' },
@@ -25,28 +35,69 @@ export const MODULOS = [
 const EM_BREVE = ['Sono', 'Água', 'Peso e medidas', 'Humor', 'Metas do casal', 'Livro de receitas'];
 
 // ---------- Ciclo ----------
+const pct = (arr, q) => { const a = [...arr].sort((x, y) => x - y); const k = (a.length - 1) * q; return Math.round(a[Math.floor(k)] + (a[Math.ceil(k)] - a[Math.floor(k)]) * (k % 1)); };
+export const menstruacoes = () => {
+  const porData = new Map();
+  for (const v of doTipo('menstruacao')) if (!porData.has(v.data)) porData.set(v.data, v);
+  return [...porData.values()].sort((a, b) => (a.data < b.data ? -1 : 1));
+};
+export const diasMenstruados = () => new Set(menstruacoes().flatMap(m => Array.from({ length: Math.max(1, Number(m.dias) || 5) }, (_, i) => somaDias(m.data, i))));
+
+// Ciclo regular: previsão por data. Irregular (variação grande ou ciclos longos, comum na SOP):
+// mostra a faixa do histórico e não inventa data exata nem janela fértil.
 export function ciclo(hoje = hojeISO()) {
-  const inicios = [...new Set(doTipo('menstruacao').map(v => v.data))].sort();
-  if (!inicios.length) return null;
-  const durs = inicios.slice(1).map((d, i) => diffDias(inicios[i], d)).filter(n => n >= 20 && n <= 45).slice(-6);
-  const media = durs.length ? Math.round(durs.reduce((s, n) => s + n, 0) / durs.length) : 28;
-  const ultimo = inicios.filter(d => d <= hoje).pop() || inicios[0];
-  const dia = diffDias(ultimo, hoje) + 1;
-  const proxima = somaDias(ultimo, media);
-  const ovul = media - 14; // dia do ciclo da ovulação provável
-  const fase = dia <= 5 ? 'menstrual' : dia < ovul - 1 ? 'folicular' : dia <= ovul + 1 ? 'ovulatoria' : 'lutea';
-  return { inicios, media, ultimo, dia, proxima, atraso: Math.max(0, diffDias(proxima, hoje)), fase,
-    fertilDe: somaDias(ultimo, ovul - 6), fertilAte: somaDias(ultimo, ovul), estimado: durs.length < 2 };
+  const ms = menstruacoes().filter(m => m.data <= hoje);
+  if (!ms.length) return null;
+  const inicios = ms.map(m => m.data);
+  const intervalos = inicios.slice(1).map((d, i) => diffDias(inicios[i], d)).filter(n => n >= 15 && n <= 400);
+  const recentes = intervalos.slice(-8);
+  const ult = ms[ms.length - 1];
+  const dia = diffDias(ult.data, hoje) + 1;
+  const duracao = Math.max(1, Number(ult.dias) || 5);
+  const base = { inicios, intervalos, ultimo: ult.data, dia, duracao, menstruada: dia <= duracao,
+    duracaoMedia: Math.round(ms.reduce((t, m) => t + (Number(m.dias) || 5), 0) / ms.length) };
+  const media = recentes.length ? Math.round(recentes.reduce((t, n) => t + n, 0) / recentes.length) : 28;
+  const irregular = recentes.length >= 3 && (Math.max(...recentes) - Math.min(...recentes) > 9 || pct(recentes, 0.5) > 38);
+  if (irregular) {
+    const de = pct(recentes, 0.25), ate = pct(recentes, 0.75);
+    return { ...base, irregular: true, media, mediana: pct(recentes, 0.5), min: Math.min(...recentes), max: Math.max(...recentes),
+      faixaDe: somaDias(ult.data, de), faixaAte: somaDias(ult.data, ate), fase: dia <= duracao ? 'menstrual' : 'irregular' };
+  }
+  const proxima = somaDias(ult.data, media);
+  const ovul = media - 14;
+  const fase = dia <= duracao ? 'menstrual' : dia < ovul - 1 ? 'folicular' : dia <= ovul + 1 ? 'ovulatoria' : 'lutea';
+  return { ...base, irregular: false, media, proxima, atraso: Math.max(0, diffDias(proxima, hoje)), fase,
+    fertilDe: somaDias(ult.data, ovul - 6), fertilAte: somaDias(ult.data, ovul), estimado: recentes.length < 2 };
 }
 
 const FASES = {
-  menstrual: { nome: 'Menstruação', cor: 'vermelho', comida: 'Alimentos com ferro (feijão, folhas escuras, carne magra) e bastante água.', treino: 'Treino leve: caminhada, alongamento, mobilidade. Respeite o corpo.' },
-  folicular: { nome: 'Fase folicular', cor: 'verde', comida: 'Boa fase para proteína e refeições variadas; o apetite costuma estar mais estável.', treino: 'A energia tende a subir: bom momento para treinos mais fortes.' },
-  ovulatoria: { nome: 'Ovulação provável', cor: 'amarelo', comida: 'Fibras e alimentos frescos; mantenha a hidratação.', treino: 'Pico de energia para muitas mulheres: treino intenso, se estiver bem.' },
-  lutea: { nome: 'Fase lútea', cor: 'roxo', comida: 'Mais fome e vontade de doce são comuns: prefira fibras, castanhas e chocolate amargo.', treino: 'Energia pode cair perto da menstruação: treinos moderados funcionam bem.' },
+  menstrual: { nome: 'Menstruação', comida: 'Alimentos com ferro (feijão, folhas escuras, carne magra) e bastante água.', treino: 'Treino leve: caminhada, alongamento, mobilidade. Respeite o corpo.' },
+  folicular: { nome: 'Fase folicular', comida: 'Boa fase para proteína e refeições variadas; o apetite costuma estar mais estável.', treino: 'A energia tende a subir: bom momento para treinos mais fortes.' },
+  ovulatoria: { nome: 'Ovulação provável', comida: 'Fibras e alimentos frescos; mantenha a hidratação.', treino: 'Pico de energia para muitas mulheres: treino intenso, se estiver bem.' },
+  lutea: { nome: 'Fase lútea', comida: 'Mais fome e vontade de doce são comuns: prefira fibras, castanhas e chocolate amargo.', treino: 'Energia pode cair perto da menstruação: treinos moderados funcionam bem.' },
+  irregular: { nome: 'Ciclo em andamento', comida: 'Sem fase previsível pelo calendário: o foco é a rotina. Proteína e fibra em todas as refeições e pouco açúcar ajudam a manter a glicose estável.', treino: 'Musculação 2 a 3 vezes por semana e caminhadas melhoram a sensibilidade à insulina, o que ajuda muito na SOP.' },
 };
 
+// Condições de saúde da Kamila, para adaptar as dicas
+const CONDICOES = {
+  sop: { nome: 'Ovário policístico (SOP)', dica: 'Ciclos longos e irregulares são esperados na SOP. Registrar cada menstruação e os sintomas ajuda a médica a acompanhar.' },
+  ri: { nome: 'Resistência à insulina', dica: 'Prefira carboidratos integrais junto de proteína e fibra, evite doce e bebida açucarada sozinhos e mexa o corpo depois das refeições (uma caminhada de 10 minutos já ajuda).' },
+  hashimoto: { nome: 'Hashimoto', dica: 'Se usar levotiroxina, tome em jejum, com água, de 30 a 60 minutos antes do café da manhã, e longe de café, cálcio, ferro e soja, que atrapalham a absorção. Cansaço e frio fora do comum valem uma conversa com a médica.' },
+};
+const condicoes = () => D.vidaItem('v-saude')?.condicoes || [];
+
+// Como ela está no dia
+const MARCAS = {
+  'Humor': ['Bem', 'Feliz', 'Calma', 'Irritada', 'Triste', 'Ansiosa', 'Sem energia'],
+  'Sintomas': ['Cólica', 'Dor de cabeça', 'Inchaço', 'Acne', 'Seios sensíveis', 'Vontade de doce', 'Queda de cabelo', 'Cansaço', 'Escape'],
+  'Libido': ['Libido alta', 'Libido baixa'],
+};
+const diaReg = data => D.vidaItem(`v-dia-${data}`);
+
 // ---------- telas ----------
+export const subAtual = () => sub;
+export function irSub(x) { sub = x; editandoTreino = null; }
+
 export function tela() {
   if (sub === 'sessao' && sessaoAtual()) return telaSessao();
   if (sub === 'treino' || sub === 'sessao') return telaTreino();
@@ -56,35 +107,35 @@ export function tela() {
 }
 
 function voltar(titulo) {
-  return `<div class="topo"><div><button class="voltar" data-vida="">‹ Vida</button><h1>${titulo}</h1></div></div>`;
+  return `<div class="topo"><div><h1>${titulo}</h1></div></div>`;
 }
 
 function telaInicio() {
   const h = hojeISO(); const c = ciclo(); const ds = diaSemana(h);
+  const eu = D.get().local.eu || 'a';
   const treinosHoje = (D.vidaItem('v-treinos')?.itens || []).filter(t => t.dias?.includes(ds));
-  const card = D.vidaItem('v-cardapio')?.dias?.[ds] || {};
+  const meu = D.vidaItem(idDe('v-cardapio', eu))?.dias?.[ds] || {};
+  const card = REFEICOES.some(([k]) => meu[k]) ? meu : D.vidaItem('v-cardapio')?.dias?.[ds] || {};
   const temCard = REFEICOES.some(([k]) => card[k]);
+  const compras = doTipo('compra').filter(x => !x.feito).length;
   return `
   <div class="ola"><p>Para além do dinheiro</p><h1>Vida a dois 🌱</h1></div>
 
   <section class="cartao hoje-vida">
     <h2>${icone('calendario', 'tit')} Hoje, ${SEMANA_LONGA[ds]}</h2>
     <ul class="lista">
-      <li data-vida="treino"><span class="bola c-laranja">${icone('raio')}</span><div class="info"><b>Treino</b><small>${treinosHoje.length ? treinosHoje.map(t => e(t.nome)).join(', ') : 'Nada planejado para hoje'}</small></div></li>
+      <li data-vida="treino"><span class="bola c-laranja">${icone('raio')}</span><div class="info"><b>Treino</b><small>${treinosHoje.length ? treinosHoje.map(t => `${e(t.nome)} (${e(nomeVisao(t.quem || 'casal'))})`).join(', ') : 'Nada planejado para hoje'}</small></div></li>
       <li data-vida="alimentacao"><span class="bola c-verde">${icone('talheres')}</span><div class="info"><b>Cardápio</b><small>${temCard ? e([card.almoco && `Almoço: ${card.almoco}`, card.jantar && `Jantar: ${card.jantar}`].filter(Boolean).join(' · ') || 'ver o dia') : 'Ainda sem cardápio para hoje'}</small></div></li>
-      <li data-vida="ciclo"><span class="bola c-rosa">${icone('coracao')}</span><div class="info"><b>Ciclo</b><small>${c ? `${FASES[c.fase].nome} · dia ${c.dia} · ${FASES[c.fase].treino.split(':')[0]}` : 'Registre o início da última menstruação'}</small></div></li>
+      ${compras ? `<li data-vida="alimentacao"><span class="bola c-azul">${icone('carrinho')}</span><div class="info"><b>Lista de compras</b><small>${compras} ${compras === 1 ? 'item' : 'itens'} para comprar</small></div></li>` : ''}
+      <li data-vida="ciclo"><span class="bola c-rosa">${icone('coracao')}</span><div class="info"><b>Ciclo</b><small>${c ? `${FASES[c.fase].nome} · dia ${c.dia}${c.irregular ? ` · próxima entre ${dataCurta(c.faixaDe)} e ${dataCurta(c.faixaAte)}` : ` · próxima ${dataCurta(c.proxima)}`}` : 'Registre o início da última menstruação'}</small></div></li>
     </ul>
   </section>
 
-  <div class="modulos">
-    ${MODULOS.map(m => `<button class="modulo" data-vida="${m.id}"><span class="bola c-${m.cor}">${icone(m.ic)}</span><b>${m.nome}</b><small>${m.desc}</small></button>`).join('')}
-  </div>
-
-  <section class="cartao">
-    <h2>${icone('brilho', 'tit')} Em breve</h2>
-    <p class="sub" style="margin:-4px 0 10px">Espaço aberto para o que vocês quiserem acompanhar. É só pedir.</p>
-    <div class="btns" style="margin:0">${EM_BREVE.map(x => `<span class="chip">${x}</span>`).join('')}</div>
-  </section>`;
+  ${c ? `<section class="cartao">
+    <h2>${icone('brilho', 'tit')} Dica do dia</h2>
+    <p style="margin-bottom:0">${FASES[c.fase].comida}</p>
+  </section>` : ''}
+  <p class="dica" style="margin:0 2px 14px">Use a barra de baixo para abrir Treino, Comida e Ciclo. Quer acompanhar outra coisa, como sono, água ou peso? É só pedir.</p>`;
 }
 
 // ---------- Treino com cargas ----------
@@ -211,21 +262,25 @@ const volume = se => (se.exercicios || []).reduce((t, ex) => t + ex.series.filte
 // ---------- Treino ----------
 function telaTreino() {
   const h = hojeISO(); const ds = diaSemana(h);
-  const itens = D.vidaItem('v-treinos')?.itens || [];
+  const pv = pessoaVida();
+  const itens = (D.vidaItem('v-treinos')?.itens || []).filter(t => (t.quem || 'casal') === pv);
+  const todos = D.vidaItem('v-treinos')?.itens || [];
   const feitos = [...doTipo('treino-feito'), ...doTipo('sessao')];
   const aberta = sessaoAtual();
   const ultimos7 = Array.from({ length: 7 }, (_, i) => somaDias(h, i - 6));
-  const ed = editandoTreino === 'novo' ? {} : itens.find(t => t.id === editandoTreino);
+  const ed = editandoTreino === 'novo' ? { quem: pv } : todos.find(t => t.id === editandoTreino);
   return `
   ${voltar('Treino')}
+  ${seletorPessoa()}
   ${aberta ? `<button class="aviso-sessao" data-sessao="voltar">▶ Treino em andamento: <b>${e(aberta.nomeTreino)}</b> (${e(D.nomeDe(aberta.quem))}). Toque para continuar.</button>` : ''}
   <section class="cartao">
     <h2>Últimos 7 dias</h2>
     <table class="semana-treino"><tr><td></td>${ultimos7.map(d => `<th>${SEMANA[diaSemana(d)][0]}<small>${partes(d).d}</small></th>`).join('')}<td></td></tr>
-      ${pessoas().map(([q, nome]) => { const n = ultimos7.filter(d => feitos.some(f => f.quem === q && f.data === d)).length; return `<tr><td class="quem">${e(nome)}</td>${ultimos7.map(d => `<td>${feitos.some(f => f.quem === q && f.data === d) ? '<i class="ok">●</i>' : '<i>○</i>'}</td>`).join('')}<td class="n">${n}x</td></tr>`; }).join('')}
+      ${quemPode(pv).map(([q, nome]) => { const n = ultimos7.filter(d => feitos.some(f => f.quem === q && f.data === d)).length; return `<tr><td class="quem">${e(nome)}</td>${ultimos7.map(d => `<td>${feitos.some(f => f.quem === q && f.data === d) ? '<i class="ok">●</i>' : '<i>○</i>'}</td>`).join('')}<td class="n">${n}x</td></tr>`; }).join('')}
     </table>
   </section>
 
+  ${itens.length ? '' : `<p class="vazio" style="margin:4px 0 14px">Nenhum treino ${pv === 'casal' ? 'dos dois juntos' : `de ${e(nomeVisao(pv))}`} ainda.</p>`}
   ${itens.map(t => {
     const hoje = t.dias?.includes(ds);
     const quem = t.quem === 'casal' ? pessoas() : pessoas().filter(([q]) => q === t.quem);
@@ -241,9 +296,9 @@ function telaTreino() {
     </section>`;
   }).join('')}
 
-  ${ed ? formTreino(ed) : `<button class="btn largo" data-treino-editar="novo" style="margin-bottom:14px">+ Novo treino</button>`}
-  ${blocoEvolucao()}
-  ${blocoHistorico()}
+  ${ed ? formTreino(ed) : `<button class="btn largo" data-treino-editar="novo" style="margin-bottom:14px">+ Novo treino ${pv === 'casal' ? 'dos dois' : `de ${e(nomeVisao(pv))}`}</button>`}
+  ${blocoEvolucao(pv)}
+  ${blocoHistorico(pv)}
   <p class="dica" style="margin:12px 2px">Escreva um exercício por linha, por exemplo “Agachamento 3x12”. Se tiverem uma planilha de academia, me mandem que eu cadastro.</p>`;
 }
 
@@ -262,8 +317,8 @@ function formTreino(t) {
     </form></section>`;
 }
 
-function blocoEvolucao() {
-  const linhas = pessoas().map(([q, nome]) => ({ q, nome, ev: evolucao(q).filter(x => x.pontos.length) })).filter(x => x.ev.length);
+function blocoEvolucao(pv) {
+  const linhas = quemPode(pv).map(([q, nome]) => ({ q, nome, ev: evolucao(q).filter(x => x.pontos.length) })).filter(x => x.ev.length);
   if (!linhas.length) return '';
   return `<section class="cartao"><h2>${icone('alvo', 'tit')} Evolução das cargas</h2>
     ${linhas.map(({ nome, ev }) => `<p class="quem-ev">${e(nome)}</p>${ev.slice(0, 8).map(x => {
@@ -274,8 +329,8 @@ function blocoEvolucao() {
   </section>`;
 }
 
-function blocoHistorico() {
-  const ss = sessoes().slice(0, 8);
+function blocoHistorico(pv) {
+  const ss = sessoes(pv === 'casal' ? null : pv).slice(0, 8);
   if (!ss.length) return '';
   return `<section class="cartao"><h2>${icone('calendario', 'tit')} Últimos treinos</h2><ul class="lista">
     ${ss.map(se => `<li><div class="info"><b>${e(se.nomeTreino || 'Treino')} · ${e(D.nomeDe(se.quem))}</b><small>${dataCurta(se.data)} · ${se.minutos || 0} min · volume ${Math.round(volume(se)).toLocaleString('pt-BR')} kg</small></div><button class="chip" data-vida-apagar="${e(se.id)}">✕</button></li>`).join('')}
@@ -286,13 +341,15 @@ function blocoHistorico() {
 function telaAlimentacao() {
   const h = hojeISO(); const hojeDs = diaSemana(h);
   if (diaCardapio === null) diaCardapio = hojeDs;
-  const receita = D.vidaItem('v-receita')?.texto || '';
-  const dias = D.vidaItem('v-cardapio')?.dias || {};
+  const pv = pessoaVida();
+  const receita = D.vidaItem(idDe('v-receita', pv))?.texto || '';
+  const dias = D.vidaItem(idDe('v-cardapio', pv))?.dias || {};
   const d = dias[diaCardapio] || {};
   return `
   ${voltar('Alimentação')}
+  ${seletorPessoa()}
   <section class="cartao">
-    <h2>${icone('calendario', 'tit')} Cardápio da semana</h2>
+    <h2>${icone('calendario', 'tit')} Cardápio ${pv === 'casal' ? 'dos dois' : `de ${e(nomeVisao(pv))}`}</h2>
     <div class="cols-tabela">${SEMANA.map((n, i) => `<button class="chip ${i === diaCardapio ? 'feito' : ''}" data-cardapio-dia="${i}">${n}${i === hojeDs ? ' •' : ''}</button>`).join('')}</div>
     <form data-vida-form="cardapio" autocomplete="off">
       ${REFEICOES.map(([k, n]) => `<div class="linha"><div><label>${n}</label><input name="${k}" value="${e(d[k] || '')}" placeholder="—"></div></div>`).join('')}
@@ -346,11 +403,35 @@ function blocoCompras() {
 }
 
 // ---------- Ciclo ----------
+let verAno = false;
+let diaMarcas = null;
+
+function calendario(meses) {
+  const menst = diasMenstruados();
+  const intimo = new Set(doTipo('intimo').map(v => v.data));
+  const h = hojeISO();
+  const c = ciclo();
+  const faixa = c?.irregular ? [c.faixaDe, c.faixaAte] : c ? [c.proxima, somaDias(c.proxima, c.duracaoMedia - 1)] : null;
+  return `<div class="cal-meses">${meses.map(ini => {
+    const { y, m } = partes(ini); const n = new Date(Date.UTC(y, m, 0)).getUTCDate(); const pula = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+    const nome = `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][m - 1]} ${y}`;
+    return `<div class="cal"><b>${nome}</b><div class="cal-g">${'<i></i>'.repeat(pula)}${Array.from({ length: n }, (_, k) => {
+      const d = `${ini.slice(0, 8)}${String(k + 1).padStart(2, '0')}`;
+      const cls = [menst.has(d) ? 'm' : '', faixa && d >= faixa[0] && d <= faixa[1] && d > h ? 'p' : '', d === h ? 'h' : '', diaReg(d)?.marcas?.length ? 's' : ''].filter(Boolean).join(' ');
+      return `<i class="${cls}" data-cal-dia="${d}">${k + 1}${intimo.has(d) ? '<u>♥</u>' : ''}</i>`;
+    }).join('')}</div></div>`;
+  }).join('')}</div>`;
+}
+
 function telaCiclo() {
   const h = hojeISO(); const c = ciclo();
   const intimos = doTipo('intimo').sort((a, b) => (a.data < b.data ? 1 : -1));
   const doMes = intimos.filter(v => v.data.slice(0, 7) === h.slice(0, 7));
   const f = c && FASES[c.fase];
+  const conds = condicoes();
+  const ini = h.slice(0, 8) + '01';
+  const meses = verAno ? Array.from({ length: 12 }, (_, i) => somaMeses(ini, i - 10)) : [somaMeses(ini, -1), ini, somaMeses(ini, 1)];
+  const dm = diaMarcas || h; const marcas = diaReg(dm)?.marcas || [];
   return `
   ${voltar('Ciclo e vida a dois')}
   ${c ? `
@@ -358,34 +439,84 @@ function telaCiclo() {
     <small>${f.nome}</small>
     <strong>Dia ${c.dia}</strong>
     <div class="heroi-linha">
+      ${c.irregular ? `
+      <div><span>Próxima, pelo histórico</span><b>${dataCurta(c.faixaDe)} a ${dataCurta(c.faixaAte)}</b></div>
+      <div><span>Intervalos recentes</span><b>${c.min} a ${c.max} dias</b></div>` : `
       <div><span>Próxima menstruação</span><b>${c.atraso ? `atraso de ${c.atraso} ${c.atraso === 1 ? 'dia' : 'dias'}` : dataCurta(c.proxima)}</b></div>
-      <div><span>Janela fértil provável</span><b>${dataCurta(c.fertilDe)} a ${dataCurta(c.fertilAte)}</b></div>
+      <div><span>Janela fértil provável</span><b>${dataCurta(c.fertilDe)} a ${dataCurta(c.fertilAte)}</b></div>`}
     </div>
-    <div class="selo-heroi">Ciclo médio de ${c.media} dias${c.estimado ? ' (estimado, faltam registros)' : ''}</div>
+    <div class="selo-heroi">${c.irregular ? `Ciclo irregular · últimos ${Math.min(8, c.intervalos.length)} ciclos: mediana de ${c.mediana} dias` : `Ciclo médio de ${c.media} dias${c.estimado ? ' (estimado, faltam registros)' : ''}`}</div>
   </section>
+  ${c.irregular ? `<p class="dica" style="margin:-4px 2px 12px">Com ciclos tão variados, o calendário não consegue prever a ovulação nem a janela fértil, então o app não mostra datas que poderiam enganar.</p>` : ''}
   <section class="cartao">
-    <h2>${icone('brilho', 'tit')} Nesta fase</h2>
+    <h2>${icone('brilho', 'tit')} Agora</h2>
     <p><b>Alimentação:</b> ${f.comida}</p>
     <p style="margin-bottom:0"><b>Treino:</b> ${f.treino}</p>
   </section>` : ''}
+
+  <section class="cartao">
+    <div class="cabeca-lista"><h2>${icone('calendario', 'tit')} Calendário</h2><button class="chip" data-cal-ano="1">${verAno ? 'ver 3 meses' : 'ver o ano'}</button></div>
+    ${calendario(meses)}
+    <p class="legenda"><span class="lg m"></span>menstruação <span class="lg p"></span>pode vir <u>♥</u> intimidade <span class="lg s"></span>sintomas</p>
+  </section>
+
+  <section class="cartao">
+    <h2>${icone('coracao', 'tit')} Como ${e(D.nomeDe('b'))} está ${dm === h ? 'hoje' : `em ${dataCurta(dm)}`}</h2>
+    ${Object.entries(MARCAS).map(([grupo, itens]) => `<p class="grupo-marcas">${grupo}</p><div class="btns" style="margin:0 0 6px">${itens.map(x => `<button class="chip ${marcas.includes(x) ? 'feito' : ''}" data-marca="${e(x)}">${x}</button>`).join('')}</div>`).join('')}
+    <p class="dica">Toque num dia do calendário para anotar outro dia.</p>
+  </section>
+
   <section class="cartao">
     <h2>${icone('calendario', 'tit')} Menstruação</h2>
-    <form data-vida-form="menstruacao" class="linha l-valor" style="align-items:end">
-      <div><label>Começou em</label><input type="date" name="data" value="${h}" max="${h}"></div>
-      <div><button class="btn largo">Registrar</button></div>
+    <form data-vida-form="menstruacao" autocomplete="off">
+      <div class="linha l-2">
+        <div><label>Começou em</label><input type="date" name="data" value="${h}" max="${h}"></div>
+        <div><label>Durou (dias)</label><input name="dias" inputmode="numeric" value="5"></div>
+      </div>
+      <button class="btn largo">Registrar</button>
     </form>
-    ${c ? `<p class="sub">Últimos inícios: ${c.inicios.slice(-4).reverse().map(d => `<button class="chip" data-vida-apagar-data="menstruacao|${d}">${dataCurta(d)} ✕</button>`).join(' ')}</p>` : '<p class="sub">Registre pelo menos o último início. Com dois ou mais, a previsão usa a média real.</p>'}
+    ${c ? `<p class="sub" style="margin-top:10px">Últimas: ${menstruacoes().slice(-5).reverse().map(m => `<button class="chip" data-vida-apagar-data="menstruacao|${m.data}">${dataCurta(m.data)} · ${m.dias || 5}d ✕</button>`).join(' ')}</p>` : '<p class="sub">Registre pelo menos o último início.</p>'}
   </section>
+
+  ${c && c.intervalos.length >= 3 ? blocoAnalise(c) : ''}
+
   <section class="cartao">
     <div class="cabeca-lista"><h2>${icone('coracao', 'tit')} Intimidade</h2><span class="sub">${doMes.length} neste mês</span></div>
     <form data-vida-form="intimo" class="linha l-valor" style="align-items:end">
       <div><label>Dia</label><input type="date" name="data" value="${h}" max="${h}"></div>
       <div><button class="btn largo">Registrar</button></div>
     </form>
-    <label class="check"><input type="checkbox" form="" id="intProtegido"> Com proteção</label>
-    ${intimos.length ? `<ul class="lista">${intimos.slice(0, 6).map(v => `<li><div class="info"><b>${dataCurta(v.data)}</b><small>${[v.protegido ? 'com proteção' : '', c && v.data >= c.fertilDe && v.data <= c.fertilAte ? 'na janela fértil provável' : ''].filter(Boolean).join(' · ') || '—'}</small></div><button class="chip" data-vida-apagar="${e(v.id)}">✕</button></li>`).join('')}</ul>` : ''}
+    <label class="check"><input type="checkbox" id="intProtegido"> Com proteção</label>
+    ${intimos.length ? `<ul class="lista">${intimos.slice(0, 6).map(v => `<li><div class="info"><b>${dataCurta(v.data)}</b><small>${v.protegido ? 'com proteção' : v.protegido === false ? 'sem proteção' : '—'}</small></div><button class="chip" data-vida-apagar="${e(v.id)}">✕</button></li>`).join('')}</ul>` : ''}
   </section>
-  <p class="dica" style="margin:0 2px 14px">As datas são estimativas pela média dos ciclos. Não servem como método para evitar ou planejar gravidez: para isso, conversem com a médica.</p>`;
+
+  <section class="cartao">
+    <h2>${icone('alvo', 'tit')} Saúde da ${e(D.nomeDe('b'))}</h2>
+    <form data-vida-form="saude">
+      ${Object.entries(CONDICOES).map(([k, x]) => `<label class="check"><input type="checkbox" name="cond" value="${k}" ${conds.includes(k) ? 'checked' : ''}> ${x.nome}</label>`).join('')}
+      <button class="btn pequeno escuro" style="margin-top:10px">Salvar</button>
+    </form>
+    ${conds.length ? `<ul class="dicas-saude">${conds.map(k => `<li><b>${CONDICOES[k].nome}:</b> ${CONDICOES[k].dica}</li>`).join('')}</ul>` : ''}
+  </section>
+  <p class="dica" style="margin:0 2px 14px">As previsões são estimativas pelo histórico e não servem como método para evitar ou planejar gravidez. As dicas são gerais e não substituem a médica e o endocrinologista.</p>`;
+}
+
+function blocoAnalise(c) {
+  const anos = {};
+  for (const d of c.inicios) anos[d.slice(0, 4)] = (anos[d.slice(0, 4)] || 0) + 1;
+  const longos = c.intervalos.filter(n => n > 38).length;
+  const max = Math.max(...c.intervalos);
+  return `<section class="cartao">
+    <h2>${icone('alvo', 'tit')} O que o histórico mostra</h2>
+    <div class="kpis" style="margin-bottom:10px">
+      <div class="kpi"><small>Mediana</small><strong>${pct(c.intervalos, 0.5)} dias</strong></div>
+      <div class="kpi"><small>Variação</small><strong>${Math.min(...c.intervalos)} a ${max}</strong></div>
+      <div class="kpi"><small>Duração</small><strong>${c.duracaoMedia} dias</strong></div>
+    </div>
+    <div class="ev-barras grande">${c.intervalos.slice(-18).map((n, i, a) => `<i class="${n > 38 ? 'longo' : ''}" style="height:${Math.max(8, Math.round(n / max * 100))}%" title="${n} dias"></i>`).join('')}</div>
+    <p class="sub" style="margin-top:6px">Cada barra é um ciclo, do mais antigo ao mais recente. Mais escuras: acima de 38 dias.</p>
+    <p style="margin-bottom:0"><b>${longos} de ${c.intervalos.length} ciclos</b> passaram de 38 dias, e vieram ${Object.entries(anos).map(([a, n]) => `${n} em ${a}`).join(', ')}. Isso combina com o padrão da SOP. Vale levar este resumo na próxima consulta.</p>
+  </section>`;
 }
 
 // ---------- eventos ----------
@@ -426,15 +557,23 @@ export function aoClicar(t, { render, aviso }) {
     D.salvarVida({ id: 'v-treinos', itens: doc.itens.filter(x => x.id !== ds.treinoApagar) });
     editandoTreino = null; render(); return true;
   }
+  if (ds.calAno) { verAno = !verAno; render(); return true; }
+  if (ds.calDia) { diaMarcas = ds.calDia > hojeISO() ? hojeISO() : ds.calDia; render(); document.querySelector('.grupo-marcas')?.scrollIntoView({ block: 'center' }); return true; }
+  if (ds.marca) {
+    const data = diaMarcas || hojeISO(); const atual = diaReg(data)?.marcas || [];
+    D.salvarVida({ id: `v-dia-${data}`, tipo: 'dia', data, quem: 'b', marcas: atual.includes(ds.marca) ? atual.filter(x => x !== ds.marca) : [...atual, ds.marca] });
+    render(); return true;
+  }
   if (ds.compra) { const i = D.vidaItem(ds.compra); if (i) D.salvarVida({ id: i.id, feito: !i.feito }); render(); return true; }
   if (ds.compras === 'limpar') { compras().filter(i => i.feito).forEach(i => D.removerVida(i.id)); render(); return true; }
   if (ds.compras === 'cardapio') {
     const tem = new Set(compras().map(i => chave(i.nome)));
-    const novos = ingredientesDoCardapio(D.vidaItem('v-cardapio')?.dias).filter(n => !tem.has(chave(n)));
+    const novos = ingredientesDoCardapio(D.vidaItem(idDe('v-cardapio', pessoaVida()))?.dias).filter(n => !tem.has(chave(n)));
     novos.forEach((nome, k) => D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() + k }));
     aviso(novos.length ? `${novos.length} ${novos.length === 1 ? 'item entrou' : 'itens entraram'} na lista` : 'Nada novo no cardápio para a lista');
     render(); return true;
   }
+  if (ds.pessoaVida) { D.salvarLocal({ pessoaVida: ds.pessoaVida }); editandoTreino = null; render(); return true; }
   if (ds.cardapioDia) { diaCardapio = Number(ds.cardapioDia); render(); return true; }
   if (ds.vidaApagar) { D.removerVida(ds.vidaApagar); render(); return true; }
   if (ds.vidaApagarData) {
@@ -444,7 +583,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
+export const SELETOR = '[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;
@@ -457,19 +596,25 @@ export function aoEnviar(f, v, { aposSalvar }) {
     D.salvarVida({ id: 'v-treinos', itens });
     editandoTreino = null; aposSalvar('Treino salvo');
   } else if (qual === 'cardapio') {
-    const doc = D.vidaItem('v-cardapio') || { dias: {} };
-    D.salvarVida({ id: 'v-cardapio', dias: { ...doc.dias, [diaCardapio]: Object.fromEntries(REFEICOES.map(([k]) => [k, (v[k] || '').trim()])) } });
+    const idc = idDe('v-cardapio', pessoaVida());
+    const doc = D.vidaItem(idc) || { dias: {} };
+    D.salvarVida({ id: idc, dias: { ...doc.dias, [diaCardapio]: Object.fromEntries(REFEICOES.map(([k]) => [k, (v[k] || '').trim()])) } });
     aposSalvar(`Cardápio de ${SEMANA_LONGA[diaCardapio]} salvo`);
   } else if (qual === 'compra') {
     for (const nome of v.nome.split(',').map(x => x.trim()).filter(Boolean).map(x => x.charAt(0).toUpperCase() + x.slice(1))) D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() });
     aposSalvar('Na lista');
     setTimeout(() => document.querySelector('form[data-vida-form=compra] input')?.focus(), 50);
   } else if (qual === 'receita') {
-    D.salvarVida({ id: 'v-receita', texto: v.texto });
+    D.salvarVida({ id: idDe('v-receita', pessoaVida()), texto: v.texto });
     aposSalvar('Receita salva');
   } else if (qual === 'menstruacao') {
-    if (!doTipo('menstruacao').some(x => x.data === v.data)) D.salvarVida({ tipo: 'menstruacao', data: v.data, quem: 'b' });
+    const dias = Math.min(15, Math.max(1, parseInt(v.dias, 10) || 5));
+    const existe = doTipo('menstruacao').find(x => x.data === v.data);
+    D.salvarVida({ ...(existe ? { id: existe.id } : {}), tipo: 'menstruacao', data: v.data, dias, quem: 'b' });
     aposSalvar('Início registrado');
+  } else if (qual === 'saude') {
+    D.salvarVida({ id: 'v-saude', condicoes: [...f.querySelectorAll('input[name=cond]:checked')].map(i => i.value) });
+    aposSalvar('Saúde salva');
   } else if (qual === 'intimo') {
     D.salvarVida({ tipo: 'intimo', data: v.data, protegido: !!document.getElementById('intProtegido')?.checked });
     aposSalvar('Registrado ❤️');

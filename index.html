@@ -8,24 +8,37 @@
   <title>Caixa a Dois</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/app.css?v=1.8.1">
+  <link rel="stylesheet" href="css/app.css?v=1.9.0">
 </head>
 <body>
+  <header class="areas">
+    <div class="seg-area" role="tablist">
+      <button data-area="fin"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 15h2"/></svg>Finanças</button>
+      <button data-area="vida"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Vida</button>
+    </div>
+    <button class="engrenagem" data-aba="ajustes" aria-label="Casa e ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+
   <main id="tela" aria-live="polite"></main>
 
-  <nav class="abas" aria-label="Navegação">
+  <nav class="abas" data-barra="fin" aria-label="Finanças">
     <button data-aba="diario"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4zM13 7l4 4"/></svg><span>Diário</span><b class="selo" id="seloCaixa" hidden></b></button>
     <button data-aba="horizonte"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg><span>Saldos</span></button>
     <button data-aba="novo" class="mais" aria-label="Anotar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button data-aba="mes"><svg viewBox="0 0 24 24"><path d="M5 4h14M7 8h10M5 12h14M7 16h4M15 16h4M5 20h14"/></svg><span>Totais</span></button>
-    <button data-aba="vida"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Vida</span></button>
-    <button data-aba="ajustes"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Casa</span></button>
+    <button data-aba="fatura"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg><span>Fatura</span></button>
+  </nav>
+  <nav class="abas" data-barra="vida" aria-label="Vida" hidden>
+    <button data-aba="vida" data-sub=""><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Hoje</span></button>
+    <button data-aba="vida" data-sub="treino"><svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg><span>Treino</span></button>
+    <button data-aba="vida" data-sub="alimentacao"><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5a2 2 0 0 0 2 2M9 3v5a2 2 0 0 1-2 2M17 21V3c-2 1-3 4-3 8h3"/></svg><span>Comida</span></button>
+    <button data-aba="vida" data-sub="ciclo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16"/></svg><span>Ciclo</span></button>
   </nav>
 
   <dialog id="folha"></dialog>
   <div id="aviso" role="status"></div>
 
   <script src="js/vendor/capacitor.js"></script>
-  <script type="module" src="js/app.js?v=1.8.1"></script>
+  <script type="module" src="js/app.js?v=1.9.0"></script>
 </body>
 </html>
