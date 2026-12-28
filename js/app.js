@@ -767,11 +767,12 @@ tela.addEventListener('change', async ev => {
   }
 });
 
-// Quando a nuvem traz novidades, redesenha (sem atrapalhar quem está digitando).
-D.ouvir(() => {
+// Quando a nuvem traz novidades, redesenha na hora (sem atrapalhar quem está digitando).
+window.addEventListener('caixa:sincronizou', () => {
   const ativo = document.activeElement;
   if (ativo && tela.contains(ativo) && /INPUT|SELECT|TEXTAREA/.test(ativo.tagName)) return;
   if (folha.open) return;
+  render();
 });
 
 // ---------- partida ----------

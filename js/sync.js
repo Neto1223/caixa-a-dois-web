@@ -58,7 +58,7 @@ export async function entrarNaCasa(codigo) {
   const casa = codigo.trim();
   if (casa.length < 8) throw new Error('Use um código com pelo menos 8 caracteres.');
   await http('/rest/v1/membros', { metodo: 'POST', corpo: { casa }, cabecalhos: { Prefer: 'resolution=ignore-duplicates,return=minimal' } });
-  D.salvarSync({ casa, ultimoPull: 0 });
+  D.salvarSync({ casa, ultimoPull: 0, ultimoRecebido: '' });
   // Primeira vez: sobe tudo o que já existe neste aparelho
   // Um celular que ainda não foi configurado não envia a configuração vazia dele
   // (senão apagaria os nomes e o saldo que o outro celular já cadastrou).
@@ -67,7 +67,7 @@ export async function entrarNaCasa(codigo) {
 }
 
 export function sair() {
-  D.salvarSync({ sessao: null, casa: '', ultimoPull: 0 });
+  D.salvarSync({ sessao: null, casa: '', ultimoPull: 0, ultimoRecebido: '' });
 }
 
 export async function sincronizar() {
@@ -85,12 +85,18 @@ export async function sincronizar() {
       }
       D.limparSujos(sujos.map(r => r.id));
     }
-    // 2) Baixa o que mudou lá (com 2 min de folga por causa de relógios diferentes)
-    const desde = Math.max(0, (s.ultimoPull || 0) - 120000);
-    const inicio = Date.now();
-    const linhas = await http(`/rest/v1/registros?casa=eq.${encodeURIComponent(s.casa)}&atualizado_em=gt.${desde}&select=id,tipo,dados,atualizado_em&order=atualizado_em.asc&limit=5000`);
-    const mudou = D.mesclarRemotos((linhas || []).map(l => ({ id: l.id, tipo: l.tipo, dados: l.dados, atualizadoEm: Number(l.atualizado_em) })));
-    D.salvarSync({ ultimoPull: inicio, ultimoOk: Date.now(), ultimoErro: '' });
+    // 2) Baixa o que chegou no servidor desde a última vez. Usa a hora do SERVIDOR (recebido_em),
+    //    não a hora em que o dado foi criado no celular: assim nada fica para trás quando
+    //    alguém anota sem internet ou cria a conta depois.
+    const cursor = s.ultimoRecebido || '1970-01-01T00:00:00Z';
+    // 10 s de sobreposição para não perder gravações que chegaram ao mesmo tempo (mesclar é seguro repetir)
+    const desde = new Date(new Date(cursor).getTime() - 10000).toISOString();
+    const linhas = await http(`/rest/v1/registros?casa=eq.${encodeURIComponent(s.casa)}&recebido_em=gt.${encodeURIComponent(desde)}&select=id,tipo,dados,atualizado_em,recebido_em&order=recebido_em.asc&limit=5000`);
+    const lista = linhas || [];
+    const mudou = D.mesclarRemotos(lista.map(l => ({ id: l.id, tipo: l.tipo, dados: l.dados, atualizadoEm: Number(l.atualizado_em) })));
+    const novoCursor = lista.length ? lista[lista.length - 1].recebido_em : cursor;
+    D.salvarSync({ ultimoRecebido: novoCursor, ultimoOk: Date.now(), ultimoErro: '' });
+    if (mudou) window.dispatchEvent(new Event('caixa:sincronizou'));
     return { ok: true, mudou, enviados: sujos.length };
   } catch (e) {
     D.salvarSync({ ultimoErro: e.message });
