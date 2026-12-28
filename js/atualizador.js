@@ -2,8 +2,8 @@
 // O app confere um arquivo no Supabase de vocês; se houver versão nova, baixa em segundo plano
 // e ela passa a valer da próxima vez que o app for aberto. Se a versão nova não abrir direito,
 // o plugin volta sozinho para a anterior.
-import { SUPABASE_URL } from './config.js?v=1.17.0';
-import { VERSAO } from './versao.js?v=1.17.0';
+import { SUPABASE_URL } from './config.js?v=1.17.1';
+import { VERSAO } from './versao.js?v=1.17.1';
 
 const MANIFESTO = `${SUPABASE_URL}/storage/v1/object/public/atualizacoes/versao.json`;
 let cache = null;
@@ -26,6 +26,22 @@ export async function confirmarQueAbriu() {
   const p = plugin();
   if (!p) return;
   try { await p.notifyAppReady(); } catch { /* sem plugin, segue */ }
+  setTimeout(limparAntigas, 8000);
+}
+
+// Apaga do celular as versões antigas já baixadas (cada uma ocupa uns 600 KB).
+// Fica só a versão em uso e as mais novas que ainda vão entrar.
+async function limparAntigas() {
+  const p = plugin();
+  if (!p) return;
+  try {
+    const atual = (await p.current())?.bundle?.id;
+    const { bundles = [] } = await p.list();
+    for (const b of bundles) {
+      if (!b.id || b.id === 'builtin' || b.id === atual) continue;
+      if (b.status === 'success' && !maisNova(b.version, VERSAO)) await p.delete({ id: b.id }).catch(() => {});
+    }
+  } catch { /* se não der, tenta de novo na próxima abertura */ }
 }
 
 // Se ninguém tocou na tela ainda (app acabou de abrir), dá para trocar de versão na hora.
