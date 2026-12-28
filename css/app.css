@@ -622,3 +622,11 @@ main { padding-top: 8px; }
 .refeicoes.previa { margin: 0; }
 .modo-previsao .seg.faixas { display: flex; width: 100%; }
 .modo-previsao .seg.faixas button { flex: 1; padding: 8px 2px; font-size: 12px; }
+/* Horário nas refeições e marmitas */
+.refeicoes li > b .hora { margin-left: auto; font-style: normal; font-weight: 600; font-size: 12.5px; color: var(--suave); background: var(--fundo); padding: 2px 8px; border-radius: 99px; }
+.refeicoes li > b { display: flex; align-items: center; gap: 6px; }
+.marmita { padding: 10px 0; border-top: 1px solid var(--borda); }
+.marmita:first-of-type { border-top: 0; }
+.marmita > b { display: block; margin-bottom: 4px; }
+.marmita > b small { color: var(--suave); font-weight: 600; }
+.marmita .item-ref { display: block; }

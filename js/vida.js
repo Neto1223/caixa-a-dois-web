@@ -1,13 +1,13 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.13.2';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.13.2';
-import { icone } from './icones.js?v=1.13.2';
-import * as EX from './exercicios.js?v=1.13.2';
-import * as PL from './planos.js?v=1.13.2';
-import * as NV from './novidades.js?v=1.13.2';
-import * as RPG from './rpg.js?v=1.13.2';
-import * as CA from './cardapios.js?v=1.13.2';
+import * as D from './dados.js?v=1.14.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.14.0';
+import { icone } from './icones.js?v=1.14.0';
+import * as EX from './exercicios.js?v=1.14.0';
+import * as PL from './planos.js?v=1.14.0';
+import * as NV from './novidades.js?v=1.14.0';
+import * as RPG from './rpg.js?v=1.14.0';
+import * as CA from './cardapios.js?v=1.14.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -536,11 +536,14 @@ let semanaVista = null;
 const faixaSemana = seg => `${dataCurta(seg)} a ${dataCurta(somaDias(seg, 6))}`;
 
 let faixaPreco = null;
+const baseLucas = () => D.get().local.baseLucas || 'kamila';
+const horariosDe = pv => ({ ...(CA.HORARIOS_PADRAO[pv] || CA.HORARIOS_PADRAO.a), ...(pv === (D.get().local.eu || 'a') ? D.get().local.lembretes?.horarios || {} : {}) });
 const qtdRef = pv => Number((D.get().local.refeicoesDia || {})[pv]) || CA.REFEICOES_PADRAO[pv] || 7;
 function sugestaoDe(pv, seg) {
   const atual = cardapioDaSemana(pv, seg); const proprio = atual && atual.inicio === seg;
   const anterior = proprio ? atual.ref : cardapioDaSemana(pv, somaDias(seg, -7))?.ref || {};
-  const base = CA.sugerir(pv, seg, { exemplos: D.vidaItem(idDe('v-cardapio', pv))?.dias || {}, anterior, extra: deslocSug });
+  const daKamila = pv === 'a' && baseLucas() === 'kamila' ? cardapioDaSemana('b', seg)?.ref : null;
+  const base = daKamila ? CA.derivarDaKamila(daKamila) : CA.sugerir(pv, seg, { exemplos: D.vidaItem(idDe('v-cardapio', pv))?.dias || {}, anterior, extra: deslocSug });
   return CA.porRefeicoes(CA.naFaixa(base, faixaPreco || D.get().local.faixaPreco || 'med'), qtdRef(pv));
 }
 function blocoSugestaoCardapio(pv, seg, atual, ideias) {
@@ -552,13 +555,14 @@ function blocoSugestaoCardapio(pv, seg, atual, ideias) {
   const hojeSeg = segundaDe(hojeISO());
   return `<section class="cartao sugerir-card ${proprio ? '' : 'destaque'}">
     <h2>✨ ${proprio ? 'Outra opção para esta semana' : seg === hojeSeg ? 'Sugestão para esta semana' : 'Sugestão para esta semana'}</h2>
-    <p class="sub" style="margin:-4px 0 10px">${pv === 'b' ? 'Montei com as refeições que a nutricionista passou, nas mesmas porções, sem repetir a semana anterior. As trocas de preço seguem a lista de trocas dela (carne por carne, fruta por fruta).' : 'Para ganhar massa, sem repetir a semana anterior. Orientação geral, não de nutricionista.'}</p>
+    ${pv === 'a' && cardapioDaSemana('b', seg) ? `<div class="modo-previsao" style="margin:0 0 8px"><div class="seg faixas"><button class="${baseLucas() === 'kamila' ? 'ativo' : ''}" data-base-lucas="kamila">🤝 Igual ao da ${e(D.nomeDe('b'))}</button><button class="${baseLucas() !== 'kamila' ? 'ativo' : ''}" data-base-lucas="proprio">Cardápio próprio</button></div></div>` : ''}
+    <p class="sub" style="margin:-4px 0 10px">${pv === 'a' && baseLucas() === 'kamila' && cardapioDaSemana('b', seg) ? `Mesmos alimentos do cardápio da ${e(D.nomeDe('b'))} nesta semana${cardapioConfirmado('b', seg) ? ' (o que ela confirmou)' : ''}, em porções para ganhar massa: carne de 120 a 180 g, o dobro de arroz, feijão, pão e leite, e ovos a mais. Assim a compra é praticamente a mesma e as marmitas saem da mesma panela.` : pv === 'b' ? 'Montei com as refeições que a nutricionista passou, nas mesmas porções, sem repetir a semana anterior. As trocas de preço seguem a lista de trocas dela (carne por carne, fruta por fruta).' : 'Para ganhar massa, sem repetir a semana anterior. Orientação geral, não de nutricionista.'}</p>
     <div class="modo-previsao" style="margin:0 0 8px"><div class="seg faixas">${CA.FAIXAS.map(([k, n]) => `<button class="${k === faixa ? 'ativo' : ''}" data-faixa="${k}">${n}</button>`).join('')}</div></div>
     <div class="modo-previsao" style="margin:0 0 8px"><div class="seg faixas">${[4, 5, 6, 7].map(n => `<button class="${n === qtdRef(pv) ? 'ativo' : ''}" data-qtd-ref="${n}">${n} refeições</button>`).join('')}</div></div>
     ${pv === 'b' && qtdRef(pv) < 7 ? '<p class="dica" style="margin:0 0 8px">A nutricionista orientou 7 refeições, comendo a cada 2h30. Com menos, eu junto refeições vizinhas sem tirar nada, mas vale confirmar com ela antes.</p>' : `<p class="dica" style="margin:0 0 8px">${qtdRef(pv) < 7 ? 'Juntei refeições vizinhas: a comida do dia é a mesma, só em menos vezes.' : ''}</p>`}
     <p class="custo">Gasto estimado por semana: <b>${CA.ESTIMATIVA[pv][faixa]}</b> <small>(conta aproximada, preços mudam muito de mercado para mercado)</small></p>
-    <ul class="refeicoes previa">${REFEICOES.filter(([k]) => sug[k]).map(([k, n]) => `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}</b><div>${itensRefeicao(sug[k])}</div></li>`).join('')}</ul>
-    <div class="btns" style="margin:10px 0 0"><button class="btn" data-sugerir-cardapio="${seg}">Usar este cardápio</button><button class="btn contorno" data-sugerir-outra="1">Ver outra opção</button></div>
+    <ul class="refeicoes previa">${REFEICOES.filter(([k]) => sug[k]).map(([k, n]) => `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}<em class="hora">${horariosDe(pv)[k] || ''}</em></b><div>${itensRefeicao(sug[k])}</div></li>`).join('')}</ul>
+    <div class="btns" style="margin:10px 0 0"><button class="btn" data-sugerir-cardapio="${seg}">Usar este cardápio</button>${pv === 'a' && baseLucas() === 'kamila' && cardapioDaSemana('b', seg) ? '' : '<button class="btn contorno" data-sugerir-outra="1">Ver outra opção</button>'}</div>
   </section>`;
 }
 let deslocSug = 0;
@@ -588,10 +592,10 @@ function blocoCardapio(pv) {
   ${!(atual && atual.inicio === seg) ? blocoSugestaoCardapio(pv, seg, atual, ideias) : ''}
   ${atual ? `
   ${atual.inicio !== seg ? `<p class="dica" style="margin:-4px 2px 10px">${pv !== 'casal' && blocoSugestaoCardapio(pv, seg, atual, ideias) ? 'Abaixo, o cardápio que vocês usaram' : 'Mesmo cardápio'} desde a semana de ${dataCurta(atual.inicio)}.</p>` : ''}
-  <ul class="refeicoes">${REFEICOES.filter(([k]) => ref[k]).map(([k, n]) => `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}</b><div>${itensRefeicao(ref[k])}</div></li>`).join('')}</ul>` : '<section class="cartao"><p class="vazio">Nenhum cardápio para esta semana ainda.</p></section>'}
+  <ul class="refeicoes">${REFEICOES.filter(([k]) => ref[k]).map(([k, n]) => `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}${pv !== 'casal' ? `<em class="hora">${horariosDe(pv)[k] || ''}</em>` : ''}</b><div>${itensRefeicao(ref[k])}</div></li>`).join('')}</ul>` : '<section class="cartao"><p class="vazio">Nenhum cardápio para esta semana ainda.</p></section>'}
   ${atual ? (cardapioConfirmado(pv, seg) ? `<div class="confirmado">✅ Cardápio confirmado. A lista de compras desta semana já foi montada. <button class="chip" data-sub-aba="comida|compras">ver lista</button></div>` : `<section class="cartao confirmar-card">
     <b>🛒 Vão seguir este cardápio ${seg === hojeSeg ? 'esta semana' : 'nesta semana'}?</b>
-    <p class="sub">Confirmando, eu monto a lista de compras com tudo o que ele precisa. O que já estiver na lista não repete.</p>
+    <p class="sub">Confirmando, eu monto a lista de compras com tudo o que ele precisa${pv === 'b' && baseLucas() === 'kamila' ? `, já com o que falta para o cardápio do ${e(D.nomeDe('a'))}` : ''}. O que já estiver na lista não repete.</p>
     <button class="btn largo" data-confirmar-cardapio="${seg}">Confirmar e montar a lista</button>
   </section>`) : ''}
   <div class="btns" style="margin:12px 0 14px">
@@ -606,14 +610,53 @@ function blocoCardapio(pv) {
   </section>` : ''}`}`;
 }
 
+function blocoMarmitas() {
+  const hojeSeg = segundaDe(hojeISO());
+  if (!semanaVista) semanaVista = hojeSeg;
+  const seg = semanaVista;
+  const kb = cardapioDaSemana('b', seg)?.ref;
+  const salvoA = cardapioDaSemana('a', seg);
+  const la = salvoA?.ref || (kb ? CA.derivarDaKamila(kb) : null);
+  const nav = `<div class="data-nav"><button data-semana-nav="-7">‹</button><div><b>Marmitas da semana</b><small>${faixaSemana(seg)}</small></div><button data-semana-nav="7">›</button></div>`;
+  if (!kb && !la) return nav + '<section class="cartao"><p class="vazio">Escolham o cardápio da semana em Cardápio e as marmitas aparecem aqui.</p></section>';
+  const m = CA.marmitas({ b: kb, a: la });
+  const pesoTxt = g => (g >= 1000 ? `${(g / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg` : `${Math.round(g / 10) * 10} g`);
+  const nomeRef = { almoco: 'Almoço', jantar: 'Jantar' };
+  const cru = t => /arroz/i.test(t.nome) ? ` · cru: uns ${pesoTxt(t.g / 2.5)}` : /feij|lentilh|grão|ervilh/i.test(t.nome) ? ` · cru: uns ${pesoTxt(t.g / 2.3)}` : /frango|bife|carne|peixe|fil|salm|til|sardinha|peito/i.test(t.nome) ? ` · cru: uns ${pesoTxt(t.g * 1.3)}` : '';
+  const qtdMarm = Object.values(m.porPessoa).reduce((s, l) => s + l.length * 7, 0);
+  return `${nav}
+  <section class="cartao marmita-resumo">
+    <h2>🍱 ${qtdMarm} marmitas na semana</h2>
+    <p class="sub" style="margin:-4px 0 0">${[['b', kb], ['a', la]].filter(([, r]) => r).map(([q]) => `${e(D.nomeDe(q))}: ${m.porPessoa[q]?.length * 7 || 0}`).join(' · ')}. ${!salvoA && la ? `O do ${e(D.nomeDe('a'))} é a sugestão baseada no cardápio da ${e(D.nomeDe('b'))}.` : ''}</p>
+  </section>
+  ${[['b', kb], ['a', la]].filter(([, r]) => r).map(([q]) => `<section class="cartao grupo-card">
+    <div class="grupo-cab"><span class="bola ${q === 'b' ? 'c-rosa' : 'c-azul'}">${q === 'b' ? '🌸' : '💪'}</span><h2>Marmita de ${e(D.nomeDe(q))}</h2></div>
+    ${m.porPessoa[q].map(x => `<div class="marmita"><b>${nomeRef[x.refeicao]} <small>× 7</small></b><div>${x.vai.map(i => `<span class="item-ref">${e(i.nome.charAt(0).toUpperCase() + i.nome.slice(1))}${i.qtd ? ` <small>${e(i.qtd)}</small>` : ''}</span>`).join('')}</div>${x.salada.length ? `<p class="dica" style="margin:4px 0 0">🥗 Salada à parte, em pote separado: ${e(x.salada.map(i => i.nome).join('; '))}</p>` : ''}</div>`).join('')}
+  </section>`).join('')}
+  <section class="cartao">
+    <h2>🍳 Quanto cozinhar para a semana</h2>
+    <p class="sub" style="margin:-4px 0 10px">Soma das marmitas dos dois, já pronto. O peso cru é aproximado, para ajudar na compra.</p>
+    <ul class="lista">${m.totais.map(t => `<li><div class="info"><b>${e(t.nome)}</b><small>${t.semPeso && !t.g ? '14 porções na semana' : `${pesoTxt(t.g)} pronto${cru(t)}`}${t.quem.size === 2 ? ' · dos dois' : ` · só ${e(D.nomeDe([...t.quem][0]))}`}</small></div></li>`).join('')}</ul>
+  </section>
+  <section class="cartao">
+    <h2>📅 Como dividir o preparo</h2>
+    <ul class="dicas-saude">
+      <li><b>Domingo:</b> cozinhe a metade e monte as marmitas de segunda a quarta.</li>
+      <li><b>Quarta à noite:</b> cozinhe a outra metade, para quinta a domingo.</li>
+      <li>Comida pronta dura até 3 dias na geladeira. Se quiser cozinhar tudo de uma vez, congele as marmitas de quinta em diante: no congelador elas duram uns 3 meses.</li>
+      <li>Esfrie rápido antes de guardar (no máximo 2 horas fora da geladeira) e descongele na geladeira, não na pia.</li>
+      <li>Salada crua e fruta não congelam bem: monte no dia ou leve em pote separado.</li>
+    </ul>
+  </section>`;
+}
 function telaAlimentacao() {
   const pv = pessoaVida();
   const receita = D.vidaItem(idDe('v-receita', pv))?.texto || '';
   return `
   ${voltar('Comida')}
   ${seletorPessoa()}
-  ${subAbas('comida', [['cardapio', 'Cardápio'], ['compras', 'Compras'], ['orientacao', 'Orientação']], subComida)}
-  ${subComida === 'compras' ? blocoCompras() : subComida === 'orientacao' ? blocoOrientacao(receita) : blocoCardapio(pv)}`;
+  ${subAbas('comida', [['cardapio', 'Cardápio'], ['marmitas', 'Marmitas'], ['compras', 'Compras'], ['orientacao', 'Orientação']], subComida)}
+  ${subComida === 'marmitas' ? blocoMarmitas() : subComida === 'compras' ? blocoCompras() : subComida === 'orientacao' ? blocoOrientacao(receita) : blocoCardapio(pv)}`;
 }
 
 const CORES_CARD = ['verde', 'laranja', 'azul', 'roxo', 'amarelo', 'rosa'];
@@ -695,7 +738,7 @@ function blocoCompras() {
 // ---------- Ciclo ----------
 let verAno = false;
 let subCiclo = 'resumo', subTreino = 'planilha', subComida = 'cardapio';
-const NOVO_SUB = { 'treino|evolucao': 'treino-rpg', 'treino|sugestoes': 'treino-sugestoes', 'treino|corpo': 'treino-medidas', 'treino|planilha': 'treino-imagens', 'comida|cardapio': 'comida-faixas' };
+const NOVO_SUB = { 'treino|evolucao': 'treino-rpg', 'treino|sugestoes': 'treino-sugestoes', 'treino|corpo': 'treino-medidas', 'treino|planilha': 'treino-imagens', 'comida|cardapio': 'comida-faixas', 'comida|marmitas': 'comida-marmitas' };
 const subAbas = (nome, itens, atual) => `<div class="sub-abas">${itens.map(([k, n]) => `<button class="${k === atual ? 'ativa' : ''}" data-sub-aba="${nome}|${k}">${n}${k === atual ? '' : NV.bolinha(NOVO_SUB[`${nome}|${k}`] || [])}</button>`).join('')}</div>`;
 let diaMarcas = null;
 
@@ -937,7 +980,8 @@ export function aoClicar(t, { render, aviso }) {
     const q = pessoaVida(); const seg = ds.confirmarCardapio; const atual = cardapioDaSemana(q, seg);
     const doc = D.vidaItem(idDe('v-cardapios', q)) || { semanas: {} };
     const tem = new Set(doTipo('compra').filter(x => !x.feito).map(x => chave(x.nome)));
-    const novos = ingredientesDoCardapio({ s: atual?.ref }).filter(n => !tem.has(chave(n)));
+    const doLucas = q === 'b' && baseLucas() === 'kamila' && !(cardapioDaSemana('a', seg)?.inicio === seg) ? CA.derivarDaKamila(atual?.ref) : null;
+    const novos = [...new Set([...ingredientesDoCardapio({ s: atual?.ref }), ...(doLucas ? ingredientesDoCardapio({ s: doLucas }) : [])])].filter(n => !tem.has(chave(n)));
     novos.forEach((nome, i) => D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() + i, semana: seg }));
     D.salvarVida({ id: idDe('v-cardapios', q), semanas: doc.semanas || {}, confirmadas: { ...(doc.confirmadas || {}), [seg]: Date.now() } });
     aviso(novos.length ? `Cardápio confirmado: ${novos.length} itens na lista de compras 🛒` : 'Cardápio confirmado. A lista já tinha tudo.');
@@ -945,6 +989,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   if (ds.semanaNav) { deslocSug = 0; semanaVista = somaDias(semanaVista || segundaDe(hojeISO()), Number(ds.semanaNav)); modoCardapio = 'ver'; render(); return true; }
   if (ds.faixa) { faixaPreco = ds.faixa; D.salvarLocal({ faixaPreco: ds.faixa }); render(); return true; }
+  if (ds.baseLucas) { D.salvarLocal({ baseLucas: ds.baseLucas }); deslocSug = 0; render(); return true; }
   if (ds.qtdRef) { D.salvarLocal({ refeicoesDia: { ...(D.get().local.refeicoesDia || {}), [pessoaVida()]: Number(ds.qtdRef) } }); render(); return true; }
   if (ds.sugerirOutra) { deslocSug++; render(); return true; }
   if (ds.sugerirCardapio) {
@@ -981,7 +1026,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-qtd-ref],[data-faixa],[data-sugerir-outra],[data-sugerir-cardapio],[data-forca],[data-ex-row],[data-confirmar-cardapio],[data-corpo-nav],[data-ex-abrir],[data-resp],[data-usar-plano],[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data]';
+export const SELETOR = '[data-base-lucas],[data-qtd-ref],[data-faixa],[data-sugerir-outra],[data-sugerir-cardapio],[data-forca],[data-ex-row],[data-confirmar-cardapio],[data-corpo-nav],[data-ex-abrir],[data-resp],[data-usar-plano],[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;

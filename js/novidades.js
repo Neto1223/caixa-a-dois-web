@@ -1,5 +1,5 @@
 // Bolinhas de novidade: cada coisa nova fica marcada até ser aberta pela primeira vez (em cada celular).
-import * as D from './dados.js?v=1.13.2';
+import * as D from './dados.js?v=1.14.0';
 
 export const NOVIDADES = {
   'treino-sugestoes': 'Planilhas sugeridas com perguntas',
@@ -10,11 +10,12 @@ export const NOVIDADES = {
   'treino-rpg': 'Modo jogo: nível, XP e desafios',
   'treino-medidas': 'Medidas corporais',
   'comida-faixas': 'Cardápio por faixa de preço',
+  'comida-marmitas': 'Marmitas da semana',
 };
 const GRUPOS = {
-  vida: ['comida-faixas', 'treino-medidas', 'treino-rpg', 'treino-sugestoes', 'treino-imagens', 'treino-corpo', 'comida-confirmar'],
+  vida: ['comida-marmitas', 'comida-faixas', 'treino-medidas', 'treino-rpg', 'treino-sugestoes', 'treino-imagens', 'treino-corpo', 'comida-confirmar'],
   treino: ['treino-medidas', 'treino-rpg', 'treino-sugestoes', 'treino-imagens', 'treino-corpo'],
-  alimentacao: ['comida-faixas'],
+  alimentacao: ['comida-marmitas', 'comida-faixas'],
   ajustes: ['lembretes'],
 };
 const vistos = () => new Set(D.get().local.novidadesVistas || []);

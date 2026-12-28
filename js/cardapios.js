@@ -1,7 +1,7 @@
 // Cardápios sugeridos que mudam toda semana, para não enjoar.
 // Kamila: só recombina as refeições que a própria nutricionista montou (mesmas porções), nada inventado.
 // Lucas: sugestão geral para ganhar massa, sem nutricionista. O app avisa isso na tela.
-import { somaDias } from './util.js?v=1.13.2';
+import { somaDias } from './util.js?v=1.14.0';
 
 const semanaN = seg => Math.round(new Date(`${seg}T12:00:00Z`).getTime() / (7 * 864e5));
 
@@ -162,3 +162,108 @@ export function porRefeicoes(cardapio, n) {
   return c;
 }
 export const REFEICOES_PADRAO = { a: 6, b: 7 };
+
+// ---------- Cardápio do Lucas a partir do da Kamila ----------
+// Mesmos alimentos (a compra fica parecida), porções de quem quer ganhar massa.
+export const HORARIOS_PADRAO = {
+  b: { cafe: '07:00', colacao: '09:30', almoco: '12:00', lanche: '14:30', lanche2: '17:00', jantar: '19:30', ceia: '21:30' },
+  a: { cafe: '07:30', colacao: '10:00', almoco: '12:00', lanche: '16:00', lanche2: '17:30', jantar: '19:30', ceia: '22:00' },
+};
+const sem = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const itens = t => String(t || '').split(';').map(x => x.trim()).filter(Boolean).map(x => {
+  const m = x.match(/\(([^)]*)\)/);
+  return { raw: x, nome: x.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(), qtd: m ? m[1].trim() : '' };
+});
+// Troca só a primeira quantidade, mantendo o resto do texto como a nutricionista escreveu
+const juntar = l => l.map(i => (i.qtd ? (/\(/.test(i.raw) ? i.raw.replace(/\([^)]*\)/, `(${i.qtd})`) : `${i.raw} (${i.qtd})`) : i.raw)).join('; ');
+export function categoria(nome) {
+  const n = sem(nome);
+  if (/^(arroz|macarr|batata|pao|tapioca|cuscuz|biscoit|panqueca|torrada|aveia|granola|mandioca|inhame|wrap)/.test(n)) return 'carbo';
+  if (/bife|frango|peixe|atum|sardinha|carne|file|salmao|tilapia|peito de|sobrecoxa|\bovos?\b|omelete|escondidinho/.test(n)) return 'prot';
+  if (/feijao|lentilha|grao de bico|ervilha/.test(n)) return 'leg';
+  if (/leite|iogurte|queijo|cottage|ricota|requeijao/.test(n)) return 'lat';
+  if (/mamao|melao|banana|maca|pera|morango|uva|laranja|abacaxi|kiwi|ameixa|damasco|manga|goiaba|tangerina|mexerica|frutas/.test(n)) return 'fruta';
+  if (/limonada|suco|agua|cafe|cha\b/.test(n)) return 'bebida';
+  return 'outro';
+}
+const FRAC = { '½': 0.5, '⅓': 1 / 3, '¼': 0.25, '¾': 0.75 };
+const numDe = q => { const m = String(q).match(/^\s*(½|⅓|¼|¾|\d+(?:[.,]\d+)?)/); return m ? (FRAC[m[1]] ?? Number(m[1].replace(',', '.'))) : null; };
+const PLURAL = { pegador: 'pegadores', fatia: 'fatias', colher: 'colheres', concha: 'conchas', pote: 'potes', copo: 'copos', 'pedaço': 'pedaços', 'filé': 'filés', xícara: 'xícaras' };
+function escala(q, f) {
+  const n = numDe(q); if (n == null) return q;
+  const v = Math.round(n * f * 2) / 2;
+  const txt = v === 0.5 ? '½' : Number.isInteger(v) ? String(v) : `${Math.floor(v)} e ½`;
+  let resto = String(q).replace(/^\s*(½|⅓|¼|¾|\d+(?:[.,]\d+)?)/, '').trim();
+  if (v > 1) resto = resto.replace(/^(\S+)/, w => PLURAL[w] || w);
+  return `${txt}${resto ? ` ${resto}` : ''}`;
+}
+function porcaoMassa(i) {
+  const c = categoria(i.nome); const n = sem(i.nome); const meia = numDe(i.qtd) === 0.5;
+  if (c === 'prot') {
+    if (/\bovos?\b|omelete/.test(n)) return { ...i, qtd: '3' };
+    if (/atum|sardinha em lata/.test(n)) return { ...i, qtd: '1 lata' };
+    if (/peixe|salmao|tilapia|sardinha/.test(n)) return { ...i, qtd: meia ? '150 g' : '180 g' };
+    if (/escondidinho|bolonhesa/.test(n)) return { ...i, qtd: '1 prato cheio' };
+    return { ...i, qtd: meia ? '120 g' : '150 g' };
+  }
+  if (c === 'carbo' || c === 'leg' || c === 'lat') return { ...i, qtd: i.qtd ? escala(i.qtd, 2) : i.qtd };
+  return i;
+}
+// Para completar a proteína do dia sem trazer alimento muito diferente da compra
+const EXTRA_MASSA = { cafe: 'ovos mexidos (2)', lanche: 'pão integral (2 fatias) com ovos (2)', ceia: 'pão integral (1 fatia)' };
+export function derivarDaKamila(refB) {
+  if (!refB) return null;
+  const out = {};
+  for (const [k, t] of Object.entries(refB)) {
+    if (!t) continue;
+    const l = itens(t).map(porcaoMassa);
+    if (EXTRA_MASSA[k] && !l.some(i => /\bovos?\b/.test(sem(i.nome)) && k !== 'ceia')) l.push(itens(EXTRA_MASSA[k])[0]);
+    if (k === 'lanche' && l.length === 1 && categoria(l[0].nome) === 'fruta') l.push(itens('iogurte (1 pote)')[0]);
+    out[k] = juntar(l);
+  }
+  return out;
+}
+
+// ---------- Marmitas ----------
+// Gramas aproximadas de cada porção caseira (alimento pronto)
+function gramas(i, quem) {
+  const n = sem(i.nome); const q = sem(i.qtd); const v = numDe(i.qtd) ?? 1;
+  const g = q.match(/(\d+)\s*g\b/); if (g) return Number(g[1]);
+  const c = categoria(i.nome);
+  if (c === 'prot') {
+    if (/\bovos?\b/.test(n)) return v * 50;
+    if (/lata/.test(q)) return 120 * v;
+    if (/colher/.test(q)) return 20 * v;
+    return (quem === 'b' ? 90 : 150) * v;
+  }
+  if (/colher/.test(q) && !/arroz/.test(n)) return 25 * v;
+  if (/arroz/.test(n)) return (/cheia/.test(q) ? 35 : 25) * (/colher de servir/.test(q) ? 2 : 1) * v;
+  if (c === 'leg') return 140 * v;
+  if (/macarr/.test(n)) return 110 * v;
+  if (/batata|mandioca|inhame/.test(n)) return 130 * v;
+  if (/colher/.test(q)) return 25 * v;
+  return null;
+}
+const SALADA = /^(alface|rucula|agriao|almeirao|couve(?!-flor)|tomate|pepino|acelga|escarola|chicoria|salada|repolho cru)/;
+const COZIDO = /vapor|cozid|abafad|refogad|saute|assad|grelhad|pure|panqueca|bolonhesa|escondidinho|legumes/;
+export function marmitas(menus) {
+  // menus: { a: ref, b: ref }
+  const porPessoa = {}; const totais = {};
+  for (const [q, ref] of Object.entries(menus)) {
+    if (!ref) continue;
+    porPessoa[q] = ['almoco', 'jantar'].filter(k => ref[k]).map(k => {
+      const l = itens(ref[k]);
+      const vai = l.filter(i => ['prot', 'carbo', 'leg'].includes(categoria(i.nome)) || (COZIDO.test(sem(i.nome)) && !SALADA.test(sem(i.nome))));
+      const salada = l.filter(i => !vai.includes(i) && categoria(i.nome) === 'outro');
+      for (const i of vai) {
+        const nome = i.nome.replace(/\s+(com cebola|grelhad[oa]|assad[oa])$/i, '').trim();
+        const k2 = sem(nome);
+        const t = (totais[k2] ||= { nome: nome.charAt(0).toUpperCase() + nome.slice(1), cat: categoria(i.nome), g: 0, semPeso: false, quem: new Set() });
+        const gr = gramas(i, q); if (gr == null) t.semPeso = true; else t.g += gr * 7;
+        t.quem.add(q);
+      }
+      return { refeicao: k, vai, salada };
+    });
+  }
+  return { porPessoa, totais: Object.values(totais).sort((x, y) => ['prot', 'carbo', 'leg', 'outro'].indexOf(x.cat) - ['prot', 'carbo', 'leg', 'outro'].indexOf(y.cat)) };
+}

@@ -1,25 +1,25 @@
-import * as D from './dados.js?v=1.13.2';
-import * as S from './sync.js?v=1.13.2';
-import * as N from './nativo.js?v=1.13.2';
-import * as A from './atualizador.js?v=1.13.2';
-import * as G from './guia.js?v=1.13.2';
-import * as R from './reserva.js?v=1.13.2';
-import * as F from './fatura.js?v=1.13.2';
-import * as M from './metas.js?v=1.13.2';
-import * as T from './tabela.js?v=1.13.2';
-import * as J from './jornada.js?v=1.13.2';
-import * as I from './icones.js?v=1.13.2';
-import * as V from './vale.js?v=1.13.2';
-import * as VI from './vida.js?v=1.13.2';
-import * as L from './lembretes.js?v=1.13.2';
-import * as NV from './novidades.js?v=1.13.2';
-import { definirSaldoHoje } from './guia.js?v=1.13.2';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.13.2';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.13.2';
+import * as D from './dados.js?v=1.14.0';
+import * as S from './sync.js?v=1.14.0';
+import * as N from './nativo.js?v=1.14.0';
+import * as A from './atualizador.js?v=1.14.0';
+import * as G from './guia.js?v=1.14.0';
+import * as R from './reserva.js?v=1.14.0';
+import * as F from './fatura.js?v=1.14.0';
+import * as M from './metas.js?v=1.14.0';
+import * as T from './tabela.js?v=1.14.0';
+import * as J from './jornada.js?v=1.14.0';
+import * as I from './icones.js?v=1.14.0';
+import * as V from './vale.js?v=1.14.0';
+import * as VI from './vida.js?v=1.14.0';
+import * as L from './lembretes.js?v=1.14.0';
+import * as NV from './novidades.js?v=1.14.0';
+import { definirSaldoHoje } from './guia.js?v=1.14.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.14.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.14.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.13.2';
+} from './util.js?v=1.14.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
