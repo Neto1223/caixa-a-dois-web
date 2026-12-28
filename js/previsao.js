@@ -116,8 +116,10 @@ export function indicadores(cfg, lancamentos, hoje, extras = []) {
 // Resumo de um mês: entradas, saídas, por categoria e por pessoa.
 export function resumoMes(lancamentos, inicio, fim) {
   const movs = movimentos(lancamentos, inicio, fim);
-  const r = { entradas: 0, saidas: 0, porCategoria: {}, porQuem: {}, movimentos: movs };
+  const r = { entradas: 0, saidas: 0, guardado: 0, porCategoria: {}, porQuem: {}, movimentos: movs };
   for (const m of movs) {
+    // Ir e voltar da reserva não é gasto nem renda: só dinheiro mudando de lugar.
+    if (m.categoria === 'Reserva') { r.guardado -= m.valor; continue; }
     if (m.valor >= 0) r.entradas += m.valor;
     else {
       r.saidas += -m.valor;

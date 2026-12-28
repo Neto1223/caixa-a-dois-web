@@ -3,6 +3,7 @@ import * as S from './sync.js';
 import * as N from './nativo.js';
 import * as A from './atualizador.js';
 import * as G from './guia.js';
+import * as R from './reserva.js';
 import { definirSaldoHoje } from './guia.js';
 import { lerNotificacao, BANCOS } from './leitor.js';
 import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
@@ -143,6 +144,8 @@ function telaDiario() {
     <button class="btn escuro" data-ir="horizonte">Ver o horizonte de saldos</button>
     <button class="btn contorno" data-ir="simular">Testar uma compra antes</button>
   </div>
+
+  ${R.cartaoReserva()}
 
   <section class="cartao">
     <div class="cabeca-lista"><h2>Hoje</h2><span class="sub">saldo agora: <b class="${k.saldoHoje < 0 ? 'neg' : ''}">${reais(k.saldoHoje)}</b></span></div>
@@ -299,6 +302,7 @@ function telaMes() {
     <div class="kpi"><small>Saiu</small><strong class="neg">${reais(r.saidas)}</strong></div>
     <div class="kpi"><small>Sobrou</small><strong class="${sobra < 0 ? 'neg' : 'pos'}">${reais(sobra)}</strong></div>
   </div>
+  ${r.guardado ? `<p class="dica" style="margin:-4px 0 12px">Guardado na reserva neste mês: <b>${reais(r.guardado)}</b> (não conta como gasto).</p>` : ''}
 
   <section class="cartao">
     <h2>Por categoria</h2>
@@ -395,6 +399,8 @@ function telaCasa() {
       <div style="align-self:end"><button class="btn largo">Corrigir</button></div>
     </form>
   </section>
+
+  ${R.cartaoAjuste()}
 
   <section class="cartao" id="secLeitura">
     <h2>Ler notificações do banco</h2>
@@ -654,6 +660,8 @@ document.querySelector('.abas').addEventListener('click', ev => {
 tela.addEventListener('click', async ev => {
   const g = ev.target.closest('[data-guia-abrir],[data-guia-proximo],[data-guia-pular],[data-guia-fechar],[data-dica-ok],[data-sugestao],[data-guia-acao]');
   if (g && G.aoClicar(g, { render, aviso })) return;
+  const rv = ev.target.closest('[data-reserva]');
+  if (rv && R.aoClicar(rv, { render })) return;
   const t = ev.target.closest('[data-tipo],[data-ir],[data-editar],[data-feito],[data-caixa-ok],[data-caixa-fora],[data-caixa-editar],[data-mes],[data-janela],[data-acao]');
   if (!t) return;
   const ds = t.dataset;
@@ -719,6 +727,7 @@ tela.addEventListener('submit', async ev => {
   ev.preventDefault();
   const v = Object.fromEntries(new FormData(f));
   if (G.aoEnviar(f, v, { aposSalvar, aviso })) return;
+  if (R.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (f.id === 'formNovo') {
     const valor = paraCentavos(v.valor);
     if (!valor) { aviso('Coloque um valor'); return; }
