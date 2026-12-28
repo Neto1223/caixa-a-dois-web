@@ -1,16 +1,19 @@
 // Temas festivos: Natal (neve e luzinhas) e Advento (coroa com velas, estrela e calendário com versículos).
 // Só aparência: funciona no app instalado e no PC sem baixar nada.
-import * as D from './dados.js?v=1.16.1';
-import { hojeISO, somaDias, escapar as e } from './util.js?v=1.16.1';
+import * as D from './dados.js?v=1.17.0';
+import { hojeISO, somaDias, escapar as e } from './util.js?v=1.17.0';
 
-export const FESTIVOS = ['natal', 'advento', 'anonovo', 'pascoa', 'namorados', 'junina', 'neon', 'magia'];
+export const FESTIVOS = ['natal', 'advento', 'anonovo', 'carnaval', 'pascoa', 'namorados', 'junina', 'neon', 'magia', 'herois'];
 export const ehFestivo = t => FESTIVOS.includes(t);
 // Temas que vocês escolhem (os de data ligam sozinhos)
 // [id, emoji, nome, descrição, disponível até]
 export const ESCOLHA = [
   ['neon', '🌆', 'Noite neon', 'Cidade grande à noite: rosa e azul neon e chuva brilhando', '2027-03-31'],
   ['magia', '🏰', 'Escola de magia', 'Castelo à noite, velas flutuando e brilhos dourados', '2027-03-31'],
+  ['herois', '🛡️', 'Multiverso de heróis', 'Vermelho, azul e dourado, com faíscas de portal girando', '2027-03-31'],
 ];
+// Todos os temas, para experimentar
+export const TODOS = [['claro', '☀️', 'Claro'], ['escuro', '🌙', 'Escuro'], ['neon', '🌆', 'Noite neon'], ['magia', '🏰', 'Escola de magia'], ['herois', '🛡️', 'Heróis'], ['anonovo', '🎆', 'Ano Novo'], ['carnaval', '🎭', 'Carnaval'], ['pascoa', '✝️', 'Páscoa'], ['namorados', '💘', 'Namorados'], ['junina', '🌽', 'Festa Junina'], ['advento', '🕯️', 'Advento'], ['natal', '🎄', 'Natal']];
 export const disponivel = id => { const t = ESCOLHA.find(x => x[0] === id); return !t || hojeISO() <= t[4]; };
 // Datas comemorativas: ligam sozinhas e voltam ao tema de vocês quando passam
 function pascoaDe(ano) { // algoritmo de Meeus/Jones/Butcher
@@ -23,6 +26,7 @@ export function datasDoAno(ano) {
   const p = pascoaDe(ano);
   return [
     ['anonovo', `${ano}-01-01`, `${ano}-01-01`, 'Ano Novo', '🎆'],
+    ['carnaval', somaDias(p, -50), somaDias(p, -46), 'Carnaval', '🎭'],
     ['pascoa', somaDias(p, -1), somaDias(p, 1), 'Páscoa', '✝️'],
     ['namorados', `${ano}-06-12`, `${ano}-06-12`, 'Dia dos Namorados', '💘'],
     ['junina', `${ano}-06-13`, `${ano}-06-29`, 'Festa Junina', '🌽'],
@@ -42,7 +46,8 @@ export function proximasDatas(h = hojeISO(), n = 4) {
 // O tema que vale agora: a data comemorativa (se a troca automática estiver ligada) ou o escolhido
 export function temaEfetivo() {
   const l = D.get().local;
-  const escolhido = l.tema === 'escuro' || (['neon', 'magia'].includes(l.tema) && disponivel(l.tema)) ? l.tema : 'claro';
+  if (l.temaTeste) return l.temaTeste;
+  const escolhido = l.tema === 'escuro' || (['neon', 'magia', 'herois'].includes(l.tema) && disponivel(l.tema)) ? l.tema : 'claro';
   const data = l.temaAuto !== false ? temaDaData() : null;
   return data ? data.id : escolhido;
 }
@@ -52,7 +57,7 @@ export const animando = () => D.get().local.animacao !== false && !matchMedia('(
 let tela = null, raf = 0, parts = [], tipoAtual = '';
 function parar() { cancelAnimationFrame(raf); raf = 0; tela?.remove(); tela = null; parts = []; tipoAtual = ''; }
 const CORES_FOGOS = ['#ffd166', '#ef476f', '#06d6a0', '#4cc9f0', '#f72585', '#ffffff'];
-const QTD = { natal: 90, advento: 40, anonovo: 0, pascoa: 30, namorados: 26, junina: 50, neon: 70, magia: 18 };
+const QTD = { carnaval: 80, herois: 60, natal: 90, advento: 40, anonovo: 0, pascoa: 30, namorados: 26, junina: 50, neon: 70, magia: 18 };
 function iniciar(tipo) {
   if (tela && tipoAtual === tipo) return;
   parar(); tipoAtual = tipo;
@@ -70,6 +75,8 @@ function iniciar(tipo) {
     else if (tipo === 'pascoa') Object.assign(p, { r: rnd(3, 9), v: -rnd(0.15, 0.45), y: topo ? H() + 12 : rnd(0, H()) });
     else if (tipo === 'namorados') Object.assign(p, { r: rnd(6, 13), v: -rnd(0.3, 0.8), y: topo ? H() + 14 : rnd(0, H()), cor: Math.random() < .5 ? '#e0457b' : '#ff8fb1' });
     else if (tipo === 'junina') Object.assign(p, { r: rnd(3, 6), v: rnd(0.6, 1.4), cor: CORES_FOGOS[Math.floor(rnd(0, 5))], giro: rnd(0, 6.28) });
+    else if (tipo === 'carnaval') Object.assign(p, { r: rnd(3, 7), v: rnd(0.8, 1.8), cor: ['#9c36b5', '#2f9e44', '#fab005', '#e64980', '#1c7ed6', '#fd7e14'][Math.floor(rnd(0, 6))], giro: rnd(0, 6.28), fita: Math.random() < 0.15 });
+    else if (tipo === 'herois') Object.assign(p, { ang: rnd(0, 6.28), raio: rnd(20, 70), vel: rnd(0.01, 0.03), r: rnd(1, 2.6), vida: rnd(0, 1) });
     else if (tipo === 'neon') Object.assign(p, { r: rnd(8, 22), v: rnd(5, 9), cor: Math.random() < .5 ? 'rgba(255,60,180,' : 'rgba(60,220,255,' });
     else if (tipo === 'magia') Object.assign(p, { r: rnd(5, 8), v: rnd(0.08, 0.2) * (Math.random() < .5 ? 1 : -1), base: rnd(40, H() - 120), y: 0 });
     return p;
@@ -104,6 +111,15 @@ function iniciar(tipo) {
       }
     }
     for (const p of parts) {
+      if (tipo === 'herois') { // faíscas girando num portal no canto
+        const cx = W() * 0.82, cy = H() * 0.2;
+        p.ang += p.vel; p.vida += 0.008; if (p.vida > 1) { p.vida = 0; p.raio = rnd(20, 70); }
+        const rr = p.raio + p.vida * 40;
+        const x = cx + Math.cos(p.ang) * rr, y = cy + Math.sin(p.ang) * rr * 0.9;
+        ctx.globalAlpha = 1 - p.vida; ctx.fillStyle = '#ffb347'; ctx.shadowColor = '#ff8c1a'; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(x, y, p.r, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+        continue;
+      }
       if (tipo === 'magia') {
         p.x += p.v; if (p.x < -20) p.x = W() + 20; if (p.x > W() + 20) p.x = -20;
         const y = p.base + Math.sin(t * 0.6 + p.fase) * 14;
@@ -123,6 +139,7 @@ function iniciar(tipo) {
       else if (tipo === 'pascoa') { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r); g.addColorStop(0, 'rgba(255,240,180,.7)'); g.addColorStop(1, 'rgba(255,240,180,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.283); ctx.fill(); }
       else if (tipo === 'namorados') { ctx.globalAlpha = 0.75; ctx.fillStyle = p.cor; ctx.rotate(Math.sin(t + p.fase) * 0.3); coracao(p.r); }
       else if (tipo === 'junina') { ctx.rotate(p.giro + t * 2); ctx.fillStyle = p.cor; ctx.fillRect(-p.r / 2, -p.r / 3, p.r, p.r * 0.66); }
+      else if (tipo === 'carnaval') { ctx.rotate(p.giro + t * 2.5); ctx.fillStyle = p.cor; if (p.fita) { ctx.strokeStyle = p.cor; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 6; k++) ctx.lineTo(Math.sin(k + t * 3) * 4, k * 5); ctx.stroke(); } else ctx.fillRect(-p.r / 2, -p.r / 3, p.r, p.r * 0.66); }
       else if (tipo === 'neon') { const g = ctx.createLinearGradient(0, -p.r, 0, 0); g.addColorStop(0, p.cor + '0)'); g.addColorStop(1, p.cor + '.8)'); ctx.strokeStyle = g; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(0, -p.r); ctx.lineTo(0, 0); ctx.stroke(); }
       ctx.restore();
     }
@@ -161,6 +178,7 @@ export function faixa(tema, h = hojeISO()) {
     anonovo: h.endsWith('12-31') ? ['🥂', `Hoje à meia-noite começa ${ano + 1}. Que seja um ano abençoado para vocês!`, '🎆'] : ['🎆', `Feliz ${ano}! Um ano novo cheio de conquistas a dois.`, '🥂'],
     pascoa: ['✝️', 'Feliz Páscoa! Ele ressuscitou. Aleluia!', '🕊️'],
     namorados: ['💘', 'Feliz Dia dos Namorados! Que tal um programa a dois hoje?', '🌹'],
+    carnaval: ['🎭', 'É Carnaval! Alegria, descanso e muito cuidado um com o outro.', '🎉'],
     junina: ['🌽', 'Arraiá! Mês de quentão sem álcool, pipoca e pé de moleque.', '🔥'],
   }[tema];
   return f ? `<div class="faixa-festa faixa-${tema}"><span class="i1">${f[0]}</span><p>${f[1]}</p><span class="i2">${f[2]}</span></div>` : '';
@@ -202,7 +220,7 @@ export function faixaNatal(h = hojeISO()) {
 
 // ---------- Calendário do Advento: 24 portinhas, um versículo e um gesto a dois por dia ----------
 const CAL = [
-  ['Isaías 9:2', 'O povo que andava em trevas viu uma grande luz.', 'Acendam uma vela no jantar e agradeçam por uma coisa boa do dia.'],
+  ['Isaías 9:2', 'O povo que andava em trevas viu grande luz.', 'Acendam uma vela no jantar e agradeçam por uma coisa boa do dia.'],
   ['Isaías 7:14', 'Eis que a virgem conceberá e dará à luz um filho, e lhe chamará Emanuel.', 'Escrevam juntos um pedido de oração para este Advento.'],
   ['Miquéias 5:2', 'E tu, Belém, pequena entre as cidades de Judá, de ti sairá o que há de reinar.', 'Lembrem de algo pequeno que fez uma grande diferença na vida de vocês.'],
   ['Isaías 11:1', 'Do tronco de Jessé sairá um rebento, e das suas raízes, um renovo.', 'Liguem para alguém da família que vocês não falam há tempo.'],
@@ -224,11 +242,17 @@ const CAL = [
   ['1 João 4:9', 'Nisto se manifestou o amor de Deus: em ter enviado o seu Filho ao mundo.', 'Escrevam um bilhete de amor um para o outro.'],
   ['Mateus 2:2', 'Vimos a sua estrela no Oriente e viemos adorá-lo.', 'Façam uma caminhada à noite olhando as estrelas.'],
   ['Mateus 2:10-11', 'Vendo a estrela, alegraram-se com grande alegria.', 'Embrulhem juntos os presentes da família.'],
-  ['Lucas 2:10-11', 'Eu vos trago boas notícias de grande alegria: hoje vos nasceu o Salvador, que é Cristo, o Senhor.', 'Leiam juntos Lucas 2:1-20.'],
-  ['Lucas 2:14', 'Glória a Deus nas alturas, e paz na terra aos homens de boa vontade.', 'Orem juntos pela ceia e por quem estará à mesa.'],
+  ['Lucas 2:10-11', 'Estou aqui para lhes trazer boa-nova de grande alegria, que será para todo o povo: é que hoje, na cidade de Davi, lhes nasceu o Salvador, que é Cristo, o Senhor.', 'Leiam juntos Lucas 2:1-20.'],
+  ['Lucas 2:14', 'Glória a Deus nas maiores alturas, e paz na terra entre os homens, a quem ele quer bem.', 'Orem juntos pela ceia e por quem estará à mesa.'],
 ];
-export const NATAL = ['Isaías 9:6', 'Porque um menino nos nasceu, um filho se nos deu; e o seu nome será Maravilhoso Conselheiro, Deus Forte, Pai da Eternidade, Príncipe da Paz.', 'Feliz Natal! Abracem-se e agradeçam pelo ano que viveram juntos.'];
+export const NATAL = ['Isaías 9:6', 'Porque um menino nos nasceu, um filho se nos deu. O governo está sobre os seus ombros, e o seu nome será: Maravilhoso Conselheiro, Deus Forte, Pai da Eternidade, Príncipe da Paz.', 'Feliz Natal! Abracem-se e agradeçam pelo ano que viveram juntos.'];
 
+const LIVROS = { 'Isaías': 'is', 'Miquéias': 'mq', 'Jeremias': 'jr', 'Lucas': 'lc', 'Mateus': 'mt', 'Gálatas': 'gl', 'João': 'jo', 'Tito': 'tt', '1 João': '1jo' };
+// Abre o trecho na Nova Almeida Atualizada (a Bíblia de vocês)
+export function linkNAA(ref) {
+  const m = ref.match(/^(.+) (\d+):([\d-]+)$/); if (!m || !LIVROS[m[1]]) return '';
+  return `https://www.bibliaonline.com.br/naa/${LIVROS[m[1]]}/${m[2]}/${m[3].replace('-', ',')}`;
+}
 let aberto = null;
 export function cartaoCalendario(h = hojeISO()) {
   const mes = h.slice(5, 7), dia = Number(h.slice(8, 10));
@@ -241,7 +265,7 @@ export function cartaoCalendario(h = hojeISO()) {
     <p class="sub" style="margin:-4px 0 10px">Uma portinha por dia de dezembro, com um versículo e um gesto para fazerem juntos.</p>
     <div class="portas">${CAL.map((_, i) => { const n = i + 1; const ok = libera(n); return `<button class="porta ${ok ? 'liberada' : ''} ${vistos.has(n) ? 'vista' : ''} ${sel === n ? 'sel' : ''}" ${ok ? `data-advento="${n}"` : 'disabled'}>${ok ? n : '🔒'}</button>`; }).join('')}
       <button class="porta natal ${libera(24) && (mes === '01' || dia >= 25) ? 'liberada' : ''} ${sel === 25 ? 'sel' : ''}" ${mes === '01' || (mes === '12' && dia >= 25) ? 'data-advento="25"' : 'disabled'}>🌟</button></div>
-    ${v ? `<div class="versiculo"><b>${sel === 25 ? 'Natal' : `Dia ${sel}`} · ${e(v[0])}</b><p>“${e(v[1])}”</p><small>💞 Gesto a dois: ${e(v[2])}</small></div>` : `<p class="dica" style="margin:8px 0 0">As portinhas começam a abrir em 1º de dezembro.</p>`}
+    ${v ? `<div class="versiculo"><b>${sel === 25 ? 'Natal' : `Dia ${sel}`} · ${e(v[0])}</b><p>“${e(v[1])}”</p><a class="ler-naa" href="${linkNAA(v[0])}" target="_blank" rel="noopener">📖 Ler na NAA</a><small>💞 Gesto a dois: ${e(v[2])}</small></div>` : `<p class="dica" style="margin:8px 0 0">As portinhas começam a abrir em 1º de dezembro.</p>`}
   </section>`;
 }
 export function aoClicar(t, { render }) {

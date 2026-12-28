@@ -730,7 +730,7 @@ main { padding-top: 8px; }
 .versiculo small { color: #6c5a80; font-size: 13px; }
 
 /* ----- Base escura para Ano Novo, Neon e Magia ----- */
-:root[data-tema="anonovo"], :root[data-tema="neon"], :root[data-tema="magia"] {
+:root[data-tema="anonovo"], :root[data-tema="neon"], :root[data-tema="magia"], :root[data-tema="herois"] {
   --vermelho: #ff8a80; --vermelho-forte: #e5534b; --vermelho-fundo: #3a1715; --amarelo: #f2c14e; --aviso-fundo: #2a2410; --aviso-borda: #5b5a1d;
   --azul-fundo: #13202d; --azul-borda: #2d4a6b; --azul-texto: #8cc4ff; --sombra: none; --linha-tabela: rgba(255,255,255,.07);
   --c-laranja: #ff9a55; --c-laranja-claro: #3d2512; --c-rosa: #ff7aa8; --c-rosa-claro: #3d1626; --c-azul: #6eaaff; --c-azul-claro: #142a45;
@@ -802,3 +802,27 @@ main { padding-top: 8px; }
 .prox-datas span { grid-row: span 2; font-size: 20px; }
 .prox-datas small { color: var(--suave); font-size: 11.5px; }
 button, input, select, textarea { font-family: inherit; }
+.versiculo .ler-naa { display: inline-block; margin: 2px 0 8px; font-size: 12.5px; font-weight: 700; color: inherit; opacity: .85; }
+
+/* Heróis: vermelho, azul e dourado num céu cósmico */
+:root[data-tema="herois"] { --fundo: #0e1120; --cartao: #161a30; --cartao2: #1f2442; --borda: #2c3360; --texto: #f2f0ea; --suave: #a7abc6; --verde: #f2b632; --verde-escuro: #3a2e10; --sobre-verde: #0e1120;
+  --campo: #181d38; --campo-borda: #343c70; --barra: #10142a; --lima: #c8102e; --lima-forte: #e01b3c; --c-verde: #f2b632; --c-verde-claro: #3a2e10; --creme: #fff; }
+:root[data-tema="herois"] .btn:not(.contorno):not(.escuro):not(.perigo), :root[data-tema="herois"] .seg-area button.ativa, :root[data-tema="herois"] .modo-previsao .seg button.ativo { color: #fff; }
+:root[data-tema="herois"] .heroi { background: radial-gradient(70% 90% at 90% 0%, rgba(255,140,26,.45), rgba(255,140,26,0) 60%), linear-gradient(135deg, #c8102e, #3a1d6e 55%, #1d4fd8); color: #fff; border: 1px solid rgba(242,182,50,.5); }
+:root[data-tema="herois"] .heroi::before { content: "🛡️"; position: absolute; right: 14px; top: 8px; font-size: 22px; }
+:root[data-tema="herois"] .ola h1 { color: #fff; letter-spacing: .5px; text-transform: uppercase; font-weight: 900; }
+:root[data-tema="herois"] .seg-area button[data-area="vida"].ativa { background: #1d4fd8; }
+/* Carnaval: roxo, verde e amarelo */
+:root[data-tema="carnaval"] { --fundo: #fbf3ff; --cartao: #fffaff; --cartao2: #f1e0fb; --borda: #e4c9f5; --texto: #2b0d3a; --suave: #7a5a8c; --verde: #7b2cbf; --verde-escuro: #ead7fa; --sobre-verde: #fff;
+  --lima: #2f9e44; --lima-forte: #37b24d; --noite: #fff; --c-verde: #2f9e44; --c-verde-claro: #d3f9d8; color-scheme: light; }
+:root[data-tema="carnaval"] .heroi { background: linear-gradient(135deg, #7b2cbf, #e64980 50%, #fab005); color: #fff; }
+:root[data-tema="carnaval"] .heroi::before { content: "🎭"; position: absolute; right: 14px; top: 8px; font-size: 22px; }
+:root[data-tema="carnaval"] .btn:not(.contorno):not(.escuro):not(.perigo), :root[data-tema="carnaval"] .seg-area button.ativa { color: #fff; }
+.faixa-carnaval { background: linear-gradient(90deg, #7b2cbf, #e64980, #fab005); }
+.tema-card.herois { background: linear-gradient(135deg, #c8102e, #3a1d6e 55%, #1d4fd8); }
+/* Experimentar temas */
+.experimentar { margin: 10px 0 4px; padding: 10px 12px; border-radius: 14px; background: var(--cartao2); }
+.experimentar summary { font-weight: 700; cursor: pointer; }
+.exp-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.exp-grade button { padding: 9px 8px; border-radius: 12px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); font-weight: 600; text-align: left; }
+.exp-grade button.ativo { outline: 2px solid var(--verde); }

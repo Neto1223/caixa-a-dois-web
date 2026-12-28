@@ -1,26 +1,26 @@
-import * as D from './dados.js?v=1.16.1';
-import * as S from './sync.js?v=1.16.1';
-import * as N from './nativo.js?v=1.16.1';
-import * as A from './atualizador.js?v=1.16.1';
-import * as G from './guia.js?v=1.16.1';
-import * as R from './reserva.js?v=1.16.1';
-import * as F from './fatura.js?v=1.16.1';
-import * as M from './metas.js?v=1.16.1';
-import * as T from './tabela.js?v=1.16.1';
-import * as J from './jornada.js?v=1.16.1';
-import * as I from './icones.js?v=1.16.1';
-import * as V from './vale.js?v=1.16.1';
-import * as VI from './vida.js?v=1.16.1';
-import * as L from './lembretes.js?v=1.16.1';
-import * as NV from './novidades.js?v=1.16.1';
-import * as FE from './festivo.js?v=1.16.1';
-import { definirSaldoHoje } from './guia.js?v=1.16.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.16.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.16.1';
+import * as D from './dados.js?v=1.17.0';
+import * as S from './sync.js?v=1.17.0';
+import * as N from './nativo.js?v=1.17.0';
+import * as A from './atualizador.js?v=1.17.0';
+import * as G from './guia.js?v=1.17.0';
+import * as R from './reserva.js?v=1.17.0';
+import * as F from './fatura.js?v=1.17.0';
+import * as M from './metas.js?v=1.17.0';
+import * as T from './tabela.js?v=1.17.0';
+import * as J from './jornada.js?v=1.17.0';
+import * as I from './icones.js?v=1.17.0';
+import * as V from './vale.js?v=1.17.0';
+import * as VI from './vida.js?v=1.17.0';
+import * as L from './lembretes.js?v=1.17.0';
+import * as NV from './novidades.js?v=1.17.0';
+import * as FE from './festivo.js?v=1.17.0';
+import { definirSaldoHoje } from './guia.js?v=1.17.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.17.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.17.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.16.1';
+} from './util.js?v=1.17.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -548,6 +548,11 @@ function telaCasa() {
     ${(() => { const ef = FE.temaEfetivo(); const data = st.local.temaAuto !== false ? FE.temaDaData() : null; const fmt = d => dataCurta(d); return `
     <p class="grupo-marcas" style="margin-top:14px">Temas especiais ${NV.bolinha('temas')}</p>
     <div class="temas-festivos">${FE.ESCOLHA.filter(([id]) => FE.disponivel(id)).map(([id, em, nome, desc, ate]) => `<button class="tema-card ${id} ${st.local.tema === id ? 'ativo' : ''}" data-escolher-tema="${id}"><span>${em}</span><b>${nome}</b><small>${desc}</small><em class="ate">Disponível até ${fmt(ate)}</em></button>`).join('')}</div>
+    <details class="experimentar" ${st.local.temaTeste ? 'open' : ''}><summary>👀 Experimentar todos os temas ${NV.bolinha('temas-teste')}</summary>
+      <p class="dica" style="margin:6px 0">Toque para ver como cada tema fica, inclusive os de data. É só uma prévia: o tema de vocês não muda.</p>
+      <div class="exp-grade">${FE.TODOS.map(([id, em, nome]) => `<button class="${st.local.temaTeste === id ? 'ativo' : ''}" data-testar-tema="${id}">${em} ${nome}</button>`).join('')}</div>
+      ${st.local.temaTeste ? '<button class="btn contorno" style="margin-top:8px;width:100%" data-testar-tema="">Sair da prévia e voltar ao normal</button>' : ''}
+    </details>
     <label class="lemb" style="margin-top:10px"><input type="checkbox" data-tema-auto ${st.local.temaAuto !== false ? 'checked' : ''}><span><b>🗓️ Temas das datas comemorativas</b><small>Ligam sozinhos na data e voltam para o tema de vocês quando ela passa.</small></span></label>
     ${data ? `<div class="tema-agora">${data.em} <span>Hoje está valendo o tema <b>${data.nome}</b>, até ${fmt(data.ate)}. Depois volta para ${st.local.tema === 'escuro' ? 'o Escuro' : FE.ESCOLHA.find(x => x[0] === st.local.tema)?.[2] || 'o Claro'}.</span></div>` : ''}
     <ul class="prox-datas">${FE.proximasDatas(hojeISO(), 5).map(d => `<li><span>${d.em}</span><b>${d.nome}</b><small>${d.de === d.ate ? fmt(d.de) : `${fmt(d.de)} até ${fmt(d.ate)}`}</small></li>`).join('')}</ul>
@@ -826,7 +831,7 @@ async function puxarNotificacoes() {
 function aplicarTema() {
   const tema = FE.temaEfetivo();
   document.documentElement.dataset.tema = tema;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', { escuro: '#121803', natal: '#a3172b', advento: '#4a1f73', anonovo: '#0b1026', pascoa: '#f7f1df', namorados: '#c2185b', junina: '#e8590c', neon: '#0d0518', magia: '#0f1424', claro: '#f4f8e4' }[tema] || '#f4f8e4');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', { escuro: '#121803', natal: '#a3172b', advento: '#4a1f73', anonovo: '#0b1026', carnaval: '#7b2cbf', herois: '#14182b', pascoa: '#f7f1df', namorados: '#c2185b', junina: '#e8590c', neon: '#0d0518', magia: '#0f1424', claro: '#f4f8e4' }[tema] || '#f4f8e4');
   FE.aplicar(tema);
 }
 
@@ -879,6 +884,8 @@ tela.addEventListener('click', async ev => {
   if (g && G.aoClicar(g, { render, aviso })) return;
   const fx = ev.target.closest('[data-fatura-outra],[data-fatura-escolher]');
   if (fx && FT.aoClicar(fx)) return;
+  const tt = ev.target.closest('[data-testar-tema]');
+  if (tt) { D.salvarLocal({ temaTeste: tt.dataset.testarTema || null }); NV.marcar('temas-teste'); aplicarTema(); render(); aviso(tt.dataset.testarTema ? 'Prévia do tema 👀' : 'Voltou ao normal'); return; }
   const tm = ev.target.closest('[data-escolher-tema]');
   if (tm) { D.salvarLocal({ tema: tm.dataset.escolherTema }); render(); return; }
   const an = ev.target.closest('[data-anotar]');
