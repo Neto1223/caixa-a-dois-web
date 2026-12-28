@@ -1,11 +1,13 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.9.1';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.9.1';
-import { icone } from './icones.js?v=1.9.1';
+import * as D from './dados.js?v=1.9.2';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.9.2';
+import { icone } from './icones.js?v=1.9.2';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let diaCardapio = null; // 0..6
+let modoCardapio = 'dia'; // 'dia' | 'semana' | 'editar'
+let editandoReceita = false;
 let editandoTreino = null;
 let timer = null;       // { fim, total } do descanso
 let tickTimer = null;
@@ -147,7 +149,7 @@ export function lerExercicio(linha) {
   if (!m) return { nome: linha.trim(), series: 3, reps: '' };
   return { nome: m[1].trim(), series: Math.min(10, Number(m[2])), reps: m[3], obs: m[4].trim() };
 }
-const curto = t => { const x = String(t).replace(/\([^)]*\)/g, '').split(/;/).map(z => z.trim()).filter(Boolean); return x.slice(1, 3).join(', ') || x[0] || ''; };
+const curto = t => { const x = String(t).replace(/\([^)]*\)/g, '').split(/;/).map(z => z.trim()).filter(Boolean); const r = x.slice(1, 3).join(', ') || x[0] || ''; return r.charAt(0).toUpperCase() + r.slice(1); };
 const chave = n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const sessoes = quem => doTipo('sessao').filter(x => !quem || x.quem === quem).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : (b.atualizadoEm || 0) - (a.atualizadoEm || 0)));
 const num = t => { const n = parseFloat(String(t ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
@@ -341,6 +343,21 @@ function blocoHistorico(pv) {
 }
 
 // ---------- Alimentação ----------
+function itensRefeicao(t) {
+  return String(t).split(';').map(x => x.trim()).filter(Boolean).map(x => {
+    const q = (x.match(/\(([^)]*)\)/) || [])[1];
+    const t2 = x.replace(/\s*\([^)]*\)/g, '');
+    return `<span class="item-ref">${e(t2.charAt(0).toUpperCase() + t2.slice(1))}${q ? ` <small>${e(q)}</small>` : ''}</span>`;
+  }).join('');
+}
+function semanaCardapio(dias, hojeDs) {
+  const ordem = [1, 2, 3, 4, 5, 6, 0];
+  return `<div class="semana-card">${ordem.map(i => { const d = dias[i] || {}; return `<button class="dia-sem ${i === hojeDs ? 'hoje' : ''}" data-cardapio-dia="${i}">
+    <b>${SEMANA_LONGA[i]}${i === hojeDs ? ' · hoje' : ''}</b>
+    ${d.almoco || d.jantar ? `${d.almoco ? `<span><em>Almoço</em> ${e(curto(d.almoco))}</span>` : ''}${d.jantar ? `<span><em>Jantar</em> ${e(curto(d.jantar))}</span>` : ''}` : '<span class="sub">sem cardápio</span>'}
+  </button>`; }).join('')}</div>`;
+}
+
 function telaAlimentacao() {
   const h = hojeISO(); const hojeDs = diaSemana(h);
   if (diaCardapio === null) diaCardapio = hojeDs;
@@ -352,20 +369,25 @@ function telaAlimentacao() {
   ${voltar('Alimentação')}
   ${seletorPessoa()}
   <section class="cartao">
-    <h2>${icone('calendario', 'tit')} Cardápio ${pv === 'casal' ? 'dos dois' : `de ${e(nomeVisao(pv))}`}</h2>
-    <div class="cols-tabela">${SEMANA.map((n, i) => `<button class="chip ${i === diaCardapio ? 'feito' : ''}" data-cardapio-dia="${i}">${n}${i === hojeDs ? ' •' : ''}</button>`).join('')}</div>
+    <div class="cabeca-lista"><h2>${icone('calendario', 'tit')} Cardápio ${pv === 'casal' ? 'dos dois' : `de ${e(nomeVisao(pv))}`}</h2>
+      ${modoCardapio === 'editar' ? '' : `<button class="chip" data-modo-cardapio="${modoCardapio === 'semana' ? 'dia' : 'semana'}">${modoCardapio === 'semana' ? 'ver por dia' : 'ver a semana'}</button>`}</div>
+    ${modoCardapio === 'semana' ? semanaCardapio(dias, hojeDs) : `
+    <div class="dias-cardapio">${SEMANA.map((n, i) => `<button class="${i === diaCardapio ? 'ativa' : ''} ${i === hojeDs ? 'hoje' : ''}" data-cardapio-dia="${i}">${n}${i === hojeDs ? '<small>hoje</small>' : ''}</button>`).join('')}</div>
+    ${modoCardapio === 'editar' ? `
     <form data-vida-form="cardapio" autocomplete="off">
-      ${REFEICOES.filter(([k]) => !EXTRAS.includes(k) || mostrarExtras || Object.values(dias).some(x => x?.[k])).map(([k, n]) => `<div class="linha"><div><label>${n}</label><input name="${k}" value="${e(d[k] || '')}" placeholder="—"></div></div>`).join('')}
+      ${REFEICOES.filter(([k]) => !EXTRAS.includes(k) || mostrarExtras || Object.values(dias).some(x => x?.[k])).map(([k, n]) => `<div class="linha"><div><label>${n}</label><textarea name="${k}" rows="2" placeholder="Separe os itens com ponto e vírgula">${e(d[k] || '')}</textarea></div></div>`).join('')}
       ${!mostrarExtras && !Object.values(dias).some(x => EXTRAS.some(k => x?.[k])) ? '<button type="button" class="chip" data-extras="1" style="margin-bottom:10px">+ colação, lanche II e ceia</button>' : ''}
-      <button class="btn largo">Salvar ${SEMANA_LONGA[diaCardapio]}</button>
-    </form>
+      <div class="btns" style="margin:0"><button class="btn">Salvar ${SEMANA_LONGA[diaCardapio]}</button><button type="button" class="btn contorno" data-modo-cardapio="dia">Cancelar</button></div>
+    </form>` : `
+    ${REFEICOES.some(([k]) => d[k]) ? `<ul class="refeicoes">${REFEICOES.filter(([k]) => d[k]).map(([k, n]) => `<li><b>${n}</b><div>${itensRefeicao(d[k])}</div></li>`).join('')}</ul>` : `<p class="vazio">Nada no cardápio de ${SEMANA_LONGA[diaCardapio]}.</p>`}
+    <button class="btn contorno largo" data-modo-cardapio="editar" style="margin-top:10px">Editar ${SEMANA_LONGA[diaCardapio]}</button>`}`}
   </section>
   ${blocoCompras()}
   <section class="cartao">
-    <h2>${icone('recibo', 'tit')} Receita da médica</h2>
-    <p class="sub" style="margin:-4px 0 8px">Guardem aqui as orientações. Se me mandarem uma foto da receita, eu adapto e monto o cardápio da semana com base nela.</p>
-    <form data-vida-form="receita"><textarea name="texto" style="min-height:140px" placeholder="Ex.: 5 refeições por dia, evitar açúcar, 2 L de água...">${e(receita)}</textarea>
-    <button class="btn largo" style="margin-top:8px">Salvar receita</button></form>
+    <h2>${icone('recibo', 'tit')} Orientação da nutricionista</h2>
+    ${receita ? '' : '<p class="sub" style="margin:-4px 0 8px">Guardem aqui as orientações. Se me mandarem uma foto, eu monto o cardápio com base nela.</p>'}
+    ${editandoReceita || !receita ? `<form data-vida-form="receita"><textarea name="texto" style="min-height:220px" placeholder="Ex.: 5 refeições por dia, evitar açúcar, 2 L de água...">${e(receita)}</textarea>
+    <button class="btn largo" style="margin-top:8px">Salvar</button></form>` : `<div class="texto-receita">${e(receita)}</div><button class="btn contorno largo" data-editar-receita="1" style="margin-top:10px">Editar</button>`}
   </section>`;
 }
 
@@ -585,8 +607,10 @@ export function aoClicar(t, { render, aviso }) {
     render(); return true;
   }
   if (ds.extras) { mostrarExtras = true; render(); return true; }
-  if (ds.pessoaVida) { D.salvarLocal({ pessoaVida: ds.pessoaVida }); editandoTreino = null; render(); return true; }
-  if (ds.cardapioDia) { diaCardapio = Number(ds.cardapioDia); render(); return true; }
+  if (ds.pessoaVida) { D.salvarLocal({ pessoaVida: ds.pessoaVida }); editandoTreino = null; modoCardapio = 'dia'; editandoReceita = false; render(); return true; }
+  if (ds.modoCardapio) { modoCardapio = ds.modoCardapio; render(); return true; }
+  if (ds.editarReceita) { editandoReceita = true; render(); return true; }
+  if (ds.cardapioDia) { diaCardapio = Number(ds.cardapioDia); if (modoCardapio === 'semana') modoCardapio = 'dia'; render(); return true; }
   if (ds.vidaApagar) { D.removerVida(ds.vidaApagar); render(); return true; }
   if (ds.vidaApagarData) {
     const [tipo, data] = ds.vidaApagarData.split('|');
@@ -595,7 +619,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
+export const SELETOR = '[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;
@@ -611,14 +635,14 @@ export function aoEnviar(f, v, { aposSalvar }) {
     const idc = idDe('v-cardapio', pessoaVida());
     const doc = D.vidaItem(idc) || { dias: {} };
     D.salvarVida({ id: idc, dias: { ...doc.dias, [diaCardapio]: Object.fromEntries(REFEICOES.map(([k]) => [k, (v[k] ?? doc.dias?.[diaCardapio]?.[k] ?? '').trim()])) } });
-    aposSalvar(`Cardápio de ${SEMANA_LONGA[diaCardapio]} salvo`);
+    modoCardapio = 'dia'; aposSalvar(`Cardápio de ${SEMANA_LONGA[diaCardapio]} salvo`);
   } else if (qual === 'compra') {
     for (const nome of v.nome.split(',').map(x => x.trim()).filter(Boolean).map(x => x.charAt(0).toUpperCase() + x.slice(1))) D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() });
     aposSalvar('Na lista');
     setTimeout(() => document.querySelector('form[data-vida-form=compra] input')?.focus(), 50);
   } else if (qual === 'receita') {
     D.salvarVida({ id: idDe('v-receita', pessoaVida()), texto: v.texto });
-    aposSalvar('Receita salva');
+    editandoReceita = false; aposSalvar('Orientação salva');
   } else if (qual === 'menstruacao') {
     const dias = Math.min(15, Math.max(1, parseInt(v.dias, 10) || 5));
     const existe = doTipo('menstruacao').find(x => x.data === v.data);
