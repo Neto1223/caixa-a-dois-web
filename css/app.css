@@ -826,3 +826,19 @@ button, input, select, textarea { font-family: inherit; }
 .exp-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .exp-grade button { padding: 9px 8px; border-radius: 12px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); font-weight: 600; text-align: left; }
 .exp-grade button.ativo { outline: 2px solid var(--verde); }
+/* Arrastar para atualizar */
+html, body { overscroll-behavior-y: contain; }
+#puxar { position: fixed; top: env(safe-area-inset-top); left: 50%; transform: translate(-50%, -50px); opacity: 0; z-index: 50; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--cartao); box-shadow: 0 4px 14px rgba(0,0,0,.18); display: grid; place-items: center; font-weight: 800; color: var(--verde); transition: transform .2s, opacity .2s; pointer-events: none; }
+#puxar span { transition: transform .2s; }
+#puxar.pronto span { transform: rotate(180deg); }
+#puxar.girando span { animation: girar .8s linear infinite; }
+#puxar.girando span { font-size: 0; width: 18px; height: 18px; border: 3px solid var(--verde); border-top-color: transparent; border-radius: 50%; }
+@keyframes girar { to { transform: rotate(360deg); } }
+/* Cartão de atualização disponível */
+.cartao-atualizar { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 18px; background: var(--cartao); border: 2px solid var(--verde); box-shadow: var(--sombra); }
+.cartao-atualizar > span { font-size: 26px; }
+.cartao-atualizar > div { flex: 1; display: grid; }
+.cartao-atualizar small { color: var(--suave); font-size: 12.5px; }
+.cartao-atualizar .btn { white-space: nowrap; }
+:root[data-anim="on"] .cartao-atualizar > span { animation: pula 1.8s ease-in-out infinite; }

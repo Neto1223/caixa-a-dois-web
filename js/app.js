@@ -1,26 +1,26 @@
-import * as D from './dados.js?v=1.17.1';
-import * as S from './sync.js?v=1.17.1';
-import * as N from './nativo.js?v=1.17.1';
-import * as A from './atualizador.js?v=1.17.1';
-import * as G from './guia.js?v=1.17.1';
-import * as R from './reserva.js?v=1.17.1';
-import * as F from './fatura.js?v=1.17.1';
-import * as M from './metas.js?v=1.17.1';
-import * as T from './tabela.js?v=1.17.1';
-import * as J from './jornada.js?v=1.17.1';
-import * as I from './icones.js?v=1.17.1';
-import * as V from './vale.js?v=1.17.1';
-import * as VI from './vida.js?v=1.17.1';
-import * as L from './lembretes.js?v=1.17.1';
-import * as NV from './novidades.js?v=1.17.1';
-import * as FE from './festivo.js?v=1.17.1';
-import { definirSaldoHoje } from './guia.js?v=1.17.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.17.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.17.1';
+import * as D from './dados.js?v=1.18.0';
+import * as S from './sync.js?v=1.18.0';
+import * as N from './nativo.js?v=1.18.0';
+import * as A from './atualizador.js?v=1.18.0';
+import * as G from './guia.js?v=1.18.0';
+import * as R from './reserva.js?v=1.18.0';
+import * as F from './fatura.js?v=1.18.0';
+import * as M from './metas.js?v=1.18.0';
+import * as T from './tabela.js?v=1.18.0';
+import * as J from './jornada.js?v=1.18.0';
+import * as I from './icones.js?v=1.18.0';
+import * as V from './vale.js?v=1.18.0';
+import * as VI from './vida.js?v=1.18.0';
+import * as L from './lembretes.js?v=1.18.0';
+import * as NV from './novidades.js?v=1.18.0';
+import * as FE from './festivo.js?v=1.18.0';
+import { definirSaldoHoje } from './guia.js?v=1.18.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.18.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.18.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.17.1';
+} from './util.js?v=1.18.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -840,7 +840,8 @@ function render() {
   V.atualizarPrevisao();
   const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura, vida: VI.tela };
   if (!telas[aba]) aba = 'diario';
-  tela.innerHTML = telas[aba]();
+  const nova = A.versaoPronta();
+  tela.innerHTML = (nova ? `<div class="cartao-atualizar"><span>🚀</span><div><b>Atualização disponível</b><small>A versão ${nova} chegou com novidades.</small></div><button class="btn pequeno" data-acao="procurar-atualizacao">Atualizar agora</button></div>` : '') + telas[aba]();
   if (aba === 'vida') area = 'vida'; else if (aba !== 'ajustes') { area = 'fin'; ultimaFin = aba; }
   document.querySelectorAll('[data-barra]').forEach(n => { n.hidden = n.dataset.barra !== area; });
   document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('ativa', b.dataset.area === area && aba !== 'ajustes'));
@@ -950,6 +951,7 @@ tela.addEventListener('click', async ev => {
     else if (a === 'procurar-atualizacao') {
       aviso('Procurando…');
       const r = await A.procurar({ avisar: aviso, aplicarJa: true });
+      if (r.estado === 'navegador' && A.versaoPronta()) { location.reload(); return; }
       if (r.estado === 'em-dia') aviso('Você já está na versão mais nova');
       else if (r.estado === 'navegador') aviso('Atualização automática só no app instalado');
       else if (r.estado === 'erro' || r.estado === 'sem-manifesto') { aviso('Não consegui atualizar agora'); const el = document.getElementById('erroAtualizacao'); if (el) el.textContent = `Motivo: ${r.erro || 'desconhecido'}`; }
@@ -1078,10 +1080,14 @@ N.definirBancos(D.get().local.bancos || ['com.nu.production']);
   if (fica.length !== caixa.length) D.salvarLocal({ caixaEntrada: fica });
 })();
 render();
+A.quandoAcharNova(v => { L.avisarAtualizacao(v); if (!mexendo()) render(); });
 setTimeout(() => A.procurar({ avisar: aviso }), 800);
+setInterval(() => A.procurar({ avisar: aviso }), 30 * 60 * 1000); // confere a cada 30 min
+document.addEventListener('visibilitychange', () => { if (!document.hidden) A.procurar({ avisar: aviso }); });
 if (S.configurado()) S.ligarAutomatico();
 L.iniciar({ aoAbrir: (dest, msg) => {
   const mapa = { evolucao: ['treino', 'evolucao'], corpo: ['treino', 'corpo'], treino: ['treino', 'planilha'], cardapio: ['alimentacao', 'cardapio'], compras: ['alimentacao', 'compras'], marmitas: ['alimentacao', 'marmitas'], ciclo: ['ciclo', 'resumo'], 'ciclo-dia': ['ciclo', 'dia'] };
+  if (dest === 'atualizar') { A.procurar({ avisar: aviso, aplicarJa: true }); return; }
   if (mapa[dest]) { VI.irPara(...mapa[dest]); irPara('vida'); } else irPara(dest || 'diario');
   if (msg) aviso(msg);
 } }).catch(() => {});
@@ -1089,3 +1095,38 @@ puxarNotificacoes();
 N.aoChegar(() => puxarNotificacoes());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { puxarNotificacoes(); if (!mexendo()) render(); } });
 setInterval(() => { if (S.configurado()) { const a = document.activeElement; if (!(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) && !folha.open && !mexendo()) render(); } }, 20000);
+
+// Arrastar para baixo para atualizar (como nos apps): sincroniza e procura versão nova
+(() => {
+  const LIMITE = 75;
+  let y0 = null, dy = 0, ocupado = false;
+  const ind = document.createElement('div'); ind.id = 'puxar'; ind.innerHTML = '<span>↓</span>';
+  document.body.appendChild(ind);
+  const roladoAcima = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { if (n.scrollTop > 0) return true; } return false; };
+  addEventListener('touchstart', ev => {
+    if (ocupado || window.scrollY > 0 || ev.touches.length > 1 || roladoAcima(ev.target) || ev.target.closest('input, textarea, select, dialog, .modal')) { y0 = null; return; }
+    y0 = ev.touches[0].clientY; dy = 0;
+  }, { passive: true });
+  addEventListener('touchmove', ev => {
+    if (y0 === null) return;
+    dy = Math.max(0, ev.touches[0].clientY - y0);
+    if (window.scrollY > 0) { y0 = null; dy = 0; }
+    const d = Math.min(dy * 0.5, 110);
+    ind.style.transform = `translate(-50%, ${d - 50}px)`; ind.style.opacity = Math.min(1, d / 50);
+    ind.classList.toggle('pronto', dy * 0.5 >= LIMITE);
+  }, { passive: true });
+  addEventListener('touchend', async () => {
+    if (y0 === null) return;
+    y0 = null;
+    if (dy * 0.5 < LIMITE) { ind.style.transform = ''; ind.style.opacity = 0; return; }
+    ocupado = true; ind.classList.add('girando'); ind.style.transform = 'translate(-50%, 30px)'; ind.style.opacity = 1;
+    try {
+      await S.sincronizar().catch(() => {});
+      const r = await A.procurar({ avisar: aviso, aplicarJa: true });
+      if (r.estado === 'navegador') { location.reload(); return; }
+      if (r.estado !== 'aplicada') { render(); aviso(r.estado === 'baixada' ? 'Versão nova pronta' : 'Tudo atualizado ✨'); }
+    } finally {
+      ocupado = false; ind.classList.remove('girando', 'pronto'); ind.style.transform = ''; ind.style.opacity = 0;
+    }
+  });
+})();

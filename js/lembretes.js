@@ -1,13 +1,13 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.17.1';
-import * as VI from './vida.js?v=1.17.1';
-import * as RPG from './rpg.js?v=1.17.1';
-import { movimentos, saldoEm } from './previsao.js?v=1.17.1';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.17.1';
+import * as D from './dados.js?v=1.18.0';
+import * as VI from './vida.js?v=1.18.0';
+import * as RPG from './rpg.js?v=1.18.0';
+import { movimentos, saldoEm } from './previsao.js?v=1.18.0';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.18.0';
 
-import { HORARIOS_PADRAO } from './cardapios.js?v=1.17.1';
+import { HORARIOS_PADRAO } from './cardapios.js?v=1.18.0';
 export function config() {
   const eu = D.get().local.eu || 'a';
   return {
@@ -172,4 +172,11 @@ export async function avisarJogo(aviso) {
   const visto = st.local.nivelVisto;
   if (visto === undefined) D.salvarLocal({ nivelVisto: f.nivel });
   else if (f.nivel > visto) { D.salvarLocal({ nivelVisto: f.nivel }); notificar(98002, `🎉 Nível ${f.nivel}!`, `Agora você é ${f.titulo}. Continua assim!`); }
+}
+
+// Aviso no celular quando chega versão nova do app
+export async function avisarAtualizacao(versao) {
+  const p = plugin(); if (!p) return;
+  if ((await p.checkPermissions().catch(() => ({}))).display !== 'granted') return;
+  await p.schedule({ notifications: [{ id: 98100, title: '🚀 Atualização pronta', body: `A versão ${versao} do Caixa a Dois chegou. Toque para ver as novidades.`, schedule: { at: new Date(Date.now() + 1000) }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'atualizar' } }] }).catch(() => {});
 }

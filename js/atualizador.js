@@ -2,8 +2,8 @@
 // O app confere um arquivo no Supabase de vocês; se houver versão nova, baixa em segundo plano
 // e ela passa a valer da próxima vez que o app for aberto. Se a versão nova não abrir direito,
 // o plugin volta sozinho para a anterior.
-import { SUPABASE_URL } from './config.js?v=1.17.1';
-import { VERSAO } from './versao.js?v=1.17.1';
+import { SUPABASE_URL } from './config.js?v=1.18.0';
+import { VERSAO } from './versao.js?v=1.18.0';
 
 const MANIFESTO = `${SUPABASE_URL}/storage/v1/object/public/atualizacoes/versao.json`;
 let cache = null;
@@ -50,9 +50,30 @@ let mexeu = false;
 ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { mexeu = true; }, { once: true, capture: true }));
 const podeTrocarJa = () => !mexeu && Date.now() - abertoEm < 20000;
 
+// Versão nova encontrada (fica guardada para o cartão "Atualizar agora")
+const CHAVE = 'caixa-a-dois:versao-pronta';
+export function versaoPronta() {
+  try { const v = localStorage.getItem(CHAVE); return v && maisNova(v, VERSAO) ? v : null; } catch { return null; }
+}
+let aoAchar = null;
+export function quandoAcharNova(fn) { aoAchar = fn; }
+function marcarPronta(v) {
+  try {
+    if (localStorage.getItem(CHAVE) === v) return;
+    localStorage.setItem(CHAVE, v);
+  } catch { /* ignora */ }
+  aoAchar?.(v);
+}
+
 export async function procurar({ avisar, aplicarJa = false } = {}) {
   const p = plugin();
-  if (!p) return { estado: 'navegador' };
+  if (!p) { // PC: só confere se o site tem versão nova, e o cartão recarrega a página
+    try {
+      const m = await (await fetch(`${MANIFESTO}?t=${Date.now()}`, { cache: 'no-store' })).json();
+      if (m.version && maisNova(m.version, VERSAO)) marcarPronta(m.version);
+    } catch { /* sem internet */ }
+    return { estado: 'navegador' };
+  }
   try {
     const r = await fetch(`${MANIFESTO}?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return { estado: 'sem-manifesto', erro: `servidor respondeu ${r.status}` };
@@ -69,7 +90,7 @@ export async function procurar({ avisar, aplicarJa = false } = {}) {
       return { estado: 'aplicada', versao: m.version };
     }
     await p.next({ id: pacote.id });
-    avisar?.(`Versão ${m.version} pronta. Entra na próxima vez que abrir o app.`);
+    marcarPronta(m.version);
     return { estado: 'baixada', versao: m.version };
   } catch (e) {
     const erro = e?.message || String(e);
