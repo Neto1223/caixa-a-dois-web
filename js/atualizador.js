@@ -33,18 +33,20 @@ export async function procurar({ avisar } = {}) {
   if (!p) return { estado: 'navegador' };
   try {
     const r = await fetch(`${MANIFESTO}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!r.ok) return { estado: 'sem-manifesto' };
+    if (!r.ok) return { estado: 'sem-manifesto', erro: `servidor respondeu ${r.status}` };
     const m = await r.json();
     if (!m.version || !m.url || !maisNova(m.version, VERSAO)) return { estado: 'em-dia' };
     // Já baixada antes? Só agenda.
     const { bundles = [] } = await p.list();
     let pacote = bundles.find(b => b.version === m.version && b.status !== 'error');
-    if (!pacote) pacote = await p.download({ url: m.url, version: m.version });
+    if (!pacote) pacote = await p.download({ url: m.url, version: m.version, checksum: m.checksum || '' });
     await p.next({ id: pacote.id });
     avisar?.(`Versão ${m.version} baixada. Vale na próxima vez que abrir o app.`);
     return { estado: 'baixada', versao: m.version };
   } catch (e) {
-    return { estado: 'erro', erro: e.message };
+    const erro = e?.message || String(e);
+    try { localStorage.setItem('caixa-a-dois:ultimo-erro-atualizacao', `${new Date().toISOString()} ${erro}`); } catch { /* ignora */ }
+    return { estado: 'erro', erro };
   }
 }
 

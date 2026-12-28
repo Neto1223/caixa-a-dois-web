@@ -450,6 +450,7 @@ function telaCasa() {
     <h2>Versão do app</h2>
     <p class="sub" style="margin:-4px 0 10px">Você está na versão <b>${A.versaoAtual()}</b>. As novidades chegam sozinhas quando o app abre.</p>
     <button class="btn pequeno escuro" data-acao="procurar-atualizacao">Procurar atualização agora</button>
+    <p class="dica neg" id="erroAtualizacao"></p>
   </section>
 
   <section class="cartao">
@@ -692,7 +693,7 @@ tela.addEventListener('click', async ev => {
       const r = await A.procurar({ avisar: aviso });
       if (r.estado === 'em-dia') aviso('Você já está na versão mais nova');
       else if (r.estado === 'navegador') aviso('Atualização automática só no app instalado');
-      else if (r.estado === 'erro' || r.estado === 'sem-manifesto') aviso('Não consegui procurar agora. Tente mais tarde.');
+      else if (r.estado === 'erro' || r.estado === 'sem-manifesto') { aviso('Não consegui atualizar agora'); const el = document.getElementById('erroAtualizacao'); if (el) el.textContent = `Motivo: ${r.erro || 'desconhecido'}`; }
     }
     else if (a === 'exportar') {
       const blob = new Blob([D.exportar()], { type: 'application/json' });
@@ -727,6 +728,7 @@ tela.addEventListener('submit', async ev => {
   else if (f.id === 'formBancos') {
     const bancos = [...f.querySelectorAll('input[name=banco]:checked')].flatMap(i => i.value.split(','));
     D.salvarLocal({ bancos });
+    N.definirBancos(bancos);
     // Tira da caixa de entrada o que veio de apps que não estão mais na lista
     const nomes = new Set(bancos.map(p => BANCOS[p]));
     D.salvarLocal({ caixaEntrada: D.get().local.caixaEntrada.filter(i => i.pacote ? bancos.includes(i.pacote) : (nomes.has(i.banco) || !i.banco || i.banco === 'App')) });
@@ -799,6 +801,7 @@ window.addEventListener('caixa:sincronizou', () => {
 
 // ---------- partida ----------
 A.confirmarQueAbriu();
+N.definirBancos(D.get().local.bancos || ['com.nu.production']);
 (() => { // limpa da caixa de entrada o que veio de apps fora da lista de bancos
   const bancos = D.get().local.bancos || ['com.nu.production'];
   const nomes = new Set(bancos.map(p => BANCOS[p]));

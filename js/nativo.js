@@ -47,3 +47,10 @@ export function aoChegar(f) {
   const p = plugin();
   if (p?.addListener) p.addListener('nova', () => f());
 }
+
+// Diz ao Android de quais apps guardar notificações (o resto nem é guardado).
+export async function definirBancos(pacotes) {
+  const p = plugin();
+  if (!p?.definirBancos) return;
+  try { await p.definirBancos({ bancos: pacotes }); } catch { /* APK antigo sem esse recurso */ }
+}
