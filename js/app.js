@@ -669,7 +669,7 @@ const FT = F.ligar({ render, aviso, irPara });
 tela.addEventListener('click', async ev => {
   const g = ev.target.closest('[data-guia-abrir],[data-guia-proximo],[data-guia-pular],[data-guia-fechar],[data-dica-ok],[data-sugestao],[data-guia-acao]');
   if (g && G.aoClicar(g, { render, aviso })) return;
-  const fx = ev.target.closest('[data-fatura-outra]');
+  const fx = ev.target.closest('[data-fatura-outra],[data-fatura-escolher]');
   if (fx && FT.aoClicar(fx)) return;
   const rv = ev.target.closest('[data-reserva]');
   if (rv && R.aoClicar(rv, { render })) return;

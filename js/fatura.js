@@ -136,7 +136,7 @@ export function telaFatura() {
     <h2>1. Exporte a fatura no Nubank</h2>
     <p class="sub" style="margin:-4px 0 10px">No app do Nubank, abra a fatura e exporte em <b>CSV</b>, do mesmo jeito que você já fez. O arquivo tem um nome parecido com <i>Nubank_2027-01-10.csv</i>.</p>
     <h2 style="margin-top:14px">2. Escolha o arquivo aqui</h2>
-    <label class="btn largo" style="text-align:center;cursor:pointer">Escolher arquivo da fatura<input type="file" id="arqFatura" hidden></label>
+    <button class="btn largo" data-fatura-escolher>Escolher arquivo da fatura</button>
     ${atual?.erro ? `<p class="neg" style="margin-top:10px">${e(atual.erro)}</p>` : ''}
   </section>`;
   if (!atual?.analise) return topo + escolher;
@@ -183,9 +183,15 @@ export function telaFatura() {
 const maiusc = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function ligar({ render, aviso, irPara }) {
-  document.addEventListener('change', async ev => {
-    if (ev.target.id !== 'arqFatura') return;
-    const arq = ev.target.files?.[0];
+  // O campo do arquivo fica fora da tela que é redesenhada: no Android, ao voltar do seletor
+  // o app sincroniza e redesenha, e um campo dentro da tela se perderia com o arquivo escolhido.
+  const campo = document.createElement('input');
+  campo.type = 'file';
+  campo.id = 'arqFatura';
+  campo.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+  document.body.appendChild(campo);
+  campo.addEventListener('change', async () => {
+    const arq = campo.files?.[0];
     if (!arq) return;
     try {
       const f = lerCsvFatura(await arq.text(), arq.name);
@@ -194,10 +200,12 @@ export function ligar({ render, aviso, irPara }) {
     } catch (err) {
       atual = { erro: err.message || 'Não consegui ler esse arquivo.' };
     }
-    render();
+    campo.value = '';
+    if (location.hash !== '#fatura') irPara('fatura'); else render();
   });
   return {
     aoClicar(t) {
+      if (t.dataset.faturaEscolher !== undefined) { campo.click(); return true; }
       if (t.dataset.faturaOutra === undefined) return false;
       atual = null; render(); return true;
     },
