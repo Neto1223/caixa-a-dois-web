@@ -1,5 +1,5 @@
 // Guarda tudo no aparelho (localStorage) e marca o que mudou para a sincronização enviar.
-import { uid, hojeISO } from './util.js?v=1.19.1';
+import { uid, hojeISO } from './util.js?v=1.19.2';
 
 const CHAVE = 'caixa-a-dois:v1';
 

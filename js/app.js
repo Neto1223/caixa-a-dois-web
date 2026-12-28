@@ -1,26 +1,26 @@
-import * as D from './dados.js?v=1.19.1';
-import * as S from './sync.js?v=1.19.1';
-import * as N from './nativo.js?v=1.19.1';
-import * as A from './atualizador.js?v=1.19.1';
-import * as G from './guia.js?v=1.19.1';
-import * as R from './reserva.js?v=1.19.1';
-import * as F from './fatura.js?v=1.19.1';
-import * as M from './metas.js?v=1.19.1';
-import * as T from './tabela.js?v=1.19.1';
-import * as J from './jornada.js?v=1.19.1';
-import * as I from './icones.js?v=1.19.1';
-import * as V from './vale.js?v=1.19.1';
-import * as VI from './vida.js?v=1.19.1';
-import * as L from './lembretes.js?v=1.19.1';
-import * as NV from './novidades.js?v=1.19.1';
-import * as FE from './festivo.js?v=1.19.1';
-import { definirSaldoHoje } from './guia.js?v=1.19.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.19.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.19.1';
+import * as D from './dados.js?v=1.19.2';
+import * as S from './sync.js?v=1.19.2';
+import * as N from './nativo.js?v=1.19.2';
+import * as A from './atualizador.js?v=1.19.2';
+import * as G from './guia.js?v=1.19.2';
+import * as R from './reserva.js?v=1.19.2';
+import * as F from './fatura.js?v=1.19.2';
+import * as M from './metas.js?v=1.19.2';
+import * as T from './tabela.js?v=1.19.2';
+import * as J from './jornada.js?v=1.19.2';
+import * as I from './icones.js?v=1.19.2';
+import * as V from './vale.js?v=1.19.2';
+import * as VI from './vida.js?v=1.19.2';
+import * as L from './lembretes.js?v=1.19.2';
+import * as NV from './novidades.js?v=1.19.2';
+import * as FE from './festivo.js?v=1.19.2';
+import { definirSaldoHoje } from './guia.js?v=1.19.2';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.19.2';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.19.2';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.19.1';
+} from './util.js?v=1.19.2';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -967,7 +967,7 @@ tela.addEventListener('click', async ev => {
     else if (a === 'procurar-atualizacao') {
       aviso('Procurando…');
       const r = await A.procurar({ avisar: aviso, aplicarJa: true });
-      if (r.estado === 'navegador' && A.versaoPronta()) { location.reload(); return; }
+      if (r.estado === 'navegador') { if (A.versaoPronta()) { aviso('Atualizando…'); location.replace(`${location.pathname}?r=${Date.now()}${location.hash}`); } else { aviso('Você já está na versão mais nova'); render(); } return; }
       if (r.estado === 'em-dia') aviso('Você já está na versão mais nova');
       else if (r.estado === 'navegador') aviso('Atualização automática só no app instalado');
       else if (r.estado === 'erro' || r.estado === 'sem-manifesto') { aviso('Não consegui atualizar agora'); const el = document.getElementById('erroAtualizacao'); if (el) el.textContent = `Motivo: ${r.erro || 'desconhecido'}`; }
@@ -1139,7 +1139,7 @@ setInterval(() => { if (S.configurado()) { const a = document.activeElement; if 
     try {
       await S.sincronizar().catch(() => {});
       const r = await A.procurar({ avisar: aviso, aplicarJa: true });
-      if (r.estado === 'navegador') { location.reload(); return; }
+      if (r.estado === 'navegador') { location.replace(`${location.pathname}?r=${Date.now()}${location.hash}`); return; }
       if (r.estado !== 'aplicada') { render(); aviso(r.estado === 'baixada' ? 'Versão nova pronta' : 'Tudo atualizado ✨'); }
     } finally {
       ocupado = false; ind.classList.remove('girando', 'pronto'); ind.style.transform = ''; ind.style.opacity = 0;
