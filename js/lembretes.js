@@ -1,11 +1,11 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.13.1';
-import * as VI from './vida.js?v=1.13.1';
-import * as RPG from './rpg.js?v=1.13.1';
-import { movimentos, saldoEm } from './previsao.js?v=1.13.1';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.13.1';
+import * as D from './dados.js?v=1.13.2';
+import * as VI from './vida.js?v=1.13.2';
+import * as RPG from './rpg.js?v=1.13.2';
+import { movimentos, saldoEm } from './previsao.js?v=1.13.2';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.13.2';
 
 const HORARIOS_PADRAO = {
   b: { cafe: '07:00', colacao: '09:30', almoco: '12:00', lanche: '14:30', lanche2: '17:00', jantar: '19:30', ceia: '21:30' },   // comer a cada 2h30 (nutricionista)

@@ -1,7 +1,7 @@
 // Cardápios sugeridos que mudam toda semana, para não enjoar.
 // Kamila: só recombina as refeições que a própria nutricionista montou (mesmas porções), nada inventado.
 // Lucas: sugestão geral para ganhar massa, sem nutricionista. O app avisa isso na tela.
-import { somaDias } from './util.js?v=1.13.1';
+import { somaDias } from './util.js?v=1.13.2';
 
 const semanaN = seg => Math.round(new Date(`${seg}T12:00:00Z`).getTime() / (7 * 864e5));
 
@@ -102,7 +102,7 @@ export const proximaSeg = seg => somaDias(seg, 7);
 export const FAIXAS = [
   ['eco', '💰 Econômico'],
   ['med', '💰💰 Médio'],
-  ['caro', '💰💰💰 Caprichado'],
+  ['caro', '💎 Caprichado'],
 ];
 // [procura, econômico, caprichado] (o médio é o texto original)
 const TROCAS_PRECO = [
@@ -144,3 +144,21 @@ export const ESTIMATIVA = {
   b: { eco: 'R$ 120 a 160', med: 'R$ 140 a 190', caro: 'R$ 180 a 250' },
   a: { eco: 'R$ 200 a 260', med: 'R$ 240 a 320', caro: 'R$ 320 a 420' },
 };
+
+// Quantas refeições por dia: junta refeições vizinhas sem tirar nada, então o total do dia é o mesmo
+const JUNTAR = {
+  7: [],
+  6: [['lanche', 'lanche2']],
+  5: [['lanche', 'lanche2'], ['jantar', 'ceia']],
+  4: [['cafe', 'colacao'], ['lanche', 'lanche2'], ['jantar', 'ceia']],
+};
+export function porRefeicoes(cardapio, n) {
+  if (!cardapio || !JUNTAR[n]) return cardapio;
+  const c = { ...cardapio };
+  for (const [fica, sai] of JUNTAR[n]) {
+    if (c[sai]) c[fica] = [c[fica], c[sai]].filter(Boolean).join('; ');
+    delete c[sai];
+  }
+  return c;
+}
+export const REFEICOES_PADRAO = { a: 6, b: 7 };

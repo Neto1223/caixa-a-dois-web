@@ -1,13 +1,13 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.13.1';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.13.1';
-import { icone } from './icones.js?v=1.13.1';
-import * as EX from './exercicios.js?v=1.13.1';
-import * as PL from './planos.js?v=1.13.1';
-import * as NV from './novidades.js?v=1.13.1';
-import * as RPG from './rpg.js?v=1.13.1';
-import * as CA from './cardapios.js?v=1.13.1';
+import * as D from './dados.js?v=1.13.2';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.13.2';
+import { icone } from './icones.js?v=1.13.2';
+import * as EX from './exercicios.js?v=1.13.2';
+import * as PL from './planos.js?v=1.13.2';
+import * as NV from './novidades.js?v=1.13.2';
+import * as RPG from './rpg.js?v=1.13.2';
+import * as CA from './cardapios.js?v=1.13.2';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -536,11 +536,12 @@ let semanaVista = null;
 const faixaSemana = seg => `${dataCurta(seg)} a ${dataCurta(somaDias(seg, 6))}`;
 
 let faixaPreco = null;
+const qtdRef = pv => Number((D.get().local.refeicoesDia || {})[pv]) || CA.REFEICOES_PADRAO[pv] || 7;
 function sugestaoDe(pv, seg) {
   const atual = cardapioDaSemana(pv, seg); const proprio = atual && atual.inicio === seg;
   const anterior = proprio ? atual.ref : cardapioDaSemana(pv, somaDias(seg, -7))?.ref || {};
   const base = CA.sugerir(pv, seg, { exemplos: D.vidaItem(idDe('v-cardapio', pv))?.dias || {}, anterior, extra: deslocSug });
-  return CA.naFaixa(base, faixaPreco || D.get().local.faixaPreco || 'med');
+  return CA.porRefeicoes(CA.naFaixa(base, faixaPreco || D.get().local.faixaPreco || 'med'), qtdRef(pv));
 }
 function blocoSugestaoCardapio(pv, seg, atual, ideias) {
   if (pv === 'casal' || (pv === 'b' && !Object.keys(ideias).length)) return '';
@@ -553,6 +554,8 @@ function blocoSugestaoCardapio(pv, seg, atual, ideias) {
     <h2>✨ ${proprio ? 'Outra opção para esta semana' : seg === hojeSeg ? 'Sugestão para esta semana' : 'Sugestão para esta semana'}</h2>
     <p class="sub" style="margin:-4px 0 10px">${pv === 'b' ? 'Montei com as refeições que a nutricionista passou, nas mesmas porções, sem repetir a semana anterior. As trocas de preço seguem a lista de trocas dela (carne por carne, fruta por fruta).' : 'Para ganhar massa, sem repetir a semana anterior. Orientação geral, não de nutricionista.'}</p>
     <div class="modo-previsao" style="margin:0 0 8px"><div class="seg faixas">${CA.FAIXAS.map(([k, n]) => `<button class="${k === faixa ? 'ativo' : ''}" data-faixa="${k}">${n}</button>`).join('')}</div></div>
+    <div class="modo-previsao" style="margin:0 0 8px"><div class="seg faixas">${[4, 5, 6, 7].map(n => `<button class="${n === qtdRef(pv) ? 'ativo' : ''}" data-qtd-ref="${n}">${n} refeições</button>`).join('')}</div></div>
+    ${pv === 'b' && qtdRef(pv) < 7 ? '<p class="dica" style="margin:0 0 8px">A nutricionista orientou 7 refeições, comendo a cada 2h30. Com menos, eu junto refeições vizinhas sem tirar nada, mas vale confirmar com ela antes.</p>' : `<p class="dica" style="margin:0 0 8px">${qtdRef(pv) < 7 ? 'Juntei refeições vizinhas: a comida do dia é a mesma, só em menos vezes.' : ''}</p>`}
     <p class="custo">Gasto estimado por semana: <b>${CA.ESTIMATIVA[pv][faixa]}</b> <small>(conta aproximada, preços mudam muito de mercado para mercado)</small></p>
     <ul class="refeicoes previa">${REFEICOES.filter(([k]) => sug[k]).map(([k, n]) => `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}</b><div>${itensRefeicao(sug[k])}</div></li>`).join('')}</ul>
     <div class="btns" style="margin:10px 0 0"><button class="btn" data-sugerir-cardapio="${seg}">Usar este cardápio</button><button class="btn contorno" data-sugerir-outra="1">Ver outra opção</button></div>
@@ -942,6 +945,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   if (ds.semanaNav) { deslocSug = 0; semanaVista = somaDias(semanaVista || segundaDe(hojeISO()), Number(ds.semanaNav)); modoCardapio = 'ver'; render(); return true; }
   if (ds.faixa) { faixaPreco = ds.faixa; D.salvarLocal({ faixaPreco: ds.faixa }); render(); return true; }
+  if (ds.qtdRef) { D.salvarLocal({ refeicoesDia: { ...(D.get().local.refeicoesDia || {}), [pessoaVida()]: Number(ds.qtdRef) } }); render(); return true; }
   if (ds.sugerirOutra) { deslocSug++; render(); return true; }
   if (ds.sugerirCardapio) {
     const q = pessoaVida(); const seg = ds.sugerirCardapio;
@@ -977,7 +981,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-faixa],[data-sugerir-outra],[data-sugerir-cardapio],[data-forca],[data-ex-row],[data-confirmar-cardapio],[data-corpo-nav],[data-ex-abrir],[data-resp],[data-usar-plano],[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data]';
+export const SELETOR = '[data-qtd-ref],[data-faixa],[data-sugerir-outra],[data-sugerir-cardapio],[data-forca],[data-ex-row],[data-confirmar-cardapio],[data-corpo-nav],[data-ex-abrir],[data-resp],[data-usar-plano],[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;
