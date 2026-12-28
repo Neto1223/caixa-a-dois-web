@@ -1,21 +1,22 @@
-import * as D from './dados.js?v=1.5.0';
-import * as S from './sync.js?v=1.5.0';
-import * as N from './nativo.js?v=1.5.0';
-import * as A from './atualizador.js?v=1.5.0';
-import * as G from './guia.js?v=1.5.0';
-import * as R from './reserva.js?v=1.5.0';
-import * as F from './fatura.js?v=1.5.0';
-import * as M from './metas.js?v=1.5.0';
-import * as T from './tabela.js?v=1.5.0';
-import * as J from './jornada.js?v=1.5.0';
-import * as I from './icones.js?v=1.5.0';
-import { definirSaldoHoje } from './guia.js?v=1.5.0';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.5.0';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.5.0';
+import * as D from './dados.js?v=1.6.0';
+import * as S from './sync.js?v=1.6.0';
+import * as N from './nativo.js?v=1.6.0';
+import * as A from './atualizador.js?v=1.6.0';
+import * as G from './guia.js?v=1.6.0';
+import * as R from './reserva.js?v=1.6.0';
+import * as F from './fatura.js?v=1.6.0';
+import * as M from './metas.js?v=1.6.0';
+import * as T from './tabela.js?v=1.6.0';
+import * as J from './jornada.js?v=1.6.0';
+import * as I from './icones.js?v=1.6.0';
+import * as V from './vale.js?v=1.6.0';
+import { definirSaldoHoje } from './guia.js?v=1.6.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.6.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.6.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.5.0';
+} from './util.js?v=1.6.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -87,6 +88,7 @@ function telaDiario() {
   const movsHoje = [...movimentos(D.lista(), h, h), ...movimentos(D.lista(), h, h, { cartao: true })];
   const proximos = movimentos(D.lista(), somaDias(h, 1), somaDias(h, 30)).slice(0, 8);
   const caixa = st.local.caixaEntrada;
+  const previstas = caixa.length ? movimentos(D.lista(), somaDias(h, -15), somaDias(h, 45)) : [];
   const nome = st.local.configurado ? D.nomeDe(st.local.eu || 'a') : '';
   const dataLonga = `${DIAS_SEMANA[new Date(`${h}T12:00:00Z`).getUTCDay()]}, ${new Date(`${h}T12:00:00Z`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`;
   const aperto = k.diasNegativos > 0;
@@ -128,6 +130,8 @@ function telaDiario() {
           <b>${e(i.descricao)}</b>
           <small>${e([dataCurta(i.data), i.meio ? (i.meio === 'credito' && i.tipo === 'saida' ? 'crédito · vai para a fatura' : NOMES_MEIO[i.meio]) : '', i.categoria || 'sem categoria'].filter(Boolean).join(' · '))}${i.confianca === 'baixa' ? ' · confira se entrou ou saiu' : ''}</small>
           <div class="original">“${e(i.textoOriginal.slice(0, 120))}”</div>
+          ${(() => { const sg = V.sugestaoPara(i, previstas); return sg ? `<div class="sugere">Parece ser <b>${e(sg.descricao)}</b>, previsto ${reais(Math.abs(sg.valor))} em ${dataCurta(sg.data)}.
+            <button class="chip feito" data-casar="${e(i.id)}" data-lid="${e(sg.id)}" data-occ="${e(sg.dataOriginal)}">É esse ✓</button></div>` : ''; })()}
         </div>
         <div class="acoes-caixa">
           <span class="valor ${i.tipo === 'entrada' ? 'pos' : ''}">${reais(i.tipo === 'entrada' ? i.valor : -i.valor, { sinal: true })}</span>
@@ -146,6 +150,8 @@ function telaDiario() {
   </section>
 
   ${R.cartaoReserva()}
+
+  ${V.cartaoVale()}
 
   <section class="cartao">
     <div class="cabeca-lista"><h2>${I.icone('raio', 'tit')} Próximos 30 dias</h2><button class="chip" data-ir="horizonte">ver tudo</button></div>
@@ -353,13 +359,18 @@ function telaMes() {
     .sort((a, b) => b.gasto - a.gasto);
 
   return `
-  <div class="topo"><div><h1>Totais do mês</h1><p class="sub">Para onde o dinheiro foi (e vai) neste mês.</p></div></div>
+  <div class="topo"><div><h1>Totais do mês</h1></div>
+    <div class="modo-previsao" style="margin:0"><div class="seg">
+      <button class="${visaoMes() === 'tudo' ? 'ativo' : ''}" data-visao-mes="tudo">Tudo</button>
+      <button class="${visaoMes() === 'resumo' ? 'ativo' : ''}" data-visao-mes="resumo">Resumo</button>
+    </div></div></div>
   ${G.dica('mes')}
   <div class="mes-nav">
     <button data-mes="-1" aria-label="Mês anterior">‹</button>
     <h2>${maiuscula(mesLongo(ini))}</h2>
     <button data-mes="1" aria-label="Próximo mês">›</button>
   </div>
+  ${visaoMes() === 'tudo' ? tudoDoMes(r, sobra) : `
   <div class="kpis">
     <div class="kpi"><small>Entrou</small><strong class="pos">${reais(r.entradas)}</strong></div>
     <div class="kpi"><small>Saiu</small><strong class="neg">${reais(r.saidas)}</strong></div>
@@ -392,7 +403,60 @@ function telaMes() {
   <section class="cartao">
     <h2>Todos os movimentos</h2>
     ${r.movimentos.length ? `<ul class="lista">${r.movimentos.map(m => itemMov(m)).join('')}</ul>` : '<p class="vazio">Nada por aqui.</p>'}
-  </section>`;
+  </section>`}`;
+}
+
+const visaoMes = () => D.get().local.visaoMes === 'resumo' ? 'resumo' : 'tudo';
+
+// Tudo o que entra e sai no mês, numa tabela só, agrupado por categoria.
+function tudoDoMes(r, sobra) {
+  const linha = m => `<tr data-editar="${e(m.id)}" data-occ="${e(m.dataOriginal)}" class="${m.data > hoje() ? 'prev' : ''}">
+      <td class="desc">${e(m.descricao)}<small>${[m.quem !== 'casal' ? D.nomeDe(m.quem) : '', m.repetir === 'mensal' ? 'todo mês' : m.repetir === 'parcelas' ? 'parcela' : '', m.meio === 'credito' ? 'no crédito' : ''].filter(Boolean).join(' · ')}</small></td>
+      <td class="dia">${partes(m.data).d}</td>
+      <td class="n">${reais(Math.abs(m.valor))}</td></tr>`;
+  const grupo = (titulo, cor, itens, extra = '') => {
+    const total = itens.reduce((s, m) => s + Math.abs(m.valor), 0) + (extra ? extra.valor : 0);
+    return `<tbody class="grupo"><tr class="cab-grupo"><td colspan="2"><span class="rot">${titulo}</span></td><td class="n">${reais(total)}</td></tr>
+      ${itens.map(linha).join('')}${extra ? `<tr class="extra"><td class="desc">${extra.nome}<small>${extra.det}</small></td><td class="dia">—</td><td class="n">${reais(extra.valor)}</td></tr>` : ''}</tbody>`;
+  };
+  const movs = r.movimentos;
+  const entradas = movs.filter(m => m.valor > 0 && m.categoria !== R.CATEGORIA).sort((a, b) => a.data < b.data ? -1 : 1);
+  const diaadia = movs.filter(m => m.repetir === 'diario');
+  const saidas = movs.filter(m => m.valor < 0 && m.repetir !== 'diario');
+  const porCat = {};
+  for (const m of saidas) (porCat[m.categoria || 'Sem categoria'] ||= []).push(m);
+  const cats = Object.entries(porCat).map(([n, it]) => ({ n, it: it.sort((a, b) => a.data < b.data ? -1 : 1), t: it.reduce((s, m) => s - m.valor, 0) })).sort((a, b) => b.t - a.t);
+  const ddValor = diaadia.reduce((s, m) => s - m.valor, 0);
+  const totalSai = saidas.reduce((s, m) => s - m.valor, 0) + ddValor;
+  const cartao = r.comprasCartao || [];
+  return `
+  <div class="kpis">
+    <div class="kpi"><small>Entra</small><strong class="pos">${reais(entradas.reduce((s, m) => s + m.valor, 0))}</strong></div>
+    <div class="kpi"><small>Sai</small><strong class="neg">${reais(totalSai)}</strong></div>
+    <div class="kpi"><small>Sobra</small><strong class="${sobra < 0 ? 'neg' : 'pos'}">${reais(sobra)}</strong></div>
+  </div>
+  <section class="cartao tabela-cartao">
+    <table class="tab-tudo">
+      <thead><tr><th><span class="rot">${I.bolinhaTipo('entradas', true)} Entradas</span></th><th class="dia">Dia</th><th class="n">Valor</th></tr></thead>
+      ${entradas.length ? `<tbody>${entradas.map(linha).join('')}</tbody>` : '<tbody><tr><td colspan="3" class="vazio">Nenhuma entrada neste mês.</td></tr></tbody>'}
+    </table>
+  </section>
+  <section class="cartao tabela-cartao">
+    <table class="tab-tudo">
+      <thead><tr><th><span class="rot">${I.bolinhaTipo('contas', true)} Saídas</span></th><th class="dia">Dia</th><th class="n">Valor</th></tr></thead>
+      ${cats.map(c => grupo(`${I.bolinha(c.n, 'saida').replace('class="bola', 'class="bola peq')} ${e(c.n)}`, '', c.it)).join('')}
+      ${ddValor ? grupo(`${I.bolinhaTipo('diaadia', true)} Dia a dia`, '', [], { nome: 'Estimativa do dia a dia', det: 'para os dias que faltam, pelo combinado em Metas', valor: ddValor }) : ''}
+      <tfoot><tr><td colspan="2">Total que sai</td><td class="n">${reais(totalSai)}</td></tr></tfoot>
+    </table>
+  </section>
+  ${cartao.length ? `<section class="cartao tabela-cartao">
+    <table class="tab-tudo">
+      <thead><tr><th><span class="rot">${I.bolinhaTipo('cartao', true)} Compras no crédito</span></th><th class="dia">Dia</th><th class="n">Valor</th></tr></thead>
+      <tbody>${cartao.map(linha).join('')}</tbody>
+      <tfoot><tr><td colspan="2">Entram na próxima fatura</td><td class="n">${reais(cartao.reduce((s, m) => s - m.valor, 0))}</td></tr></tfoot>
+    </table>
+  </section>` : ''}
+  <p class="dica" style="margin:-4px 2px 14px">Toque numa linha para editar. Linhas mais claras ainda vão acontecer. A fatura do cartão aparece como uma linha só; o detalhe fica na tela Fatura.</p>`;
 }
 
 // ---------- SIMULAR ----------
@@ -724,6 +788,7 @@ function aplicarTema() {
 
 function render() {
   aplicarTema();
+  V.atualizarPrevisao();
   const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura };
   if (!telas[aba]) aba = 'diario';
   tela.innerHTML = telas[aba]();
@@ -764,6 +829,8 @@ tela.addEventListener('click', async ev => {
   if (tm) { D.salvarLocal({ tema: tm.dataset.escolherTema }); render(); return; }
   const an = ev.target.closest('[data-anotar]');
   if (an) { abrirAnotar(an.dataset.anotar); return; }
+  const vmz = ev.target.closest('[data-visao-mes]');
+  if (vmz) { D.salvarLocal({ visaoMes: vmz.dataset.visaoMes }); render(); return; }
   const vz = ev.target.closest('[data-visao]');
   if (vz) { D.salvarLocal({ visaoHorizonte: vz.dataset.visao }); render(); return; }
   const tb = ev.target.closest('[data-tmes],[data-coluna],[data-tdia]');
@@ -772,6 +839,18 @@ tela.addEventListener('click', async ev => {
   if (md) { D.salvarLocal({ modoPrevisao: md.dataset.modo }); render(); return; }
   const rv = ev.target.closest('[data-reserva]');
   if (rv && R.aoClicar(rv, { render })) return;
+  const cs = ev.target.closest('[data-casar]');
+  if (cs) {
+    const it = D.get().local.caixaEntrada.find(x => x.id === cs.dataset.casar);
+    if (it) {
+      D.ajustarOcorrencia(cs.dataset.lid, cs.dataset.occ, { valor: it.valor, data: it.data, fonte: 'confirmado' });
+      D.tirarDaCaixa(it.id);
+      aposSalvar(`Confirmado: ${D.get().lancamentos[cs.dataset.lid].descricao}`);
+    }
+    return;
+  }
+  const vl = ev.target.closest('[data-vale]');
+  if (vl && V.aoClicar(vl, { render })) return;
   const t = ev.target.closest('[data-ir],[data-editar],[data-feito],[data-caixa-ok],[data-caixa-fora],[data-caixa-editar],[data-mes],[data-janela],[data-acao]');
   if (!t) return;
   const ds = t.dataset;
@@ -827,6 +906,7 @@ tela.addEventListener('submit', async ev => {
   const v = Object.fromEntries(new FormData(f));
   if (G.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (R.aoEnviar(f, v, { aposSalvar, aviso })) return;
+  if (V.aoEnviar(f, v, { aposSalvar })) return;
   if (FT.aoEnviar(f, v)) return;
   if (M.aoEnviar(f, v, { aposSalvar })) return;
   if (f.id === 'formInicio') {
