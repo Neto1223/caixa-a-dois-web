@@ -613,3 +613,12 @@ main { padding-top: 8px; }
 .ex-row { grid-template-columns: 50px 12px 64px 1fr 36px 36px; row-gap: 4px; padding-bottom: 8px; border-bottom: 1px dashed var(--borda); }
 .ex-row .ex-nome { grid-column: 1 / -1; }
 .ex-row > span { grid-column: auto; }
+/* Sugestão de cardápio e faixas de preço */
+.sugerir-card.destaque { border: 2px solid var(--lima); }
+.faixas { display: flex; margin-bottom: 8px; }
+.faixas button { flex: 1; font-size: 12.5px; padding: 9px 4px; }
+.custo { font-size: 13.5px; margin: 4px 0 10px; }
+.custo small { display: block; color: var(--suave); font-size: 11.5px; }
+.refeicoes.previa { margin: 0; }
+.modo-previsao .seg.faixas { display: flex; width: 100%; }
+.modo-previsao .seg.faixas button { flex: 1; padding: 8px 2px; font-size: 12px; }

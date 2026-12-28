@@ -1,7 +1,7 @@
 // Cardápios sugeridos que mudam toda semana, para não enjoar.
 // Kamila: só recombina as refeições que a própria nutricionista montou (mesmas porções), nada inventado.
 // Lucas: sugestão geral para ganhar massa, sem nutricionista. O app avisa isso na tela.
-import { somaDias } from './util.js?v=1.13.0';
+import { somaDias } from './util.js?v=1.13.1';
 
 const semanaN = seg => Math.round(new Date(`${seg}T12:00:00Z`).getTime() / (7 * 864e5));
 
@@ -60,8 +60,8 @@ export const MASSA = {
 };
 
 // anterior: cardápio da semana anterior, para não repetir nenhuma refeição
-export function sugerir(q, seg, { exemplos = {}, anterior = {} } = {}) {
-  const n = semanaN(seg);
+export function sugerir(q, seg, { exemplos = {}, anterior = {}, extra = 0 } = {}) {
+  const n = semanaN(seg) + extra;
   const out = {};
   if (q === 'b') {
     const dias = Object.keys(exemplos).sort();
@@ -96,3 +96,51 @@ export function metasMassa(peso) {
   };
 }
 export const proximaSeg = seg => somaDias(seg, 7);
+
+// Faixas de preço: trocas dentro dos mesmos grupos de alimento (carne por carne, fruta por fruta,
+// leite por leite, pão por pão), como a lista de trocas da nutricionista permite.
+export const FAIXAS = [
+  ['eco', '💰 Econômico'],
+  ['med', '💰💰 Médio'],
+  ['caro', '💰💰💰 Caprichado'],
+];
+// [procura, econômico, caprichado] (o médio é o texto original)
+const TROCAS_PRECO = [
+  [/bife magro grelhado \(1\)|bife grelhado \(1\)/i, 'frango grelhado sem pele (1 filé)', 'filé mignon grelhado (1)'],
+  [/bife grelhado \(½\)/i, 'frango grelhado sem pele (½ filé)', 'filé mignon grelhado (½)'],
+  [/peixe grelhado \(1 filé\)/i, 'sardinha assada (2)', 'salmão grelhado (1 filé)'],
+  [/peito de frango assado \(1 pedaço\)/i, 'sobrecoxa assada sem pele (1)', 'peito de frango assado (1 pedaço)'],
+  [/atum com cebola \(2 colheres\)/i, 'sardinha em lata com cebola (2 colheres)', 'salmão desfiado com cebola (2 colheres)'],
+  [/carne moída magra/i, 'carne moída de acém sem gordura', 'carne moída de patinho'],
+  [/queijo cottage/gi, 'queijo minas frescal', 'queijo cottage'],
+  [/melão \(1 fatia\)/gi, 'banana (1)', 'morangos (12)'],
+  [/damascos secos \(6\)/i, 'banana (1)', 'damascos secos (6)'],
+  [/maçã com casca/i, 'maçã com casca', 'pera com casca'],
+  [/pão de aveia \(1 fatia\)/gi, 'pão integral (1 fatia)', 'pão de fermentação natural integral (1 fatia)'],
+  [/pão de centeio \(1 fatia\)/gi, 'pão integral (1 fatia)', 'pão de centeio (1 fatia)'],
+  [/biscoitos com castanha do pará \(3\)/i, 'biscoitos integrais (3)', 'biscoitos com castanha do pará (3)'],
+  // Lucas
+  [/tilápia \(180 g\)/i, 'sardinha assada (4)', 'salmão (180 g)'],
+  [/peixe assado \(180 g\)/i, 'sardinha assada (4)', 'salmão assado (180 g)'],
+  [/bife de patinho \(150 g\)/i, 'bife de acém (150 g)', 'filé mignon (150 g)'],
+  [/carne de panela \(150 g\)/i, 'carne de panela de acém (150 g)', 'carne de panela de maminha (150 g)'],
+  [/frango grelhado \(150 g\)/i, 'frango grelhado (150 g)', 'filé de frango orgânico grelhado (150 g)'],
+  [/whey \(1 dose, se usar\) com leite/i, 'leite integral (1 copo) com aveia', 'whey (1 dose) com leite'],
+  [/castanhas \(1 punhado\)/i, 'amendoim torrado sem sal (1 punhado)', 'mix de castanhas (1 punhado)'],
+  [/morangos/gi, 'banana', 'frutas vermelhas'],
+  [/peito de peru/i, 'ovo cozido', 'peito de peru'],
+];
+export function naFaixa(cardapio, faixa) {
+  if (!cardapio || faixa === 'med') return cardapio;
+  const ix = faixa === 'eco' ? 1 : 2;
+  return Object.fromEntries(Object.entries(cardapio).map(([k, t]) => {
+    let s = String(t || '');
+    for (const tr of TROCAS_PRECO) s = s.replace(tr[0], tr[ix]);
+    return [k, s];
+  }));
+}
+// Estimativa grosseira por pessoa na semana, com preços médios de supermercado em capital (variam muito)
+export const ESTIMATIVA = {
+  b: { eco: 'R$ 120 a 160', med: 'R$ 140 a 190', caro: 'R$ 180 a 250' },
+  a: { eco: 'R$ 200 a 260', med: 'R$ 240 a 320', caro: 'R$ 320 a 420' },
+};
