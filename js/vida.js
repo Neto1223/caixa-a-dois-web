@@ -1,13 +1,13 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.14.1';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.14.1';
-import { icone } from './icones.js?v=1.14.1';
-import * as EX from './exercicios.js?v=1.14.1';
-import * as PL from './planos.js?v=1.14.1';
-import * as NV from './novidades.js?v=1.14.1';
-import * as RPG from './rpg.js?v=1.14.1';
-import * as CA from './cardapios.js?v=1.14.1';
+import * as D from './dados.js?v=1.14.2';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.14.2';
+import { icone } from './icones.js?v=1.14.2';
+import * as EX from './exercicios.js?v=1.14.2';
+import * as PL from './planos.js?v=1.14.2';
+import * as NV from './novidades.js?v=1.14.2';
+import * as RPG from './rpg.js?v=1.14.2';
+import * as CA from './cardapios.js?v=1.14.2';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -539,12 +539,12 @@ let faixaPreco = null;
 const baseLucas = () => D.get().local.baseLucas || 'kamila';
 const horariosDe = pv => ({ ...(CA.HORARIOS_PADRAO[pv] || CA.HORARIOS_PADRAO.a), ...(pv === (D.get().local.eu || 'a') ? D.get().local.lembretes?.horarios || {} : {}) });
 const qtdRef = pv => Number((D.get().local.refeicoesDia || {})[pv]) || CA.REFEICOES_PADRAO[pv] || 7;
-function sugestaoDe(pv, seg) {
+function sugestaoDe(pv, seg, faixaForcada) {
   const atual = cardapioDaSemana(pv, seg); const proprio = atual && atual.inicio === seg;
   const anterior = proprio ? atual.ref : cardapioDaSemana(pv, somaDias(seg, -7))?.ref || {};
   const daKamila = pv === 'a' && baseLucas() === 'kamila' ? cardapioDaSemana('b', seg)?.ref : null;
   const base = daKamila ? CA.derivarDaKamila(daKamila) : CA.sugerir(pv, seg, { exemplos: D.vidaItem(idDe('v-cardapio', pv))?.dias || {}, anterior, extra: deslocSug });
-  return CA.porRefeicoes(CA.naFaixa(base, faixaPreco || D.get().local.faixaPreco || 'med'), qtdRef(pv));
+  return CA.porRefeicoes(CA.naFaixa(base, faixaForcada || faixaPreco || D.get().local.faixaPreco || 'med'), qtdRef(pv));
 }
 function blocoSugestaoCardapio(pv, seg, atual, ideias) {
   if (pv === 'casal' || (pv === 'b' && !Object.keys(ideias).length)) return '';
@@ -560,6 +560,7 @@ function blocoSugestaoCardapio(pv, seg, atual, ideias) {
     <div class="modo-previsao" style="margin:0 0 8px"><div class="seg faixas">${CA.FAIXAS.map(([k, n]) => `<button class="${k === faixa ? 'ativo' : ''}" data-faixa="${k}">${n}</button>`).join('')}</div></div>
     <div class="modo-previsao" style="margin:0 0 8px"><div class="seg faixas">${[4, 5, 6, 7].map(n => `<button class="${n === qtdRef(pv) ? 'ativo' : ''}" data-qtd-ref="${n}">${n} refeições</button>`).join('')}</div></div>
     ${pv === 'b' && qtdRef(pv) < 7 ? '<p class="dica" style="margin:0 0 8px">A nutricionista orientou 7 refeições, comendo a cada 2h30. Com menos, eu junto refeições vizinhas sem tirar nada, mas vale confirmar com ela antes.</p>' : `<p class="dica" style="margin:0 0 8px">${qtdRef(pv) < 7 ? 'Juntei refeições vizinhas: a comida do dia é a mesma, só em menos vezes.' : ''}</p>`}
+    ${(() => { const fx = faixaPreco || D.get().local.faixaPreco || 'med'; if (fx === 'med') return '<p class="trocas-faixa">É o cardápio como foi montado, sem trocas.</p>'; const base = sugestaoDe(pv, seg, 'med'); const t = CA.trocasDaFaixa(base, fx); return t.length ? `<p class="trocas-faixa">🔁 ${t.length} ${t.length === 1 ? 'troca' : 'trocas'}: ${t.map(([de, para]) => `${e(de)} → <b>${e(para)}</b>`).join(', ')}</p>` : '<p class="trocas-faixa">Nenhuma troca nesta faixa para este cardápio.</p>'; })()}
     <p class="custo">Gasto estimado por semana: <b>${CA.ESTIMATIVA[pv][faixa]}</b> <small>(conta aproximada, preços mudam muito de mercado para mercado)</small></p>
     <ul class="refeicoes previa">${REFEICOES.filter(([k]) => sug[k]).map(([k, n]) => `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}<em class="hora">${horariosDe(pv)[k] || ''}</em></b><div>${itensRefeicao(sug[k])}</div></li>`).join('')}</ul>
     <div class="btns" style="margin:10px 0 0"><button class="btn" data-sugerir-cardapio="${seg}">Usar este cardápio</button>${pv === 'a' && baseLucas() === 'kamila' && cardapioDaSemana('b', seg) ? '' : '<button class="btn contorno" data-sugerir-outra="1">Ver outra opção</button>'}</div>

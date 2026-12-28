@@ -630,3 +630,4 @@ main { padding-top: 8px; }
 .marmita > b { display: block; margin-bottom: 4px; }
 .marmita > b small { color: var(--suave); font-weight: 600; }
 .marmita .item-ref { display: block; }
+.trocas-faixa { font-size: 13px; line-height: 1.5; background: var(--fundo); border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; }

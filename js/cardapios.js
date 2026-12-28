@@ -1,7 +1,7 @@
 // Cardápios sugeridos que mudam toda semana, para não enjoar.
 // Kamila: só recombina as refeições que a própria nutricionista montou (mesmas porções), nada inventado.
 // Lucas: sugestão geral para ganhar massa, sem nutricionista. O app avisa isso na tela.
-import { somaDias } from './util.js?v=1.14.1';
+import { somaDias } from './util.js?v=1.14.2';
 
 const semanaN = seg => Math.round(new Date(`${seg}T12:00:00Z`).getTime() / (7 * 864e5));
 
@@ -104,40 +104,77 @@ export const FAIXAS = [
   ['med', '💰💰 Médio'],
   ['caro', '💎 Caprichado'],
 ];
-// [procura, econômico, caprichado] (o médio é o texto original)
+// [alimento, econômico, caprichado]. Só o nome muda; a quantidade entre parênteses fica igual.
+// O médio é o texto original. Cada trecho é trocado uma vez só.
 const TROCAS_PRECO = [
-  [/bife magro grelhado \(1\)|bife grelhado \(1\)/i, 'frango grelhado sem pele (1 filé)', 'filé mignon grelhado (1)'],
-  [/bife grelhado \(½\)/i, 'frango grelhado sem pele (½ filé)', 'filé mignon grelhado (½)'],
-  [/peixe grelhado \(1 filé\)/i, 'sardinha assada (2)', 'salmão grelhado (1 filé)'],
-  [/peito de frango assado \(1 pedaço\)/i, 'sobrecoxa assada sem pele (1)', 'peito de frango assado (1 pedaço)'],
-  [/atum com cebola \(2 colheres\)/i, 'sardinha em lata com cebola (2 colheres)', 'salmão desfiado com cebola (2 colheres)'],
-  [/carne moída magra/i, 'carne moída de acém sem gordura', 'carne moída de patinho'],
-  [/queijo cottage/gi, 'queijo minas frescal', 'queijo cottage'],
-  [/melão \(1 fatia\)/gi, 'banana (1)', 'morangos (12)'],
-  [/damascos secos \(6\)/i, 'banana (1)', 'damascos secos (6)'],
-  [/maçã com casca/i, 'maçã com casca', 'pera com casca'],
-  [/pão de aveia \(1 fatia\)/gi, 'pão integral (1 fatia)', 'pão de fermentação natural integral (1 fatia)'],
-  [/pão de centeio \(1 fatia\)/gi, 'pão integral (1 fatia)', 'pão de centeio (1 fatia)'],
-  [/biscoitos com castanha do pará \(3\)/i, 'biscoitos integrais (3)', 'biscoitos com castanha do pará (3)'],
-  // Lucas
-  [/tilápia \(180 g\)/i, 'sardinha assada (4)', 'salmão (180 g)'],
-  [/peixe assado \(180 g\)/i, 'sardinha assada (4)', 'salmão assado (180 g)'],
-  [/bife de patinho \(150 g\)/i, 'bife de acém (150 g)', 'filé mignon (150 g)'],
-  [/carne de panela \(150 g\)/i, 'carne de panela de acém (150 g)', 'carne de panela de maminha (150 g)'],
-  [/frango grelhado \(150 g\)/i, 'frango grelhado (150 g)', 'filé de frango orgânico grelhado (150 g)'],
-  [/whey \(1 dose, se usar\) com leite/i, 'leite integral (1 copo) com aveia', 'whey (1 dose) com leite'],
-  [/castanhas \(1 punhado\)/i, 'amendoim torrado sem sal (1 punhado)', 'mix de castanhas (1 punhado)'],
-  [/morangos/gi, 'banana', 'frutas vermelhas'],
-  [/peito de peru/i, 'ovo cozido', 'peito de peru'],
+  // carnes (60 a 90 g de carne magra, frango ou peixe, como na lista de trocas)
+  ['peixe grelhado', 'sardinha assada', 'salmão grelhado'],
+  ['peixe assado', 'sardinha assada', 'salmão assado'],
+  ['peixe', 'sardinha', 'salmão'],
+  ['tilápia', 'sardinha', 'salmão'],
+  ['bife magro grelhado', 'frango grelhado sem pele', 'filé mignon grelhado'],
+  ['bife grelhado', 'frango grelhado sem pele', 'filé mignon grelhado'],
+  ['bife magro', 'frango sem pele', 'filé mignon'],
+  ['bife de patinho', 'bife de acém', 'filé mignon'],
+  ['bife', 'frango', 'filé mignon'],
+  ['peito de frango', 'sobrecoxa sem pele', 'filé de frango orgânico'],
+  ['frango grelhado', 'sobrecoxa grelhada sem pele', 'filé de frango orgânico grelhado'],
+  ['frango desfiado', 'sobrecoxa desfiada', 'frango orgânico desfiado'],
+  ['atum', 'sardinha em lata', 'salmão'],
+  ['carne moída magra', 'carne moída de acém', 'carne moída de patinho'],
+  ['carne moída', 'carne moída de acém', 'carne moída de patinho'],
+  ['carne de panela', 'carne de panela de acém', 'carne de panela de maminha'],
+  ['peito de peru', 'ovo cozido', 'peito de peru'],
+  // leite e queijos
+  ['queijo cottage', 'queijo minas frescal', 'queijo cottage'],
+  ['cottage', 'minas frescal', 'cottage'],
+  ['queijo minas frescal', 'queijo minas frescal', 'queijo cottage'],
+  ['iogurte desnatado com cálcio', 'leite desnatado com cálcio', 'iogurte grego zero com cálcio'],
+  ['iogurte natural', 'iogurte natural', 'iogurte grego natural'],
+  ['requeijão', 'requeijão', 'cream cheese light'],
+  // frutas (1 porção = 1 fruta média, 1 fatia de mamão ou melão, 12 morangos)
+  ['melão', 'banana', 'morangos'],
+  ['damascos secos', 'bananas', 'damascos secos'],
+  ['maçã com casca', 'maçã com casca', 'pera com casca'],
+  ['banana', 'banana', 'kiwi'],
+  ['laranja', 'laranja', 'mirtilos'],
+  ['morangos', 'bananas', 'frutas vermelhas'],
+  ['uvas', 'laranja', 'uvas sem semente'],
+  // pães e cereais
+  ['pão de aveia', 'pão integral', 'pão de fermentação natural integral'],
+  ['pão de centeio', 'pão integral', 'pão de centeio artesanal'],
+  ['biscoitos com castanha do pará', 'biscoitos integrais', 'biscoitos com castanha do pará'],
+  ['granola', 'aveia', 'granola sem açúcar'],
+  // outros
+  ['palmito', 'cenoura', 'palmito pupunha'],
+  ['castanhas', 'amendoim torrado sem sal', 'mix de castanhas'],
+  ['chia', 'linhaça', 'chia'],
+  ['whey', 'leite em pó desnatado', 'whey'],
+  ['limonada suíça', 'limonada', 'limonada suíça'],
+  ['suco de maracujá', 'limonada', 'suco de maracujá'],
 ];
+const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Mais longo primeiro, para "peixe grelhado" ganhar de "peixe"
+const ORDEM = [...TROCAS_PRECO].sort((a, b) => b[0].length - a[0].length);
+const RE_PRECO = new RegExp(`(?<![\\p{L}])(${ORDEM.map(t => esc(t[0])).join('|')})(?![\\p{L}])`, 'giu');
+const mapaPreco = Object.fromEntries(TROCAS_PRECO.map(t => [t[0].toLowerCase(), t]));
+const comoOriginal = (orig, novo) => (orig[0] === orig[0].toUpperCase() ? novo.charAt(0).toUpperCase() + novo.slice(1) : novo);
+export function trocar(texto, faixa, trocas) {
+  if (faixa === 'med') return texto;
+  const ix = faixa === 'eco' ? 1 : 2;
+  return String(texto || '').replace(RE_PRECO, m => {
+    const t = mapaPreco[m.toLowerCase()]; if (!t || t[ix].toLowerCase() === m.toLowerCase()) return m;
+    trocas?.push([m.toLowerCase(), t[ix]]);
+    return comoOriginal(m, t[ix]);
+  });
+}
 export function naFaixa(cardapio, faixa) {
   if (!cardapio || faixa === 'med') return cardapio;
-  const ix = faixa === 'eco' ? 1 : 2;
-  return Object.fromEntries(Object.entries(cardapio).map(([k, t]) => {
-    let s = String(t || '');
-    for (const tr of TROCAS_PRECO) s = s.replace(tr[0], tr[ix]);
-    return [k, s];
-  }));
+  return Object.fromEntries(Object.entries(cardapio).map(([k, t]) => [k, trocar(t, faixa)]));
+}
+export function trocasDaFaixa(cardapio, faixa) {
+  const l = []; for (const t of Object.values(cardapio || {})) trocar(t, faixa, l);
+  const vistos = new Set(); return l.filter(([de]) => !vistos.has(de) && vistos.add(de));
 }
 // Estimativa grosseira por pessoa na semana, com preços médios de supermercado em capital (variam muito)
 export const ESTIMATIVA = {
