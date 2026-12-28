@@ -1,29 +1,29 @@
 /* Tema claro (padrão): fundo off white, quase amarelado */
 :root {
-  --fundo: #f6f0e3;
-  --cartao: #fffcf5;
-  --cartao2: #efe7d6;
-  --borda: #e7dcc6;
-  --texto: #2b2418;
-  --suave: #7d725f;
-  --verde: #14966a;
-  --verde-escuro: #d6f1e3;
-  --sobre-verde: #ffffff;
+  --fundo: #f4f8e4;
+  --cartao: #fbfdf2;
+  --cartao2: #e9f1cf;
+  --borda: #dbe6b8;
+  --texto: #1f2a05;
+  --suave: #5f6b47;
+  --verde: #557210;
+  --verde-escuro: #e2f1b0;
+  --sobre-verde: #1f2a05;
   --vermelho: #d6423a;
   --vermelho-forte: #d6423a;
   --vermelho-fundo: #fde0dc;
-  --campo: #fffdf8;
-  --campo-borda: #ddd0b6;
+  --campo: #fdfef7;
+  --campo-borda: #cfdca6;
   --amarelo: #e0a11b;
-  --aviso-fundo: #fff3d1;
-  --aviso-borda: #f0d58a;
+  --aviso-fundo: #fbf6d6;
+  --aviso-borda: #e8dc94;
   --azul-fundo: #e2edfc;
   --azul-borda: #b9d2f5;
   --azul-texto: #2364c4;
-  --barra: #fffcf5;
-  --sombra: 0 1px 2px rgba(80,60,20,.06), 0 4px 14px rgba(80,60,20,.06);
-  --linha-tabela: rgba(60,45,20,.07);
-  --c-verde: #12966a;   --c-verde-claro: #d8f2e5;
+  --barra: #fbfdf2;
+  --sombra: 0 1px 2px rgba(31,42,5,.06), 0 4px 14px rgba(31,42,5,.07);
+  --linha-tabela: rgba(31,42,5,.07);
+  --c-verde: #557210;   --c-verde-claro: #e2f1b0;
   --c-laranja: #ea7424; --c-laranja-claro: #fde5d2;
   --c-rosa: #dc3f78;    --c-rosa-claro: #fcdfe9;
   --c-azul: #2d77dc;    --c-azul-claro: #dce9fb;
@@ -35,30 +35,30 @@
   color-scheme: light;
 }
 :root[data-tema="escuro"] {
-  --fundo: #0f1512;
-  --cartao: #18201c;
-  --cartao2: #1f2a24;
-  --borda: #2b3832;
-  --texto: #eef3ef;
-  --suave: #9fb0a7;
-  --verde: #34c98a;
-  --verde-escuro: #12392a;
-  --sobre-verde: var(--sobre-verde);
+  --fundo: #121803;
+  --cartao: #1c2507;
+  --cartao2: #26320b;
+  --borda: #334212;
+  --texto: #f1fbd3;
+  --suave: #a9b88a;
+  --verde: #b4d944;
+  --verde-escuro: #33450c;
+  --sobre-verde: #1f2a05;
   --vermelho: #ff8a80;
   --vermelho-forte: #e5534b;
   --vermelho-fundo: #3a1715;
-  --campo: #232b26;
-  --campo-borda: #3a4740;
+  --campo: #212b09;
+  --campo-borda: #3d520b;
   --amarelo: #f2c14e;
-  --aviso-fundo: #1f1d12;
-  --aviso-borda: #5b4f1d;
+  --aviso-fundo: #2a2a0a;
+  --aviso-borda: #5b5a1d;
   --azul-fundo: #13202d;
   --azul-borda: #2d4a6b;
   --azul-texto: #8cc4ff;
-  --barra: #111814;
+  --barra: #161e04;
   --sombra: none;
   --linha-tabela: var(--linha-tabela);
-  --c-verde: #45d398;   --c-verde-claro: #143a2b;
+  --c-verde: #b4d944;   --c-verde-claro: #2f3f0b;
   --c-laranja: #ff9a55; --c-laranja-claro: #3d2512;
   --c-rosa: #ff7aa8;    --c-rosa-claro: #3d1626;
   --c-azul: #6eaaff;    --c-azul-claro: #142a45;
@@ -333,3 +333,15 @@ dialog[open] { animation: subir .18s ease-out; }
 .estado { border: 0; background: var(--cartao2); color: var(--suave); border-radius: 99px; padding: 3px 9px; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
 .estado.feito { background: var(--c-verde-claro); color: var(--c-verde); cursor: default; }
 .heroi .selo-heroi { line-height: 1.3; }
+
+
+/* ============ Paleta lima (1.5) ============ */
+:root { --lima: #8fb61f; --lima-forte: #b4d944; --lima-claro: #d6ee8d; --musgo: #3d520b; --oliva: #648215; --noite: #1f2a05; --creme: #f1fbd3; }
+.btn:not(.contorno):not(.escuro):not(.perigo), .chip.feito, .modo-previsao .seg button.ativo, .alterna button.ativo.entrou { background: var(--lima); color: var(--noite); }
+:root[data-tema="escuro"] .btn:not(.contorno):not(.escuro):not(.perigo), :root[data-tema="escuro"] .chip.feito, :root[data-tema="escuro"] .modo-previsao .seg button.ativo, :root[data-tema="escuro"] .alterna button.ativo.entrou { background: var(--lima-forte); }
+.heroi { color: var(--creme); background: radial-gradient(120% 140% at 100% 0%, rgba(180,217,68,.85) 0%, rgba(180,217,68,0) 55%), linear-gradient(135deg, var(--noite) 0%, var(--musgo) 45%, var(--oliva) 100%); box-shadow: 0 10px 26px rgba(31,42,5,.28); }
+.heroi-linha div { background: rgba(241,251,211,.13); }
+.abas button.mais svg { background: linear-gradient(135deg, var(--lima-forte), var(--lima)); color: var(--noite); box-shadow: 0 6px 16px rgba(100,130,21,.4); }
+.abas button.ativa svg { background: var(--verde-escuro); }
+.guia-convite { border-color: var(--lima); }
+.tab-saldos tr.hoje td { box-shadow: inset 0 2px 0 var(--lima), inset 0 -2px 0 var(--lima); }

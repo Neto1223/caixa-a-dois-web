@@ -1,10 +1,10 @@
-import { bolinhaTipo } from './icones.js?v=1.4.2';
+import { bolinhaTipo } from './icones.js?v=1.5.0';
 // Tabela de saldos do mês, dia a dia: o que entrou, o que saiu e como fica o saldo em cada dia.
 // No celular mostra uma coluna por vez (escolhida nos chips); no computador mostra todas.
-import * as D from './dados.js?v=1.4.2';
-import * as M from './metas.js?v=1.4.2';
-import { movimentos, saldoEm } from './previsao.js?v=1.4.2';
-import { hojeISO, somaDias, somaMeses, fimDoMes, partes, iso, reais, escapar as e } from './util.js?v=1.4.2';
+import * as D from './dados.js?v=1.5.0';
+import * as M from './metas.js?v=1.5.0';
+import { movimentos, saldoEm } from './previsao.js?v=1.5.0';
+import { hojeISO, somaDias, somaMeses, fimDoMes, partes, iso, reais, escapar as e } from './util.js?v=1.5.0';
 
 export const COLUNAS = [
   { id: 'entradas', nome: 'Entradas', curto: 'Entrou' },
@@ -60,7 +60,7 @@ function corSaldo(saldo, max, min) {
   const folga = Math.max(50000, max * 0.12);
   if (saldo < folga) return `background:rgba(230,170,40,${(0.22 + 0.25 * (1 - saldo / folga)).toFixed(2)})`;
   const a = 0.14 + 0.4 * Math.min(1, saldo / (max || 1));
-  return `background:rgba(52,199,123,${a.toFixed(2)})`;
+  return `background:rgba(143,182,31,${a.toFixed(2)})`;
 }
 
 const valorCel = v => (v ? reais(v) : '<span class="zero">—</span>');
