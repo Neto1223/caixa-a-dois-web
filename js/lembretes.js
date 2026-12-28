@@ -1,13 +1,13 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.14.0';
-import * as VI from './vida.js?v=1.14.0';
-import * as RPG from './rpg.js?v=1.14.0';
-import { movimentos, saldoEm } from './previsao.js?v=1.14.0';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.14.0';
+import * as D from './dados.js?v=1.14.1';
+import * as VI from './vida.js?v=1.14.1';
+import * as RPG from './rpg.js?v=1.14.1';
+import { movimentos, saldoEm } from './previsao.js?v=1.14.1';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.14.1';
 
-import { HORARIOS_PADRAO } from './cardapios.js?v=1.14.0';
+import { HORARIOS_PADRAO } from './cardapios.js?v=1.14.1';
 export function config() {
   const eu = D.get().local.eu || 'a';
   return {
@@ -100,7 +100,10 @@ export function planejar(agora = new Date(), dias = 7) {
   // Mercado: domingo lembra de confirmar o cardápio; sábado lembra da lista
   if (c.mercado) for (let i = 0; i < dias; i++) {
     const d = somaDias(h, i); const ds = new Date(`${d}T12:00:00`).getDay();
-    if (ds === 0 && !VI.cardapioConfirmado(eu, somaDias(d, 1))) add(60000 + i, d, '18:00', '🛒 Cardápio da próxima semana', 'Confirme no app e a lista de compras sai pronta.', { ir: 'cardapio' });
+    if (ds === 5 && !VI.cardapioConfirmado(eu, somaDias(d, 3))) add(60000 + i, d, '18:00', '🛒 Cardápio da próxima semana', 'Confirme no app: a lista de compras sai pronta para o mercado de sábado e as marmitas de domingo.', { ir: 'cardapio' });
+    if (ds === 0) add(60200 + i, d, '10:00', '🍱 Dia de marmita', 'Hoje é dia de cozinhar a semana. A lista do que preparar está no app.', { ir: 'marmitas' });
+    if (ds === 3) add(60300 + i, d, '21:00', '❄️ Marmitas de quinta e sexta', 'Passe do congelador para a geladeira, para descongelarem até amanhã.', { ir: 'marmitas' });
+    if (ds === 4) add(60400 + i, d, '21:00', '❄️ Marmitas do fim de semana', 'Passe as de sábado e domingo para a geladeira.', { ir: 'marmitas' });
     if (ds === 6) { const n = VI.comprasPendentes(); if (n) add(60100 + i, d, '10:00', '🛒 Dia de mercado?', `${n} ${n === 1 ? 'item' : 'itens'} na lista de compras.`, { ir: 'compras' }); }
   }
   return lista;

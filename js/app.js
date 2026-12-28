@@ -1,25 +1,25 @@
-import * as D from './dados.js?v=1.14.0';
-import * as S from './sync.js?v=1.14.0';
-import * as N from './nativo.js?v=1.14.0';
-import * as A from './atualizador.js?v=1.14.0';
-import * as G from './guia.js?v=1.14.0';
-import * as R from './reserva.js?v=1.14.0';
-import * as F from './fatura.js?v=1.14.0';
-import * as M from './metas.js?v=1.14.0';
-import * as T from './tabela.js?v=1.14.0';
-import * as J from './jornada.js?v=1.14.0';
-import * as I from './icones.js?v=1.14.0';
-import * as V from './vale.js?v=1.14.0';
-import * as VI from './vida.js?v=1.14.0';
-import * as L from './lembretes.js?v=1.14.0';
-import * as NV from './novidades.js?v=1.14.0';
-import { definirSaldoHoje } from './guia.js?v=1.14.0';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.14.0';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.14.0';
+import * as D from './dados.js?v=1.14.1';
+import * as S from './sync.js?v=1.14.1';
+import * as N from './nativo.js?v=1.14.1';
+import * as A from './atualizador.js?v=1.14.1';
+import * as G from './guia.js?v=1.14.1';
+import * as R from './reserva.js?v=1.14.1';
+import * as F from './fatura.js?v=1.14.1';
+import * as M from './metas.js?v=1.14.1';
+import * as T from './tabela.js?v=1.14.1';
+import * as J from './jornada.js?v=1.14.1';
+import * as I from './icones.js?v=1.14.1';
+import * as V from './vale.js?v=1.14.1';
+import * as VI from './vida.js?v=1.14.1';
+import * as L from './lembretes.js?v=1.14.1';
+import * as NV from './novidades.js?v=1.14.1';
+import { definirSaldoHoje } from './guia.js?v=1.14.1';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.14.1';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.14.1';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.14.0';
+} from './util.js?v=1.14.1';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -179,7 +179,7 @@ function cartaoLembretes() {
     ${sw('refeicoes', '🍽️ Refeições do cardápio', 'Na hora de cada refeição, com o que tem no cardápio da semana')}
     ${sw('treino', '🏋️ Treino', `Nos dias de treino, às ${c.treinoHora}${eu === 'b' ? ', e água 2 horas antes' : ''}`)}
     ${sw('financas', '💸 Contas e salário', 'Na véspera e no dia de cada conta, quando entra dinheiro e se o saldo for ficar negativo')}
-    ${sw('mercado', '🛒 Mercado', 'Domingo para confirmar o cardápio, sábado para lembrar da lista')}
+    ${sw('mercado', '🛒 Mercado', 'Sexta para confirmar o cardápio, sábado para a lista, domingo para as marmitas')}
     ${eu === 'b' ? sw('ciclo', '🌸 Ciclo', '2 dias antes de a menstruação poder chegar') + sw('diario', '📝 Como estou', 'Todo dia às 21h30, para anotar humor e sintomas') : ''}
     <div class="linha l-2" style="margin-top:10px">
       <div><label>Água a cada</label><select data-lemb-valor="aguaCada">${[1, 2, 3].map(n => `<option value="${n}" ${Number(c.aguaCada) === n ? 'selected' : ''}>${n} ${n === 1 ? 'hora' : 'horas'}</option>`).join('')}</select></div>
@@ -1057,7 +1057,7 @@ render();
 setTimeout(() => A.procurar({ avisar: aviso }), 800);
 if (S.configurado()) S.ligarAutomatico();
 L.iniciar({ aoAbrir: (dest, msg) => {
-  const mapa = { evolucao: ['treino', 'evolucao'], corpo: ['treino', 'corpo'], treino: ['treino', 'planilha'], cardapio: ['alimentacao', 'cardapio'], compras: ['alimentacao', 'compras'], ciclo: ['ciclo', 'resumo'], 'ciclo-dia': ['ciclo', 'dia'] };
+  const mapa = { evolucao: ['treino', 'evolucao'], corpo: ['treino', 'corpo'], treino: ['treino', 'planilha'], cardapio: ['alimentacao', 'cardapio'], compras: ['alimentacao', 'compras'], marmitas: ['alimentacao', 'marmitas'], ciclo: ['ciclo', 'resumo'], 'ciclo-dia': ['ciclo', 'dia'] };
   if (mapa[dest]) { VI.irPara(...mapa[dest]); irPara('vida'); } else irPara(dest || 'diario');
   if (msg) aviso(msg);
 } }).catch(() => {});

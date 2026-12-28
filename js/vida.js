@@ -1,13 +1,13 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.14.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.14.0';
-import { icone } from './icones.js?v=1.14.0';
-import * as EX from './exercicios.js?v=1.14.0';
-import * as PL from './planos.js?v=1.14.0';
-import * as NV from './novidades.js?v=1.14.0';
-import * as RPG from './rpg.js?v=1.14.0';
-import * as CA from './cardapios.js?v=1.14.0';
+import * as D from './dados.js?v=1.14.1';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.14.1';
+import { icone } from './icones.js?v=1.14.1';
+import * as EX from './exercicios.js?v=1.14.1';
+import * as PL from './planos.js?v=1.14.1';
+import * as NV from './novidades.js?v=1.14.1';
+import * as RPG from './rpg.js?v=1.14.1';
+import * as CA from './cardapios.js?v=1.14.1';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -639,13 +639,14 @@ function blocoMarmitas() {
     <ul class="lista">${m.totais.map(t => `<li><div class="info"><b>${e(t.nome)}</b><small>${t.semPeso && !t.g ? '14 porções na semana' : `${pesoTxt(t.g)} pronto${cru(t)}`}${t.quem.size === 2 ? ' · dos dois' : ` · só ${e(D.nomeDe([...t.quem][0]))}`}</small></div></li>`).join('')}</ul>
   </section>
   <section class="cartao">
-    <h2>📅 Como dividir o preparo</h2>
+    <h2>📅 Preparo de domingo</h2>
     <ul class="dicas-saude">
-      <li><b>Domingo:</b> cozinhe a metade e monte as marmitas de segunda a quarta.</li>
-      <li><b>Quarta à noite:</b> cozinhe a outra metade, para quinta a domingo.</li>
-      <li>Comida pronta dura até 3 dias na geladeira. Se quiser cozinhar tudo de uma vez, congele as marmitas de quinta em diante: no congelador elas duram uns 3 meses.</li>
-      <li>Esfrie rápido antes de guardar (no máximo 2 horas fora da geladeira) e descongele na geladeira, não na pia.</li>
-      <li>Salada crua e fruta não congelam bem: monte no dia ou leve em pote separado.</li>
+      <li><b>Domingo:</b> cozinhe tudo e monte as ${qtdMarm} marmitas de uma vez.</li>
+      <li><b>Geladeira:</b> as de segunda, terça e quarta (comida pronta dura até 3 dias).</li>
+      <li><b>Congelador:</b> as de quinta a domingo. Lá elas duram uns 3 meses.</li>
+      <li><b>Quarta à noite:</b> passe as marmitas de quinta e sexta para a geladeira, para descongelarem devagar. Na quinta à noite, as de sábado e domingo. Eu aviso no celular.</li>
+      <li>Esfrie rápido antes de guardar (no máximo 2 horas fora da geladeira) e nunca descongele na pia.</li>
+      <li>Arroz, feijão, carnes e legumes cozidos congelam bem. Salada crua, fruta e ovo cozido, não: esses ficam para montar no dia.</li>
     </ul>
   </section>`;
 }
