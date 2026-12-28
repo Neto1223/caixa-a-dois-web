@@ -1,0 +1,785 @@
+import * as D from './dados.js';
+import * as S from './sync.js';
+import * as N from './nativo.js';
+import * as A from './atualizador.js';
+import { lerNotificacao } from './leitor.js';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
+import {
+  hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
+  fimDoMes, inicioDoMes, escapar as e, partes,
+} from './util.js';
+
+const tela = document.getElementById('tela');
+const folha = document.getElementById('folha');
+let aba = location.hash.slice(1) || 'diario';
+let tipoNovo = 'saida';
+let mesVisto = inicioDoMes(hojeISO());
+let janelaHorizonte = 90;
+let ultimaSimulacao = null;
+
+const hoje = () => hojeISO();
+const maiuscula = t => t.charAt(0).toUpperCase() + t.slice(1);
+const cats = () => D.get().cfg.categorias || [];
+
+// ---------- avisos ----------
+let tAviso;
+function aviso(txt) {
+  const a = document.getElementById('aviso');
+  a.textContent = txt;
+  a.classList.add('mostra');
+  clearTimeout(tAviso);
+  tAviso = setTimeout(() => a.classList.remove('mostra'), 2600);
+}
+
+function aposSalvar(msg) {
+  if (msg) aviso(msg);
+  S.empurrarEmBreve();
+  render();
+}
+
+// ---------- pedaços reutilizáveis ----------
+function opcoesCategoria(sel) {
+  return `<option value="">sem categoria</option>` + cats().map(c => `<option ${c.nome === sel ? 'selected' : ''}>${e(c.nome)}</option>`).join('');
+}
+
+function opcoesQuem(sel) {
+  return ['casal', 'a', 'b'].map(q => `<option value="${q}" ${q === sel ? 'selected' : ''}>${e(D.nomeDe(q))}</option>`).join('');
+}
+
+function itemMov(m, { mostrarData = true } = {}) {
+  const feito = m.data <= hoje();
+  const det = [mostrarData ? dataCurta(m.data) : '', m.categoria, m.quem !== 'casal' ? D.nomeDe(m.quem) : '', m.recorrente ? (m.repetir === 'mensal' ? 'todo mês' : 'parcela') : '', m.origem === 'notificacao' ? 'via notificação' : '']
+    .filter(Boolean).join(' · ');
+  return `<li>
+    <div class="info" data-editar="${e(m.id)}" data-occ="${e(m.dataOriginal)}">
+      <b>${e(m.descricao)}</b><small>${e(det)}</small>
+    </div>
+    <span class="valor ${m.valor > 0 ? 'pos' : ''}">${reais(m.valor, { sinal: true })}</span>
+    ${feito ? `<span class="chip feito">✓ feito</span>` : `<button class="chip" data-feito="${e(m.id)}" data-occ="${e(m.dataOriginal)}" title="Marcar como feito hoje">previsto</button>`}
+  </li>`;
+}
+
+// ---------- DIÁRIO ----------
+function telaDiario() {
+  const st = D.get();
+  const h = hoje();
+  const k = indicadores(st.cfg, D.lista(), h);
+  const movsHoje = movimentos(D.lista(), h, h);
+  const proximos = movimentos(D.lista(), somaDias(h, 1), somaDias(h, 45)).slice(0, 15);
+  const caixa = st.local.caixaEntrada;
+
+  return `
+  <div class="topo">
+    <div><h1>Diário</h1><p class="sub">Entrou ou saiu? Anota aqui em segundos. O futuro se ajusta sozinho.</p></div>
+    <div class="data">Hoje · <b>${dataBR(h)}</b></div>
+  </div>
+
+  ${!st.local.configurado ? telaBoasVindas() : ''}
+
+  ${caixa.length ? `
+  <section class="cartao caixa">
+    <div class="cabeca-lista"><h2>Chegou pelo banco (${caixa.length})</h2>
+      ${caixa.length > 1 ? `<button class="btn pequeno escuro" data-acao="confirmar-todos">Confirmar todos</button>` : ''}</div>
+    <p class="sub" style="margin:-4px 0 8px">Confira e confirme. Nada entra nas contas sem o seu toque.</p>
+    <ul class="lista">${caixa.map(i => `
+      <li>
+        <div class="info" data-caixa-editar="${e(i.id)}">
+          <b>${e(i.descricao)}</b>
+          <small>${e([dataCurta(i.data), i.banco, i.categoria || 'sem categoria'].join(' · '))}${i.confianca === 'baixa' ? ' · confira se entrou ou saiu' : ''}</small>
+          <div class="original">“${e(i.textoOriginal.slice(0, 120))}”</div>
+        </div>
+        <span class="valor ${i.tipo === 'entrada' ? 'pos' : ''}">${reais(i.tipo === 'entrada' ? i.valor : -i.valor, { sinal: true })}</span>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button class="chip feito" data-caixa-ok="${e(i.id)}">✓ ok</button>
+          <button class="chip" data-caixa-fora="${e(i.id)}">ignorar</button>
+        </div>
+      </li>`).join('')}
+    </ul>
+  </section>` : ''}
+
+  <section class="cartao">
+    <h2>Anotar agora</h2>
+    <div class="alterna">
+      <button type="button" class="${tipoNovo === 'saida' ? 'ativo saiu' : ''}" data-tipo="saida">− Saiu</button>
+      <button type="button" class="${tipoNovo === 'entrada' ? 'ativo entrou' : ''}" data-tipo="entrada">+ Entrou</button>
+    </div>
+    <form id="formNovo" autocomplete="off">
+      <div class="linha l-valor">
+        <div><label for="nDesc">O que foi</label><input id="nDesc" name="descricao" placeholder="Ex.: Mercado da semana" required></div>
+        <div class="campo-valor"><label for="nValor">Valor (R$)</label><input id="nValor" name="valor" inputmode="decimal" placeholder="0,00" required></div>
+      </div>
+      <div class="linha l-2">
+        <div><label for="nData">Data</label><input id="nData" type="date" name="data" value="${h}" required></div>
+        <div><label for="nCat">Categoria</label><select id="nCat" name="categoria">${opcoesCategoria(tipoNovo === 'entrada' ? 'Receita' : '')}</select></div>
+      </div>
+      <div class="linha l-2">
+        <div><label for="nQuem">De quem</label><select id="nQuem" name="quem">${opcoesQuem('casal')}</select></div>
+        <div><label for="nRep">Repetir</label>
+          <select id="nRep" name="repetir">
+            <option value="once">só desta vez</option>
+            <option value="mensal">todo mês</option>
+            <option value="parcelas">parcelado</option>
+          </select></div>
+      </div>
+      <div class="linha" id="campoParcelas" hidden>
+        <div><label for="nParc">Em quantas vezes? (o valor acima é o total)</label><input id="nParc" name="parcelas" type="number" min="2" max="72" value="2"></div>
+      </div>
+      <button class="btn largo">Anotar</button>
+      <p class="dica">Data de hoje ou passada entra como feito. Data futura entra como previsto.</p>
+    </form>
+  </section>
+
+  <div class="kpis">
+    <div class="kpi"><small>Fecha ${mesAno(k.fimMesQueVem.data)}</small><strong class="${k.fimMesQueVem.saldo < 0 ? 'neg' : ''}">${reais(k.fimMesQueVem.saldo)}</strong><span>saldo previsto</span></div>
+    <div class="kpi"><small>Ponto mais baixo</small><strong class="${k.pontoMaisBaixo.saldo < 0 ? 'neg' : ''}">${reais(k.pontoMaisBaixo.saldo)}</strong><span>${dataCurta(k.pontoMaisBaixo.data)}</span></div>
+    <div class="kpi"><small>Dias de aperto</small><strong class="${k.diasNegativos ? 'neg' : 'pos'}">${k.diasNegativos ? `${k.diasNegativos} ${k.diasNegativos === 1 ? 'dia' : 'dias'}` : 'nenhum'}</strong><span>${k.primeiroNegativo ? `a partir de ${dataCurta(k.primeiroNegativo)}` : 'saldo positivo'}</span></div>
+  </div>
+
+  <div class="btns">
+    <button class="btn escuro" data-ir="horizonte">Ver o horizonte de saldos</button>
+    <button class="btn contorno" data-ir="simular">Testar uma compra antes</button>
+  </div>
+
+  <section class="cartao">
+    <div class="cabeca-lista"><h2>Hoje</h2><span class="sub">saldo agora: <b class="${k.saldoHoje < 0 ? 'neg' : ''}">${reais(k.saldoHoje)}</b></span></div>
+    ${movsHoje.length ? `<ul class="lista">${movsHoje.map(m => itemMov(m, { mostrarData: false })).join('')}</ul>` : `<p class="vazio">Nada anotado hoje ainda.</p>`}
+  </section>
+
+  <section class="cartao">
+    <h2>Próximos movimentos</h2>
+    ${proximos.length ? `<ul class="lista">${proximos.map(m => itemMov(m)).join('')}</ul>` : `<p class="vazio">Sem nada previsto. Cadastre salário, aluguel e contas fixas com “todo mês”.</p>`}
+  </section>`;
+}
+
+function telaBoasVindas() {
+  const c = D.get().cfg;
+  return `
+  <section class="cartao" style="border-color:var(--verde)">
+    <h2>Vamos começar</h2>
+    <p class="sub" style="margin:-4px 0 12px">Três informações e o app já calcula o futuro de vocês.</p>
+    <form id="formInicio">
+      <div class="linha l-2">
+        <div><label for="iA">Seu nome</label><input id="iA" name="pessoaA" value="${e(c.pessoaA)}" required></div>
+        <div><label for="iB">Nome dela (ou dele)</label><input id="iB" name="pessoaB" value="${e(c.pessoaB)}" required></div>
+      </div>
+      <div class="linha">
+        <div><label for="iS">Quanto vocês têm em conta hoje, somando tudo (R$)</label><input id="iS" name="saldo" inputmode="decimal" placeholder="0,00" required></div>
+      </div>
+      <button class="btn largo">Começar</button>
+    </form>
+    <p class="dica" style="margin-top:10px"><b>É o segundo celular?</b> Não preencha aqui. <a href="#" data-ir="ajustes" style="color:var(--verde)">Entre na casa</a> e os dados chegam sozinhos.</p>
+    <p class="dica">Só quer olhar? <a href="#" data-acao="exemplo" style="color:var(--verde)">Carregar dados de exemplo</a></p>
+  </section>`;
+}
+
+// Saldo informado "agora": vale para o fim de ontem menos o que já está anotado hoje,
+// assim o que for anotado hoje (antes ou depois) entra certo na conta.
+function definirSaldoHoje(centavos) {
+  const h = hoje();
+  const movsHoje = movimentos(D.lista(), h, h).reduce((s, m) => s + m.valor, 0);
+  D.salvarCfg({ saldoBase: centavos - movsHoje, saldoBaseData: somaDias(h, -1) });
+}
+
+// ---------- HORIZONTE ----------
+function telaHorizonte() {
+  const st = D.get();
+  const h = hoje();
+  const ate = somaDias(h, janelaHorizonte);
+  const pts = serie(st.cfg, D.lista(), h, ate);
+  let min = pts[0], max = pts[0];
+  for (const p of pts) { if (p.saldo < min.saldo) min = p; if (p.saldo > max.saldo) max = p; }
+  const negativos = pts.filter(p => p.saldo < 0).length;
+
+  // Saldo no fim de cada mês
+  const fins = [];
+  for (let d = fimDoMes(h); d <= fimDoMes(ate); d = fimDoMes(somaMeses(d, 1, 1))) {
+    const p = pts.find(x => x.data === d) || pts[pts.length - 1];
+    fins.push({ data: d, saldo: p.saldo });
+  }
+
+  return `
+  <div class="topo"><div><h1>Horizonte</h1><p class="sub">Como o saldo vai andar, dia a dia, com tudo o que já está previsto.</p></div></div>
+  <div class="btns">${[30, 90, 180, 365].map(n => `<button class="chip ${n === janelaHorizonte ? 'feito' : ''}" data-janela="${n}">${n} dias</button>`).join('')}</div>
+  <section class="cartao">
+    <div class="grafico" id="grafico">${grafico(pts)}<div class="dica-graf" id="dicaGraf"></div></div>
+  </section>
+  <div class="kpis">
+    <div class="kpi"><small>Mais baixo</small><strong class="${min.saldo < 0 ? 'neg' : ''}">${reais(min.saldo)}</strong><span>${dataCurta(min.data)}</span></div>
+    <div class="kpi"><small>Mais alto</small><strong>${reais(max.saldo)}</strong><span>${dataCurta(max.data)}</span></div>
+    <div class="kpi"><small>Dias no vermelho</small><strong class="${negativos ? 'neg' : 'pos'}">${negativos || 'nenhum'}</strong><span>em ${janelaHorizonte} dias</span></div>
+  </div>
+  <section class="cartao">
+    <h2>Fim de cada mês</h2>
+    <ul class="lista">${fins.map(f => `<li><div class="info"><b>${maiuscula(mesLongo(f.data))}</b><small>dia ${partes(f.data).d}</small></div><span class="valor ${f.saldo < 0 ? 'neg' : ''}">${reais(f.saldo)}</span></li>`).join('')}</ul>
+  </section>`;
+}
+
+function grafico(pts) {
+  const L = 400, A = 230, mx = 4, mt = 12, mb = 22, ml = 4;
+  const vals = pts.map(p => p.saldo);
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  if (hi === lo) hi = lo + 100;
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const x = i => ml + (i / (pts.length - 1)) * (L - ml - mx);
+  const y = v => mt + (1 - (v - lo) / (hi - lo)) * (A - mt - mb);
+  const linha = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.saldo).toFixed(1)}`).join('');
+  const zero = y(0);
+  // Área vermelha só abaixo de zero
+  const area = `${linha}L${x(pts.length - 1).toFixed(1)},${zero.toFixed(1)}L${x(0).toFixed(1)},${zero.toFixed(1)}Z`;
+  // Marcas de mês no eixo
+  const marcas = [];
+  pts.forEach((p, i) => { if (partes(p.data).d === 1) marcas.push(`<text x="${x(i).toFixed(1)}" y="${A - 8}" fill="#9fb0a7" font-size="11" text-anchor="middle">${mesAno(p.data).split('/')[0].toLowerCase()}</text><line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${mt}" y2="${A - mb}" stroke="#2b3832" stroke-width="1"/>`); });
+  let iMin = 0; pts.forEach((p, i) => { if (p.saldo < pts[iMin].saldo) iMin = i; });
+  return `<svg viewBox="0 0 ${L} ${A}" role="img" aria-label="Saldo previsto dia a dia">
+    <defs><clipPath id="abaixo"><rect x="0" y="${zero}" width="${L}" height="${A}"/></clipPath></defs>
+    ${marcas.join('')}
+    <path d="${area}" fill="#e5534b" opacity=".28" clip-path="url(#abaixo)"/>
+    <line x1="${ml}" x2="${L - mx}" y1="${zero}" y2="${zero}" stroke="#9fb0a7" stroke-dasharray="4 4" stroke-width="1"/>
+    <text x="${L - mx}" y="${zero - 5}" fill="#9fb0a7" font-size="11" text-anchor="end">R$ 0</text>
+    <path d="${linha}" fill="none" stroke="#34c98a" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${x(iMin)}" cy="${y(pts[iMin].saldo)}" r="5" fill="${pts[iMin].saldo < 0 ? '#ff8a80' : '#34c98a'}" stroke="#18201c" stroke-width="2"/>
+    <line id="cruz" x1="0" x2="0" y1="${mt}" y2="${A - mb}" stroke="#eef3ef" stroke-width="1" opacity="0"/>
+    <circle id="pontoCruz" r="5" fill="#eef3ef" opacity="0"/>
+    <rect id="alvo" x="0" y="0" width="${L}" height="${A}" fill="transparent"/>
+  </svg>`;
+}
+
+function ligarGrafico() {
+  const box = document.getElementById('grafico');
+  if (!box) return;
+  const st = D.get();
+  const h = hoje();
+  const pts = serie(st.cfg, D.lista(), h, somaDias(h, janelaHorizonte));
+  const svg = box.querySelector('svg');
+  const dica = document.getElementById('dicaGraf');
+  const L = 400, A = 230, mx = 4, mt = 12, mb = 22, ml = 4;
+  const vals = pts.map(p => p.saldo);
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  if (hi === lo) hi = lo + 100;
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const y = v => mt + (1 - (v - lo) / (hi - lo)) * (A - mt - mb);
+  const mover = (ev) => {
+    const r = svg.getBoundingClientRect();
+    const cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const fx = (cx / r.width) * L;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round(((fx - ml) / (L - ml - mx)) * (pts.length - 1))));
+    const px = ml + (i / (pts.length - 1)) * (L - ml - mx);
+    const p = pts[i];
+    svg.querySelector('#cruz').setAttribute('x1', px); svg.querySelector('#cruz').setAttribute('x2', px); svg.querySelector('#cruz').setAttribute('opacity', '.5');
+    const pc = svg.querySelector('#pontoCruz'); pc.setAttribute('cx', px); pc.setAttribute('cy', y(p.saldo)); pc.setAttribute('opacity', '1');
+    dica.style.display = 'block';
+    dica.style.left = `${Math.max(60, Math.min(r.width - 60, (px / L) * r.width))}px`;
+    dica.style.top = `${(y(p.saldo) / A) * r.height}px`;
+    dica.innerHTML = `${dataCurta(p.data)}: <b class="${p.saldo < 0 ? 'neg' : ''}">${reais(p.saldo)}</b>`;
+  };
+  const sair = () => { dica.style.display = 'none'; svg.querySelector('#cruz').setAttribute('opacity', '0'); svg.querySelector('#pontoCruz').setAttribute('opacity', '0'); };
+  svg.addEventListener('pointermove', mover);
+  svg.addEventListener('pointerdown', mover);
+  svg.addEventListener('pointerleave', sair);
+}
+
+// ---------- MÊS ----------
+function telaMes() {
+  const ini = mesVisto, fim = fimDoMes(mesVisto);
+  const r = resumoMes(D.lista(), ini, fim);
+  const sobra = r.entradas - r.saidas;
+  const orc = Object.fromEntries(cats().map(c => [c.nome, c.orcamento || 0]));
+  const linhasCat = Object.keys({ ...r.porCategoria, ...Object.fromEntries(cats().filter(c => c.orcamento).map(c => [c.nome, 0])) })
+    .map(n => ({ nome: n, gasto: r.porCategoria[n] || 0, orcamento: orc[n] || 0 }))
+    .filter(c => c.nome !== 'Receita')
+    .sort((a, b) => b.gasto - a.gasto);
+
+  return `
+  <div class="topo"><div><h1>Mês</h1><p class="sub">Para onde o dinheiro foi (e vai) neste mês.</p></div></div>
+  <div class="mes-nav">
+    <button data-mes="-1" aria-label="Mês anterior">‹</button>
+    <h2>${maiuscula(mesLongo(ini))}</h2>
+    <button data-mes="1" aria-label="Próximo mês">›</button>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><small>Entrou</small><strong class="pos">${reais(r.entradas)}</strong></div>
+    <div class="kpi"><small>Saiu</small><strong class="neg">${reais(r.saidas)}</strong></div>
+    <div class="kpi"><small>Sobrou</small><strong class="${sobra < 0 ? 'neg' : 'pos'}">${reais(sobra)}</strong></div>
+  </div>
+
+  <section class="cartao">
+    <h2>Por categoria</h2>
+    ${linhasCat.length ? linhasCat.map(c => {
+      const pct = c.orcamento ? Math.min(100, Math.round((c.gasto / c.orcamento) * 100)) : 0;
+      const estourou = c.orcamento && c.gasto > c.orcamento;
+      return `<div class="cat"><div class="cab"><b>${e(c.nome)}</b><span>${reais(c.gasto)}${c.orcamento ? ` de ${reais(c.orcamento)}` : ''}</span></div>
+        ${c.orcamento ? `<div class="barra"><i class="${estourou ? 'estourou' : ''}" style="width:${pct}%"></i></div>
+        <small class="${estourou ? 'neg' : 'sub'}">${estourou ? `passou ${reais(c.gasto - c.orcamento)} do combinado` : `restam ${reais(c.orcamento - c.gasto)}`}</small>` : ''}
+      </div>`;
+    }).join('') : '<p class="vazio">Nenhum gasto neste mês.</p>'}
+    <p class="dica">Defina quanto vocês combinaram gastar por categoria na aba Casa.</p>
+  </section>
+
+  <section class="cartao">
+    <h2>Por pessoa</h2>
+    ${['casal', 'a', 'b'].map(q => `<div class="cat"><div class="cab"><b>${e(D.nomeDe(q))}</b><span>${reais(r.porQuem[q] || 0)}</span></div></div>`).join('')}
+  </section>
+
+  <section class="cartao">
+    <h2>Todos os movimentos</h2>
+    ${r.movimentos.length ? `<ul class="lista">${r.movimentos.map(m => itemMov(m)).join('')}</ul>` : '<p class="vazio">Nada por aqui.</p>'}
+  </section>`;
+}
+
+// ---------- SIMULAR ----------
+function telaSimular() {
+  const s = ultimaSimulacao;
+  const textos = {
+    cabe: 'Cabe. O saldo continua positivo em todos os dias até o fim do mês que vem.',
+    aperta: 'Cuidado: com essa compra o saldo fica negativo em algum momento.',
+    piora: 'O saldo já ficaria negativo, e essa compra aumenta o aperto.',
+  };
+  return `
+  <div class="topo"><div><h1>Simular</h1><p class="sub">Testa uma compra antes de fazer. Nada é salvo.</p></div></div>
+  <section class="cartao">
+    <form id="formSim" autocomplete="off">
+      <div class="linha l-valor">
+        <div><label for="sDesc">O que você quer comprar</label><input id="sDesc" name="descricao" placeholder="Ex.: Geladeira" value="${e(s?.entrada.descricao || '')}"></div>
+        <div class="campo-valor"><label for="sValor">Valor total</label><input id="sValor" name="valor" inputmode="decimal" placeholder="0,00" required value="${s ? (s.entrada.valor / 100).toFixed(2).replace('.', ',') : ''}"></div>
+      </div>
+      <div class="linha l-2">
+        <div><label for="sData">Quando</label><input id="sData" type="date" name="data" value="${s?.entrada.data || hoje()}"></div>
+        <div><label for="sParc">Parcelas</label><select id="sParc" name="parcelas">${[1, 2, 3, 4, 5, 6, 8, 10, 12, 18, 24].map(n => `<option value="${n}" ${n === (s?.entrada.parcelas || 1) ? 'selected' : ''}>${n === 1 ? 'à vista' : `${n}x`}</option>`).join('')}</select></div>
+      </div>
+      <button class="btn largo">Testar</button>
+    </form>
+    ${s ? `
+      <div class="veredito ${s.r.veredito}">${textos[s.r.veredito]}</div>
+      <div class="compara">
+        <span class="t"></span><span class="t">sem</span><span class="t">com a compra</span>
+        <span>Fecha ${mesAno(s.r.antes.fimMesQueVem.data)}</span><b>${reais(s.r.antes.fimMesQueVem.saldo)}</b><b class="${s.r.depois.fimMesQueVem.saldo < 0 ? 'neg' : ''}">${reais(s.r.depois.fimMesQueVem.saldo)}</b>
+        <span>Ponto mais baixo</span><b>${reais(s.r.antes.pontoMaisBaixo.saldo)}</b><b class="${s.r.depois.pontoMaisBaixo.saldo < 0 ? 'neg' : ''}">${reais(s.r.depois.pontoMaisBaixo.saldo)}</b>
+        <span>Dias de aperto</span><b>${s.r.antes.diasNegativos}</b><b class="${s.r.depois.diasNegativos ? 'neg' : ''}">${s.r.depois.diasNegativos}</b>
+      </div>
+      <div class="btns" style="margin-top:12px"><button class="btn contorno" data-acao="simulacao-virar">Comprei! Anotar de verdade</button></div>` : ''}
+  </section>`;
+}
+
+// ---------- CASA (ajustes) ----------
+function telaCasa() {
+  const st = D.get();
+  const c = st.cfg, s = st.local.sync;
+  const h = hoje();
+  const saldo = saldoEm(c, D.lista(), h);
+  return `
+  <div class="topo"><div><h1>Casa</h1><p class="sub">Ajustes de vocês dois, leitura do banco e sincronização.</p></div></div>
+
+  <section class="cartao">
+    <h2>Vocês</h2>
+    <form id="formNomes">
+      <div class="linha l-2">
+        <div><label for="cA">Pessoa 1</label><input id="cA" name="pessoaA" value="${e(c.pessoaA)}"></div>
+        <div><label for="cB">Pessoa 2</label><input id="cB" name="pessoaB" value="${e(c.pessoaB)}"></div>
+      </div>
+      <div class="linha"><div><label for="cEu">Quem usa este celular</label>
+        <select id="cEu" name="eu"><option value="a" ${st.local.eu === 'a' ? 'selected' : ''}>${e(D.nomeDe('a'))}</option><option value="b" ${st.local.eu === 'b' ? 'selected' : ''}>${e(D.nomeDe('b'))}</option></select></div></div>
+      <button class="btn">Salvar</button>
+    </form>
+  </section>
+
+  <section class="cartao">
+    <h2>Saldo em conta</h2>
+    <p class="sub" style="margin:-4px 0 10px">Pelo app, vocês têm hoje <b>${reais(saldo)}</b>. Se não bater com o banco, corrija aqui.</p>
+    <form id="formSaldo" class="linha l-valor">
+      <div class="campo-valor"><label for="cSaldo">Saldo real agora (R$)</label><input id="cSaldo" name="saldo" inputmode="decimal" placeholder="${(saldo / 100).toFixed(2).replace('.', ',')}"></div>
+      <div style="align-self:end"><button class="btn largo">Corrigir</button></div>
+    </form>
+  </section>
+
+  <section class="cartao" id="secLeitura">
+    <h2>Ler notificações do banco</h2>
+    <div id="statusLeitura" class="sub">Verificando…</div>
+    <details style="margin-top:10px"><summary class="sub" style="cursor:pointer">Testar com um texto de notificação</summary>
+      <form id="formTeste" style="margin-top:8px">
+        <textarea name="texto" placeholder="Cole aqui o texto, ex.: Compra de R$ 52,90 APROVADA em PADARIA CENTRAL"></textarea>
+        <button class="btn pequeno" style="margin-top:8px">Ler este texto</button>
+      </form>
+      <div id="resultadoTeste" class="dica"></div>
+    </details>
+  </section>
+
+  <section class="cartao">
+    <h2>Combinado por categoria (por mês)</h2>
+    <form id="formCats">
+      ${cats().map((k, i) => `<div class="linha l-valor" style="margin-bottom:6px"><input name="nome${i}" value="${e(k.nome)}" aria-label="Categoria"><input name="orc${i}" inputmode="decimal" placeholder="sem limite" value="${k.orcamento ? (k.orcamento / 100).toFixed(2).replace('.', ',') : ''}" aria-label="Limite de ${e(k.nome)}" style="text-align:right"></div>`).join('')}
+      <div class="linha l-valor"><input name="nomeNova" placeholder="+ nova categoria"><input name="orcNova" inputmode="decimal" placeholder="limite" style="text-align:right"></div>
+      <button class="btn">Salvar categorias</button>
+      <p class="dica">Para tirar uma categoria, apague o nome dela.</p>
+    </form>
+  </section>
+
+  <section class="cartao">
+    <h2>Sincronizar os dois celulares</h2>
+    ${S.configurado() ? `
+      <p><span class="status pos">Ligado</span> · casa <b>${e(s.casa)}</b> · ${e(s.email)}</p>
+      <p class="sub">${s.ultimoOk ? `Última sincronização: ${new Date(s.ultimoOk).toLocaleString('pt-BR')}` : 'Ainda não sincronizou.'}${s.ultimoErro ? `<br><span class="neg">Erro: ${e(s.ultimoErro)}</span>` : ''}</p>
+      <div class="btns"><button class="btn pequeno" data-acao="sync-agora">Sincronizar agora</button><button class="btn pequeno perigo" data-acao="sync-sair">Desligar</button></div>
+    ` : `
+      <p class="sub" style="margin:-4px 0 10px">Cada um entra com o próprio e-mail. Usem o mesmo código da casa nos dois celulares.</p>
+      <form id="formSync" autocomplete="off">
+        ${S.temServidorPronto() ? '' : `<div class="linha"><div><label for="sUrl">Endereço do projeto (Project URL)</label><input id="sUrl" name="url" value="${e(s.url)}"></div></div>
+        <div class="linha"><div><label for="sChave">Chave pública (anon key)</label><input id="sChave" name="chave" value="${e(s.chave)}"></div></div>`}
+        <div class="linha l-2">
+          <div><label for="sEmail">Seu e-mail</label><input id="sEmail" name="email" type="email" value="${e(s.email)}"></div>
+          <div><label for="sSenha">Senha</label><input id="sSenha" name="senha" type="password" minlength="6"></div>
+        </div>
+        <div class="linha"><div><label for="sCasa">Código da casa (o mesmo nos dois celulares)</label><input id="sCasa" name="casa" placeholder="crie um código difícil, ex.: nosso-lar-7Kp2xQ" value="${e(s.casa)}"></div></div>
+        <div class="btns"><button class="btn" name="modo" value="entrar">Entrar</button><button class="btn contorno" name="modo" value="criar">Criar minha conta</button></div>
+      </form>
+      <p id="syncMsg" class="dica"></p>`}
+  </section>
+
+  <section class="cartao">
+    <h2>Versão do app</h2>
+    <p class="sub" style="margin:-4px 0 10px">Você está na versão <b>${A.versaoAtual()}</b>. As novidades chegam sozinhas quando o app abre.</p>
+    <button class="btn pequeno escuro" data-acao="procurar-atualizacao">Procurar atualização agora</button>
+  </section>
+
+  <section class="cartao">
+    <h2>Cópia de segurança</h2>
+    <div class="btns">
+      <button class="btn pequeno escuro" data-acao="exportar">Baixar backup</button>
+      <label class="btn pequeno escuro" style="margin:0">Restaurar backup<input type="file" accept="application/json" id="arqImport" hidden></label>
+    </div>
+  </section>`;
+}
+
+async function atualizarStatusLeitura() {
+  const el = document.getElementById('statusLeitura');
+  if (!el) return;
+  const s = await N.statusLeitura();
+  if (!s.disponivel) {
+    el.innerHTML = 'Isso funciona no app instalado no Android. No navegador, use o teste abaixo para ver como a leitura funciona.';
+  } else if (s.ativo) {
+    el.innerHTML = `<span class="status pos">Ligado</span><br>Quando o banco avisar uma compra ou um Pix, aparece no Diário para você confirmar.
+      <div class="btns" style="margin-top:8px"><button class="btn pequeno escuro" data-acao="bateria">Evitar que o celular desligue a leitura</button></div>`;
+  } else {
+    el.innerHTML = `<span class="status neg">Desligado</span><br>Toque no botão, procure “Caixa a Dois” e ative.
+      <div class="btns" style="margin-top:8px"><button class="btn pequeno" data-acao="permissao">Ativar leitura</button></div>
+      <p class="dica">Se o Android disser que é uma “configuração restrita”: vá em Configurações › Aplicativos › Caixa a Dois, toque nos três pontinhos no alto e escolha “Permitir configurações restritas”. Depois tente de novo.</p>`;
+  }
+}
+
+// ---------- FOLHA de edição ----------
+function abrirEdicao(id, dataOriginal) {
+  const l = D.get().lancamentos[id];
+  if (!l) return;
+  const recorrente = l.repetir !== 'once';
+  const aj = (l.ajustes || {})[dataOriginal] || {};
+  const dataOcc = aj.data || dataOriginal || l.data;
+  const valorOcc = aj.valor ?? (l.repetir === 'parcelas' ? Math.round(l.valor / l.parcelas) : l.valor);
+  folha.innerHTML = `
+    <h2>${e(l.descricao)}</h2>
+    ${recorrente ? `<p class="sub" style="margin:-6px 0 12px">${l.repetir === 'mensal' ? 'Repete todo mês' : `Parcelado em ${l.parcelas}x`} desde ${dataBR(l.data)}. Esta ocorrência: ${dataBR(dataOcc)}.</p>` : ''}
+    <form id="formEditar" method="dialog">
+      <div class="alterna">
+        <button type="button" class="${l.tipo === 'saida' ? 'ativo saiu' : ''}" data-etipo="saida">− Saiu</button>
+        <button type="button" class="${l.tipo === 'entrada' ? 'ativo entrou' : ''}" data-etipo="entrada">+ Entrou</button>
+      </div>
+      <input type="hidden" name="tipo" value="${l.tipo}">
+      <div class="linha l-valor">
+        <div><label>O que foi</label><input name="descricao" value="${e(l.descricao)}"></div>
+        <div class="campo-valor"><label>${l.repetir === 'parcelas' ? 'Valor da parcela' : 'Valor'}</label><input name="valor" inputmode="decimal" value="${(valorOcc / 100).toFixed(2).replace('.', ',')}"></div>
+      </div>
+      <div class="linha l-2">
+        <div><label>Data</label><input type="date" name="data" value="${dataOcc}"></div>
+        <div><label>Categoria</label><select name="categoria">${opcoesCategoria(l.categoria)}</select></div>
+      </div>
+      <div class="linha"><div><label>De quem</label><select name="quem">${opcoesQuem(l.quem)}</select></div></div>
+      <div class="btns">
+        ${recorrente
+          ? `<button class="btn" value="so-esta">Salvar só esta</button><button class="btn contorno" value="todas">Salvar para todas</button>`
+          : `<button class="btn" value="salvar">Salvar</button>`}
+        <button class="btn escuro" value="cancelar" formnovalidate>Fechar</button>
+      </div>
+      <div class="btns">
+        ${recorrente ? `<button class="btn pequeno perigo" value="pular">Pular só esta</button><button class="btn pequeno perigo" value="encerrar">Parar a partir desta</button>` : ''}
+        <button class="btn pequeno perigo" value="apagar">${recorrente ? 'Apagar tudo' : 'Apagar'}</button>
+      </div>
+    </form>`;
+  folha.showModal();
+  const f = folha.querySelector('form');
+  f.querySelectorAll('[data-etipo]').forEach(b => b.onclick = () => {
+    f.tipo.value = b.dataset.etipo;
+    f.querySelectorAll('[data-etipo]').forEach(x => x.className = '');
+    b.className = `ativo ${b.dataset.etipo === 'saida' ? 'saiu' : 'entrou'}`;
+  });
+  f.onsubmit = (ev) => {
+    const acao = ev.submitter?.value;
+    const v = Object.fromEntries(new FormData(f));
+    const valor = paraCentavos(v.valor);
+    if (acao === 'salvar') {
+      D.salvarLancamento({ id, tipo: v.tipo, descricao: v.descricao.trim() || l.descricao, valor, data: v.data, categoria: v.categoria, quem: v.quem });
+      aposSalvar('Salvo');
+    } else if (acao === 'so-esta') {
+      D.ajustarOcorrencia(id, dataOriginal, { data: v.data, valor });
+      aposSalvar('Só esta ocorrência foi alterada');
+    } else if (acao === 'todas') {
+      const base = { id, tipo: v.tipo, descricao: v.descricao.trim() || l.descricao, categoria: v.categoria, quem: v.quem };
+      base.valor = l.repetir === 'parcelas' ? valor * l.parcelas : valor;
+      D.salvarLancamento(base);
+      aposSalvar('Atualizado em todas as ocorrências');
+    } else if (acao === 'pular') {
+      D.ajustarOcorrencia(id, dataOriginal, { pulado: true });
+      aposSalvar('Pulado neste mês');
+    } else if (acao === 'encerrar') {
+      D.salvarLancamento({ id, ate: somaDias(dataOriginal, -1) });
+      aposSalvar('Não repete mais daqui para frente');
+    } else if (acao === 'apagar') {
+      if (!confirm(recorrente ? 'Apagar todas as ocorrências, passadas e futuras?' : 'Apagar este lançamento?')) { ev.preventDefault(); return; }
+      D.apagarLancamento(id);
+      aposSalvar('Apagado');
+    }
+  };
+}
+
+function abrirEdicaoCaixa(idCaixa) {
+  const i = D.get().local.caixaEntrada.find(x => x.id === idCaixa);
+  if (!i) return;
+  folha.innerHTML = `
+    <h2>Confirmar movimento</h2>
+    <p class="sub" style="margin:-6px 0 12px">“${e(i.textoOriginal)}”</p>
+    <form method="dialog">
+      <div class="alterna">
+        <button type="button" class="${i.tipo === 'saida' ? 'ativo saiu' : ''}" data-etipo="saida">− Saiu</button>
+        <button type="button" class="${i.tipo === 'entrada' ? 'ativo entrou' : ''}" data-etipo="entrada">+ Entrou</button>
+      </div>
+      <input type="hidden" name="tipo" value="${i.tipo}">
+      <div class="linha l-valor">
+        <div><label>O que foi</label><input name="descricao" value="${e(i.descricao)}"></div>
+        <div class="campo-valor"><label>Valor</label><input name="valor" inputmode="decimal" value="${(i.valor / 100).toFixed(2).replace('.', ',')}"></div>
+      </div>
+      <div class="linha l-2">
+        <div><label>Data</label><input type="date" name="data" value="${i.data}"></div>
+        <div><label>Categoria</label><select name="categoria">${opcoesCategoria(i.categoria)}</select></div>
+      </div>
+      <div class="linha"><div><label>De quem</label><select name="quem">${opcoesQuem(D.get().local.eu)}</select></div></div>
+      <div class="btns"><button class="btn" value="ok">Confirmar</button><button class="btn escuro" value="fechar">Fechar</button><button class="btn perigo" value="ignorar">Ignorar</button></div>
+    </form>`;
+  folha.showModal();
+  const f = folha.querySelector('form');
+  f.querySelectorAll('[data-etipo]').forEach(b => b.onclick = () => {
+    f.tipo.value = b.dataset.etipo;
+    f.querySelectorAll('[data-etipo]').forEach(x => x.className = '');
+    b.className = `ativo ${b.dataset.etipo === 'saida' ? 'saiu' : 'entrou'}`;
+  });
+  f.onsubmit = (ev) => {
+    const v = Object.fromEntries(new FormData(f));
+    if (ev.submitter?.value === 'ok') {
+      D.salvarLancamento({ tipo: v.tipo, descricao: v.descricao, valor: paraCentavos(v.valor), data: v.data, categoria: v.categoria, quem: v.quem, origem: 'notificacao' });
+      D.tirarDaCaixa(idCaixa);
+      aposSalvar('Anotado');
+    } else if (ev.submitter?.value === 'ignorar') {
+      D.tirarDaCaixa(idCaixa);
+      render();
+    }
+  };
+}
+
+function confirmarDaCaixa(idCaixa) {
+  const i = D.get().local.caixaEntrada.find(x => x.id === idCaixa);
+  if (!i) return;
+  D.salvarLancamento({ tipo: i.tipo, descricao: i.descricao, valor: i.valor, data: i.data, categoria: i.categoria, quem: D.get().local.eu, origem: 'notificacao' });
+  D.tirarDaCaixa(idCaixa);
+}
+
+// ---------- notificações vindas do Android ----------
+function dataDe(ms) { return ms ? hojeISO(new Date(ms)) : hoje(); }
+
+async function puxarNotificacoes() {
+  const itens = await N.pegarFila();
+  let novos = 0;
+  for (const it of itens) {
+    const lido = lerNotificacao(it);
+    if (!lido) continue;
+    const ok = D.adicionarNaCaixa({ ...lido, data: dataDe(it.quando), marca: `${it.pacote}|${it.quando}|${lido.valor}` });
+    if (ok) novos++;
+  }
+  if (novos) { aviso(novos === 1 ? 'Chegou 1 movimento do banco' : `Chegaram ${novos} movimentos do banco`); render(); }
+}
+
+// ---------- render e eventos ----------
+function render() {
+  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa };
+  if (!telas[aba]) aba = 'diario';
+  tela.innerHTML = telas[aba]();
+  document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
+  const n = D.get().local.caixaEntrada.length;
+  const selo = document.getElementById('seloCaixa');
+  selo.hidden = !n; selo.textContent = n;
+  if (aba === 'horizonte') ligarGrafico();
+  if (aba === 'ajustes') atualizarStatusLeitura();
+  const rep = document.getElementById('nRep');
+  if (rep) rep.onchange = () => { document.getElementById('campoParcelas').hidden = rep.value !== 'parcelas'; };
+}
+
+function irPara(nova) {
+  aba = nova;
+  history.replaceState(null, '', `#${nova}`);
+  window.scrollTo(0, 0);
+  render();
+}
+
+document.querySelector('.abas').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-aba]');
+  if (b) irPara(b.dataset.aba);
+});
+
+tela.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-tipo],[data-ir],[data-editar],[data-feito],[data-caixa-ok],[data-caixa-fora],[data-caixa-editar],[data-mes],[data-janela],[data-acao]');
+  if (!t) return;
+  const ds = t.dataset;
+  if (ds.tipo) {
+    tipoNovo = ds.tipo;
+    const form = document.getElementById('formNovo');
+    const guardado = form ? Object.fromEntries(new FormData(form)) : null;
+    render();
+    if (guardado) {
+      const f = document.getElementById('formNovo');
+      for (const [k, v] of Object.entries(guardado)) if (f[k] && k !== 'categoria') f[k].value = v;
+      document.getElementById('campoParcelas').hidden = f.repetir.value !== 'parcelas';
+    }
+  }
+  else if (ds.ir) irPara(ds.ir);
+  else if (ds.editar) abrirEdicao(ds.editar, ds.occ);
+  else if (ds.feito) {
+    const l = D.get().lancamentos[ds.feito];
+    if (l.repetir === 'once') D.salvarLancamento({ id: l.id, data: hoje() });
+    else D.ajustarOcorrencia(l.id, ds.occ, { data: hoje() });
+    aposSalvar('Marcado como feito hoje');
+  }
+  else if (ds.caixaOk) { confirmarDaCaixa(ds.caixaOk); aposSalvar('Anotado'); }
+  else if (ds.caixaFora) { D.tirarDaCaixa(ds.caixaFora); render(); }
+  else if (ds.caixaEditar) abrirEdicaoCaixa(ds.caixaEditar);
+  else if (ds.mes) { mesVisto = somaMeses(mesVisto, Number(ds.mes), 1); render(); }
+  else if (ds.janela) { janelaHorizonte = Number(ds.janela); render(); }
+  else if (ds.acao) {
+    ev.preventDefault();
+    const a = ds.acao;
+    if (a === 'exemplo') { D.salvarCfg({ pessoaA: D.get().cfg.pessoaA || 'Você', pessoaB: D.get().cfg.pessoaB || 'Ela' }); D.dadosDeExemplo(); D.salvarLocal({ configurado: true }); aposSalvar('Exemplo carregado. Apague à vontade.'); }
+    else if (a === 'confirmar-todos') { for (const i of [...D.get().local.caixaEntrada]) confirmarDaCaixa(i.id); aposSalvar('Tudo anotado'); }
+    else if (a === 'simulacao-virar') {
+      const s = ultimaSimulacao.entrada;
+      D.salvarLancamento({ tipo: 'saida', descricao: s.descricao || 'Compra', valor: s.valor, data: s.data, repetir: s.parcelas > 1 ? 'parcelas' : 'once', parcelas: s.parcelas, categoria: 'Compras', quem: 'casal' });
+      ultimaSimulacao = null;
+      aposSalvar('Compra anotada');
+    }
+    else if (a === 'permissao') { await N.abrirPermissao(); }
+    else if (a === 'bateria') { await N.abrirBateria(); }
+    else if (a === 'sync-agora') { aviso('Sincronizando…'); const r = await S.sincronizar(); aviso(r.ok ? 'Sincronizado' : `Não deu: ${r.erro || 'sem configuração'}`); render(); }
+    else if (a === 'sync-sair') { if (confirm('Desligar a sincronização neste celular? Os dados continuam aqui.')) { S.sair(); render(); } }
+    else if (a === 'procurar-atualizacao') {
+      aviso('Procurando…');
+      const r = await A.procurar({ avisar: aviso });
+      if (r.estado === 'em-dia') aviso('Você já está na versão mais nova');
+      else if (r.estado === 'navegador') aviso('Atualização automática só no app instalado');
+      else if (r.estado === 'erro' || r.estado === 'sem-manifesto') aviso('Não consegui procurar agora. Tente mais tarde.');
+    }
+    else if (a === 'exportar') {
+      const blob = new Blob([D.exportar()], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `caixa-a-dois-${hoje()}.json`;
+      link.click();
+    }
+  }
+});
+
+tela.addEventListener('submit', async ev => {
+  const f = ev.target;
+  ev.preventDefault();
+  const v = Object.fromEntries(new FormData(f));
+  if (f.id === 'formNovo') {
+    const valor = paraCentavos(v.valor);
+    if (!valor) { aviso('Coloque um valor'); return; }
+    D.salvarLancamento({
+      tipo: tipoNovo, descricao: v.descricao.trim(), valor, data: v.data, categoria: v.categoria, quem: v.quem,
+      repetir: v.repetir, parcelas: v.repetir === 'parcelas' ? Math.max(2, Number(v.parcelas) || 2) : 1,
+    });
+    aposSalvar(v.data > hoje() ? 'Anotado como previsto' : 'Anotado');
+    document.getElementById('nDesc')?.focus();
+  }
+  else if (f.id === 'formInicio') {
+    D.salvarCfg({ pessoaA: v.pessoaA.trim(), pessoaB: v.pessoaB.trim() });
+    definirSaldoHoje(paraCentavos(v.saldo));
+    D.salvarLocal({ configurado: true, eu: 'a' });
+    aposSalvar('Pronto! Agora cadastre salários e contas fixas com “todo mês”.');
+  }
+  else if (f.id === 'formNomes') {
+    D.salvarCfg({ pessoaA: v.pessoaA.trim(), pessoaB: v.pessoaB.trim() });
+    D.salvarLocal({ eu: v.eu });
+    aposSalvar('Salvo');
+  }
+  else if (f.id === 'formSaldo') {
+    if (!v.saldo.trim()) return;
+    definirSaldoHoje(paraCentavos(v.saldo));
+    aposSalvar('Saldo corrigido');
+  }
+  else if (f.id === 'formCats') {
+    const novas = [];
+    cats().forEach((_, i) => { const nome = (v[`nome${i}`] || '').trim(); if (nome) novas.push({ nome, orcamento: paraCentavos(v[`orc${i}`]) }); });
+    if (v.nomeNova?.trim()) novas.push({ nome: v.nomeNova.trim(), orcamento: paraCentavos(v.orcNova) });
+    D.salvarCfg({ categorias: novas });
+    aposSalvar('Categorias salvas');
+  }
+  else if (f.id === 'formSim') {
+    const entrada = { descricao: v.descricao.trim(), valor: paraCentavos(v.valor), data: v.data || hoje(), parcelas: Number(v.parcelas) || 1 };
+    if (!entrada.valor) { aviso('Coloque um valor'); return; }
+    ultimaSimulacao = { entrada, r: simularCompra(D.get().cfg, D.lista(), hoje(), entrada) };
+    render();
+  }
+  else if (f.id === 'formTeste') {
+    const r = lerNotificacao({ titulo: '', texto: v.texto });
+    const out = document.getElementById('resultadoTeste');
+    if (!r) { out.innerHTML = '<span class="neg">Não reconheci uma movimentação nesse texto.</span>'; return; }
+    out.innerHTML = `Entendi: <b>${r.tipo === 'entrada' ? 'entrou' : 'saiu'} ${reais(r.valor)}</b>, “${e(r.descricao)}”, categoria ${e(r.categoria || 'nenhuma')}.
+      <button class="btn pequeno" id="mandarCaixa" style="margin-top:6px">Mandar para o Diário</button>`;
+    document.getElementById('mandarCaixa').onclick = () => { D.adicionarNaCaixa({ ...r, data: hoje() }); irPara('diario'); };
+  }
+  else if (f.id === 'formSync') {
+    const msg = document.getElementById('syncMsg');
+    msg.textContent = 'Conectando…';
+    try {
+      if (v.url !== undefined) D.salvarSync({ url: v.url.trim(), chave: v.chave.trim() });
+      await S.entrar(v.email.trim(), v.senha, ev.submitter?.value === 'criar');
+      await S.entrarNaCasa(v.casa);
+      const r = await S.sincronizar();
+      if (!r.ok) throw new Error(r.erro);
+      S.ligarAutomatico();
+      aposSalvar('Sincronização ligada');
+    } catch (err) {
+      msg.innerHTML = `<span class="neg">${e(err.message)}</span>`;
+    }
+  }
+});
+
+tela.addEventListener('change', async ev => {
+  if (ev.target.id === 'arqImport') {
+    const arq = ev.target.files[0];
+    if (!arq) return;
+    try { D.importar(await arq.text()); D.salvarLocal({ configurado: true }); aposSalvar('Backup restaurado'); }
+    catch (err) { aviso(err.message); }
+  }
+});
+
+// Quando a nuvem traz novidades, redesenha (sem atrapalhar quem está digitando).
+D.ouvir(() => {
+  const ativo = document.activeElement;
+  if (ativo && tela.contains(ativo) && /INPUT|SELECT|TEXTAREA/.test(ativo.tagName)) return;
+  if (folha.open) return;
+});
+
+// ---------- partida ----------
+A.confirmarQueAbriu();
+render();
+setTimeout(() => A.procurar({ avisar: aviso }), 3000);
+if (S.configurado()) S.ligarAutomatico();
+puxarNotificacoes();
+N.aoChegar(() => puxarNotificacoes());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { puxarNotificacoes(); render(); } });
+setInterval(() => { if (S.configurado()) { const a = document.activeElement; if (!(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) && !folha.open) render(); } }, 20000);
