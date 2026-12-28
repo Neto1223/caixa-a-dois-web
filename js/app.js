@@ -2,7 +2,7 @@ import * as D from './dados.js';
 import * as S from './sync.js';
 import * as N from './nativo.js';
 import * as A from './atualizador.js';
-import { lerNotificacao } from './leitor.js';
+import { lerNotificacao, BANCOS } from './leitor.js';
 import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
@@ -394,6 +394,18 @@ function telaCasa() {
   <section class="cartao" id="secLeitura">
     <h2>Ler notificações do banco</h2>
     <div id="statusLeitura" class="sub">Verificando…</div>
+    <form id="formBancos" style="margin-top:12px">
+      <label>De quais apps ler</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:6px 0 10px">
+        ${[...new Map(Object.entries(BANCOS).map(([pac, nome]) => [nome, pac])).entries()].sort((x, y) => (y[1] === 'com.nu.production') - (x[1] === 'com.nu.production') || x[0].localeCompare(y[0])).map(([nome]) => {
+          const pacs = Object.entries(BANCOS).filter(([, n]) => n === nome).map(([p]) => p);
+          const marcado = pacs.some(p => (st.local.bancos || ['com.nu.production']).includes(p));
+          return `<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0"><input type="checkbox" name="banco" value="${pacs.join(',')}" ${marcado ? 'checked' : ''} style="width:auto">${e(nome)}</label>`;
+        }).join('')}
+      </div>
+      <button class="btn pequeno">Salvar bancos</button>
+      <p class="dica">Notificações de outros apps são ignoradas.</p>
+    </form>
     <details style="margin-top:10px"><summary class="sub" style="cursor:pointer">Testar com um texto de notificação</summary>
       <form id="formTeste" style="margin-top:8px">
         <textarea name="texto" placeholder="Cole aqui o texto, ex.: Compra de R$ 52,90 APROVADA em PADARIA CENTRAL"></textarea>
@@ -594,10 +606,12 @@ function dataDe(ms) { return ms ? hojeISO(new Date(ms)) : hoje(); }
 async function puxarNotificacoes() {
   const itens = await N.pegarFila();
   let novos = 0;
+  const permitidos = D.get().local.bancos || ['com.nu.production'];
   for (const it of itens) {
+    if (!permitidos.includes(it.pacote)) continue; // só os bancos escolhidos em Casa
     const lido = lerNotificacao(it);
     if (!lido) continue;
-    const ok = D.adicionarNaCaixa({ ...lido, data: dataDe(it.quando), marca: `${it.pacote}|${it.quando}|${lido.valor}` });
+    const ok = D.adicionarNaCaixa({ ...lido, pacote: it.pacote, data: dataDe(it.quando), marca: `${it.pacote}|${it.quando}|${lido.valor}` });
     if (ok) novos++;
   }
   if (novos) { aviso(novos === 1 ? 'Chegou 1 movimento do banco' : `Chegaram ${novos} movimentos do banco`); render(); }
@@ -710,6 +724,14 @@ tela.addEventListener('submit', async ev => {
     D.salvarLocal({ configurado: true, eu: 'a' });
     aposSalvar('Pronto! Agora cadastre salários e contas fixas com “todo mês”.');
   }
+  else if (f.id === 'formBancos') {
+    const bancos = [...f.querySelectorAll('input[name=banco]:checked')].flatMap(i => i.value.split(','));
+    D.salvarLocal({ bancos });
+    // Tira da caixa de entrada o que veio de apps que não estão mais na lista
+    const nomes = new Set(bancos.map(p => BANCOS[p]));
+    D.salvarLocal({ caixaEntrada: D.get().local.caixaEntrada.filter(i => i.pacote ? bancos.includes(i.pacote) : (nomes.has(i.banco) || !i.banco || i.banco === 'App')) });
+    aposSalvar(bancos.length ? 'Bancos salvos' : 'Leitura pausada: nenhum banco marcado');
+  }
   else if (f.id === 'formNomes') {
     D.salvarCfg({ pessoaA: v.pessoaA.trim(), pessoaB: v.pessoaB.trim() });
     D.salvarLocal({ eu: v.eu });
@@ -777,6 +799,13 @@ window.addEventListener('caixa:sincronizou', () => {
 
 // ---------- partida ----------
 A.confirmarQueAbriu();
+(() => { // limpa da caixa de entrada o que veio de apps fora da lista de bancos
+  const bancos = D.get().local.bancos || ['com.nu.production'];
+  const nomes = new Set(bancos.map(p => BANCOS[p]));
+  const caixa = D.get().local.caixaEntrada;
+  const fica = caixa.filter(i => i.pacote ? bancos.includes(i.pacote) : (nomes.has(i.banco) || i.banco === 'App'));
+  if (fica.length !== caixa.length) D.salvarLocal({ caixaEntrada: fica });
+})();
 render();
 setTimeout(() => A.procurar({ avisar: aviso }), 3000);
 if (S.configurado()) S.ligarAutomatico();

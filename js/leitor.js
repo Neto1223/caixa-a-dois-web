@@ -2,7 +2,7 @@
 // É de propósito genérico: os bancos mudam o texto com frequência, então procuramos
 // padrões comuns ("compra aprovada", "Pix recebido"...) em vez de um formato fixo por banco.
 
-const BANCOS = {
+export const BANCOS = {
   'com.nu.production': 'Nubank',
   'com.itau': 'Itaú',
   'com.itau.pf': 'Itaú',

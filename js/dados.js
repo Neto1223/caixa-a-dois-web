@@ -37,6 +37,7 @@ function vazio() {
     local: {
       eu: 'a', // quem está usando este celular: 'a' ou 'b'
       caixaEntrada: [], // movimentações lidas das notificações esperando confirmação
+      bancos: ['com.nu.production'], // apps cujas notificações viram lançamentos (padrão: só Nubank)
       vistos: [], // impressões digitais de notificações já processadas
       sync: { url: '', chave: '', casa: '', email: '', sessao: null, ultimoPull: 0 },
       sujos: [], // ids que precisam subir
