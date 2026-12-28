@@ -631,3 +631,83 @@ main { padding-top: 8px; }
 .marmita > b small { color: var(--suave); font-weight: 600; }
 .marmita .item-ref { display: block; }
 .trocas-faixa { font-size: 13px; line-height: 1.5; background: var(--fundo); border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; }
+
+/* =================== Temas festivos =================== */
+.festivo-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 4; }
+.temas-festivos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tema-card { text-align: left; border: 2px solid var(--borda); border-radius: 18px; padding: 12px; font: inherit; color: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.tema-card span { font-size: 26px; }
+.tema-card b { font-size: 15px; }
+.tema-card small { font-size: 12px; opacity: .9; line-height: 1.3; }
+.tema-card.natal { background: linear-gradient(135deg, #b3122b, #7e0d1f 60%, #1d6b3a); }
+.tema-card.advento { background: linear-gradient(135deg, #5b2a86, #3a1a5c 60%, #b8902a); }
+.tema-card.ativo { border-color: #f2c94c; box-shadow: 0 0 0 3px rgba(242,201,76,.35); }
+
+/* ----- Natal: creme quente, vermelho, verde pinheiro e dourado ----- */
+:root[data-tema="natal"] {
+  --fundo: #fbf4ea; --cartao: #fffaf3; --cartao2: #f6e8d6; --borda: #ecd7bf; --texto: #2b1510; --suave: #7a5a4c;
+  --verde: #1d6b3a; --verde-escuro: #d9efdc; --sobre-verde: #fff; --campo: #fffdf8; --campo-borda: #e6cdb0; --barra: #fffaf3;
+  --lima: #c4162f; --lima-forte: #d81e3a; --lima-claro: #f7c9cf; --noite: #fff; --creme: #fff;
+  --c-verde: #1d6b3a; --c-verde-claro: #d9efdc;
+  --sombra: 0 1px 2px rgba(80,20,10,.06), 0 4px 14px rgba(80,20,10,.08);
+  color-scheme: light;
+}
+:root[data-tema="natal"] .heroi { background: radial-gradient(120% 140% at 100% 0%, rgba(242,201,76,.55) 0%, rgba(242,201,76,0) 50%), linear-gradient(135deg, #8e0f22 0%, #c4162f 55%, #1d6b3a 130%); box-shadow: 0 10px 26px rgba(150,20,40,.3); color: #fff; }
+:root[data-tema="natal"] .heroi::before { content: "❄"; position: absolute; right: 16px; top: 10px; font-size: 22px; opacity: .55; }
+:root[data-tema="natal"] .seg-area button[data-area="vida"].ativa { background: #1d6b3a; }
+:root[data-tema="natal"] .cartao { border-top: 3px solid transparent; border-image: repeating-linear-gradient(90deg, #c4162f 0 14px, #fff 14px 20px, #1d6b3a 20px 34px, #fff 34px 40px) 3 0 0 0; }
+:root[data-tema="natal"] .abas button.mais svg { background: linear-gradient(135deg, #d81e3a, #8e0f22); color: #fff; box-shadow: 0 6px 16px rgba(196,22,47,.4); }
+:root[data-tema="natal"] .ola h1::after { content: " 🎅"; }
+#luzes-natal { position: fixed; top: 0; left: 0; right: 0; height: 18px; z-index: 7; pointer-events: none; display: flex; justify-content: space-around; padding: 0 6px;
+  background: radial-gradient(ellipse at 50% -30%, transparent 60%, transparent 61%), linear-gradient(#3b2a1e, #3b2a1e) 0 4px / 100% 1.5px no-repeat; }
+#luzes-natal i { width: 8px; height: 11px; margin-top: 5px; border-radius: 50% 50% 45% 45%; background: hsl(calc(var(--i) * 85), 85%, 55%); box-shadow: 0 0 8px hsl(calc(var(--i) * 85), 90%, 60%); }
+:root[data-anim="on"] #luzes-natal i { animation: pisca 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * -0.27s); }
+@keyframes pisca { 50% { opacity: .25; box-shadow: none; } }
+:root[data-tema="natal"] .areas { padding-top: calc(22px + env(safe-area-inset-top)); }
+.faixa-natal { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 16px; color: #fff; font-weight: 700; font-size: 14px;
+  background: linear-gradient(90deg, #1d6b3a, #c4162f); box-shadow: 0 6px 16px rgba(29,107,58,.25); }
+.faixa-natal p { margin: 0; flex: 1; text-align: center; }
+.faixa-natal span { font-size: 22px; }
+:root[data-anim="on"] .faixa-natal .arvore { animation: balanca 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+:root[data-anim="on"] .faixa-natal .presente { animation: pula 1.8s ease-in-out infinite; }
+@keyframes balanca { 50% { transform: rotate(-8deg); } }
+@keyframes pula { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } }
+
+/* ----- Advento: roxo litúrgico, rosa do 3º domingo e dourado ----- */
+:root[data-tema="advento"] {
+  --fundo: #f6f1fa; --cartao: #fdfbff; --cartao2: #ece2f6; --borda: #ddd0ec; --texto: #24123a; --suave: #6c5a80;
+  --verde: #5b2a86; --verde-escuro: #e9dcf6; --sobre-verde: #fff; --campo: #fefcff; --campo-borda: #d6c6e8; --barra: #fdfbff;
+  --lima: #6b2fa0; --lima-forte: #7d3bb8; --lima-claro: #ddc8f2; --noite: #fff; --creme: #fff8e6;
+  --c-verde: #5b2a86; --c-verde-claro: #e9dcf6;
+  --sombra: 0 1px 2px rgba(40,10,70,.06), 0 4px 14px rgba(40,10,70,.08);
+  color-scheme: light;
+}
+:root[data-tema="advento"] .heroi { background: radial-gradient(90% 120% at 100% 0%, rgba(232,190,80,.6) 0%, rgba(232,190,80,0) 50%), linear-gradient(135deg, #2e1248 0%, #5b2a86 60%, #7d3bb8 100%); box-shadow: 0 10px 26px rgba(60,20,100,.3); color: #fff8e6; }
+:root[data-tema="advento"] .heroi::before { content: "✦"; position: absolute; right: 18px; top: 8px; font-size: 26px; color: #f2d27a; text-shadow: 0 0 12px rgba(242,210,122,.9); }
+:root[data-anim="on"][data-tema="advento"] .heroi::before { animation: estrela 3s ease-in-out infinite; }
+@keyframes estrela { 50% { opacity: .55; transform: scale(.85); } }
+:root[data-tema="advento"] .seg-area button[data-area="vida"].ativa { background: #e5739d; }
+:root[data-tema="advento"] .abas button.mais svg { background: linear-gradient(135deg, #7d3bb8, #4a1f73); color: #fff; box-shadow: 0 6px 16px rgba(91,42,134,.4); }
+.coroa-advento { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 12px 14px; border-radius: 18px; color: #fff8e6; font-weight: 700; font-size: 13.5px;
+  background: linear-gradient(135deg, #2e1248, #5b2a86); box-shadow: 0 6px 16px rgba(60,20,100,.25); }
+.coroa-advento p { margin: 0; flex: 1; }
+.coroa { position: relative; display: flex; align-items: flex-end; gap: 5px; padding: 0 4px 6px; }
+.coroa .ramos { position: absolute; left: -2px; right: -2px; bottom: 0; height: 9px; border-radius: 9px; background: repeating-linear-gradient(90deg, #2f6b3a 0 6px, #3f8a4a 6px 10px); box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+.vela { position: relative; width: 9px; height: 26px; border-radius: 2px 2px 1px 1px; background: var(--cor); box-shadow: inset -2px 0 0 rgba(0,0,0,.15); }
+.vela.cristo { height: 32px; width: 10px; }
+.vela b { position: absolute; left: 50%; top: -11px; width: 7px; height: 11px; margin-left: -3.5px; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 70%, #fff6c8, #ffc23a 55%, #ff7a1a); opacity: 0; box-shadow: 0 0 10px 3px rgba(255,190,60,.6); }
+.vela.acesa b { opacity: 1; }
+:root[data-anim="on"] .vela.acesa b { animation: chama 1.2s ease-in-out infinite alternate; }
+.vela:nth-child(2) b { animation-delay: -.3s !important; } .vela:nth-child(3) b { animation-delay: -.6s !important; } .vela:nth-child(4) b { animation-delay: -.9s !important; }
+@keyframes chama { 0% { transform: scale(1, 1) rotate(-2deg); } 50% { transform: scale(.9, 1.12) rotate(2deg); } 100% { transform: scale(1.05, .95) rotate(-1deg); } }
+.calendario-advento { border: 2px solid #e8c56a; background: linear-gradient(180deg, #fffaf0, var(--cartao)); }
+.portas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.porta { aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--borda); background: var(--cartao2); color: var(--suave); font: inherit; font-weight: 800; font-size: 15px; }
+.porta.liberada { background: linear-gradient(135deg, #5b2a86, #7d3bb8); color: #fff8e6; border-color: transparent; cursor: pointer; }
+.porta.liberada.vista { background: linear-gradient(135deg, #b8902a, #e8c56a); color: #2e1248; }
+.porta.sel { outline: 3px solid #e5739d; outline-offset: 1px; }
+.porta.natal { grid-column: span 1; font-size: 18px; }
+.versiculo { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #f3ebfb; border-left: 4px solid #b8902a; }
+.versiculo b { color: #5b2a86; font-size: 13px; }
+.versiculo p { margin: 6px 0; font-size: 15.5px; line-height: 1.45; font-style: italic; color: #24123a; }
+.versiculo small { color: #6c5a80; font-size: 13px; }

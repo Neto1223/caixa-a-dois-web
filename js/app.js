@@ -1,25 +1,26 @@
-import * as D from './dados.js?v=1.14.2';
-import * as S from './sync.js?v=1.14.2';
-import * as N from './nativo.js?v=1.14.2';
-import * as A from './atualizador.js?v=1.14.2';
-import * as G from './guia.js?v=1.14.2';
-import * as R from './reserva.js?v=1.14.2';
-import * as F from './fatura.js?v=1.14.2';
-import * as M from './metas.js?v=1.14.2';
-import * as T from './tabela.js?v=1.14.2';
-import * as J from './jornada.js?v=1.14.2';
-import * as I from './icones.js?v=1.14.2';
-import * as V from './vale.js?v=1.14.2';
-import * as VI from './vida.js?v=1.14.2';
-import * as L from './lembretes.js?v=1.14.2';
-import * as NV from './novidades.js?v=1.14.2';
-import { definirSaldoHoje } from './guia.js?v=1.14.2';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.14.2';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.14.2';
+import * as D from './dados.js?v=1.15.0';
+import * as S from './sync.js?v=1.15.0';
+import * as N from './nativo.js?v=1.15.0';
+import * as A from './atualizador.js?v=1.15.0';
+import * as G from './guia.js?v=1.15.0';
+import * as R from './reserva.js?v=1.15.0';
+import * as F from './fatura.js?v=1.15.0';
+import * as M from './metas.js?v=1.15.0';
+import * as T from './tabela.js?v=1.15.0';
+import * as J from './jornada.js?v=1.15.0';
+import * as I from './icones.js?v=1.15.0';
+import * as V from './vale.js?v=1.15.0';
+import * as VI from './vida.js?v=1.15.0';
+import * as L from './lembretes.js?v=1.15.0';
+import * as NV from './novidades.js?v=1.15.0';
+import * as FE from './festivo.js?v=1.15.0';
+import { definirSaldoHoje } from './guia.js?v=1.15.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.15.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.15.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.14.2';
+} from './util.js?v=1.15.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -86,6 +87,10 @@ function itemMov(m, { mostrarData = true } = {}) {
 // ---------- DIÁRIO ----------
 const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
+function festivoTopo() {
+  const t = D.get().local.tema;
+  return t === 'natal' ? FE.faixaNatal() : t === 'advento' ? FE.coroa() : '';
+}
 function telaDiario() {
   const st = D.get();
   const h = hoje();
@@ -99,6 +104,7 @@ function telaDiario() {
   const aperto = k.diasNegativos > 0;
 
   return `
+  ${festivoTopo()}
   <div class="ola">
     <p>${maiuscula(dataLonga)}</p>
     <h1>${nome ? `Oi, ${e(nome)}! 👋` : 'Caixa a Dois'}</h1>
@@ -540,6 +546,12 @@ function telaCasa() {
       <button class="${st.local.tema !== 'escuro' ? 'ativo' : ''}" data-escolher-tema="claro">☀️ Claro</button>
       <button class="${st.local.tema === 'escuro' ? 'ativo' : ''}" data-escolher-tema="escuro">🌙 Escuro</button>
     </div></div>
+    <p class="grupo-marcas" style="margin-top:14px">Temas especiais ${NV.bolinha('temas')}</p>
+    <div class="temas-festivos">
+      <button class="tema-card natal ${st.local.tema === 'natal' ? 'ativo' : ''}" data-escolher-tema="natal"><span>🎄</span><b>Natal</b><small>Neve caindo, luzinhas e vermelho e verde</small></button>
+      <button class="tema-card advento ${st.local.tema === 'advento' ? 'ativo' : ''}" data-escolher-tema="advento"><span>🕯️</span><b>Advento</b><small>Coroa com velas, estrela e versículos do dia</small></button>
+    </div>
+    ${FE.ehFestivo(st.local.tema) ? `<label class="lemb" style="margin-top:8px"><input type="checkbox" data-animacao ${st.local.animacao !== false ? 'checked' : ''}><span><b>✨ Animação</b><small>${st.local.tema === 'natal' ? 'Neve caindo e luzinhas piscando' : 'Brilhos dourados e velas tremulando'}. Desligue se preferir o app parado ou para economizar bateria.</small></span></label>` : ''}
   </section>
 
   <section class="cartao">
@@ -812,9 +824,11 @@ async function puxarNotificacoes() {
 
 // ---------- render e eventos ----------
 function aplicarTema() {
-  const escuro = D.get().local.tema === 'escuro';
-  document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', escuro ? '#121803' : '#f4f8e4');
+  const t = D.get().local.tema;
+  const tema = ['escuro', 'natal', 'advento'].includes(t) ? t : 'claro';
+  document.documentElement.dataset.tema = tema;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', { escuro: '#121803', natal: '#a3172b', advento: '#4a1f73', claro: '#f4f8e4' }[tema]);
+  FE.aplicar(tema);
 }
 
 function render() {
@@ -831,7 +845,7 @@ function render() {
   const n = D.get().local.caixaEntrada.length;
   const selo = document.getElementById('seloCaixa');
   selo.hidden = !n; selo.textContent = n;
-  if (aba === 'ajustes') NV.marcar('lembretes');
+  if (aba === 'ajustes') { NV.marcar('lembretes'); NV.marcar('temas'); }
   NV.atualizarFixos();
   clearTimeout(render.lemb); render.lemb = setTimeout(() => { L.agendar().catch(() => {}); L.avisarJogo(aviso).catch(() => {}); }, 4000);
   if (aba === 'horizonte') ligarGrafico();
@@ -880,6 +894,8 @@ tela.addEventListener('click', async ev => {
   if (md) { D.salvarLocal({ modoPrevisao: md.dataset.modo }); render(); return; }
   const rv = ev.target.closest('[data-reserva]');
   if (rv && R.aoClicar(rv, { render })) return;
+  const fe = ev.target.closest(FE.SELETOR);
+  if (fe && FE.aoClicar(fe, { render })) return;
   const vi = ev.target.closest(VI.SELETOR);
   if (vi && VI.aoClicar(vi, { render, aviso })) return;
   const cs = ev.target.closest('[data-casar]');
@@ -1021,6 +1037,7 @@ tela.addEventListener('submit', async ev => {
 tela.addEventListener('change', async ev => {
   if (VI.aoMudar(ev.target)) return;
   const lb = ev.target.dataset;
+  if (ev.target.hasAttribute('data-animacao')) { D.salvarLocal({ animacao: ev.target.checked }); render(); aviso(ev.target.checked ? 'Animação ligada ✨' : 'Animação desligada'); return; }
   if (lb.lemb) { L.salvarConfig({ [lb.lemb]: ev.target.checked }); L.agendar({ forcar: true }); aviso(ev.target.checked ? 'Lembrete ligado' : 'Lembrete desligado'); return; }
   if (lb.lembValor) { L.salvarConfig({ [lb.lembValor]: ev.target.value }); L.agendar({ forcar: true }); render(); return; }
   if (lb.lembHora) { L.salvarConfig({ horarios: { ...L.config().horarios, [lb.lembHora]: ev.target.value } }); L.agendar({ forcar: true }); return; }
