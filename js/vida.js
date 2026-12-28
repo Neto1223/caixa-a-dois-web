@@ -1,14 +1,14 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.15.2';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.15.2';
-import { icone } from './icones.js?v=1.15.2';
-import * as EX from './exercicios.js?v=1.15.2';
-import * as PL from './planos.js?v=1.15.2';
-import * as NV from './novidades.js?v=1.15.2';
-import * as RPG from './rpg.js?v=1.15.2';
-import * as CA from './cardapios.js?v=1.15.2';
-import * as FE from './festivo.js?v=1.15.2';
+import * as D from './dados.js?v=1.16.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.16.0';
+import { icone } from './icones.js?v=1.16.0';
+import * as EX from './exercicios.js?v=1.16.0';
+import * as PL from './planos.js?v=1.16.0';
+import * as NV from './novidades.js?v=1.16.0';
+import * as RPG from './rpg.js?v=1.16.0';
+import * as CA from './cardapios.js?v=1.16.0';
+import * as FE from './festivo.js?v=1.16.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -149,9 +149,9 @@ function telaInicio() {
   const temCard = REFEICOES.some(([k]) => card[k]);
   const compras = doTipo('compra').filter(x => !x.feito).length;
   return `
-  ${D.get().local.tema === 'advento' ? FE.coroa() : D.get().local.tema === 'natal' ? FE.faixaNatal() : ''}
-  <div class="ola"><p>Para além do dinheiro</p><h1>Vida a dois ${D.get().local.tema === 'natal' ? '🎄' : D.get().local.tema === 'advento' ? '🕯️' : '🌱'}</h1></div>
-  ${D.get().local.tema === 'advento' ? FE.cartaoCalendario() : ''}
+  ${FE.faixa(FE.temaEfetivo())}
+  <div class="ola"><p>Para além do dinheiro</p><h1>Vida a dois ${({ natal: '🎄', advento: '🕯️', anonovo: '🎆', pascoa: '✝️', namorados: '💘', junina: '🌽', neon: '🌆', magia: '🏰' })[FE.temaEfetivo()] || '🌱'}</h1></div>
+  ${FE.temaEfetivo() === 'advento' ? FE.cartaoCalendario() : ''}
 
   <section class="cartao hoje-vida">
     <h2>${icone('calendario', 'tit')} Hoje, ${SEMANA_LONGA[ds]}</h2>

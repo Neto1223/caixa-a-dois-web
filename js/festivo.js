@@ -1,44 +1,130 @@
 // Temas festivos: Natal (neve e luzinhas) e Advento (coroa com velas, estrela e calendário com versículos).
 // Só aparência: funciona no app instalado e no PC sem baixar nada.
-import * as D from './dados.js?v=1.15.2';
-import { hojeISO, somaDias, escapar as e } from './util.js?v=1.15.2';
+import * as D from './dados.js?v=1.16.0';
+import { hojeISO, somaDias, escapar as e } from './util.js?v=1.16.0';
 
-export const FESTIVOS = ['natal', 'advento'];
+export const FESTIVOS = ['natal', 'advento', 'anonovo', 'pascoa', 'namorados', 'junina', 'neon', 'magia'];
 export const ehFestivo = t => FESTIVOS.includes(t);
+// Temas que vocês escolhem (os de data ligam sozinhos)
+// [id, emoji, nome, descrição, disponível até]
+export const ESCOLHA = [
+  ['neon', '🌆', 'Noite neon', 'Cidade grande à noite: rosa e azul neon e chuva brilhando', '2027-03-31'],
+  ['magia', '🏰', 'Escola de magia', 'Castelo à noite, velas flutuando e brilhos dourados', '2027-03-31'],
+];
+export const disponivel = id => { const t = ESCOLHA.find(x => x[0] === id); return !t || hojeISO() <= t[4]; };
+// Datas comemorativas: ligam sozinhas e voltam ao tema de vocês quando passam
+function pascoaDe(ano) { // algoritmo de Meeus/Jones/Butcher
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e2 = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e2 + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+}
+export function datasDoAno(ano) {
+  const p = pascoaDe(ano);
+  return [
+    ['anonovo', `${ano}-01-01`, `${ano}-01-01`, 'Ano Novo', '🎆'],
+    ['pascoa', somaDias(p, -1), somaDias(p, 1), 'Páscoa', '✝️'],
+    ['namorados', `${ano}-06-12`, `${ano}-06-12`, 'Dia dos Namorados', '💘'],
+    ['junina', `${ano}-06-13`, `${ano}-06-29`, 'Festa Junina', '🌽'],
+    ['advento', primeiroDomingoAdvento(ano), `${ano}-12-23`, 'Advento', '🕯️'],
+    ['natal', `${ano}-12-24`, `${ano}-12-26`, 'Natal', '🎄'],
+    ['anonovo', `${ano}-12-31`, `${ano}-12-31`, 'Ano Novo', '🎆'],
+  ];
+}
+export function temaDaData(h = hojeISO()) {
+  const d = datasDoAno(Number(h.slice(0, 4))).find(([, de, ate]) => h >= de && h <= ate);
+  return d ? { id: d[0], ate: d[2], nome: d[3], em: d[4] } : null;
+}
+export function proximasDatas(h = hojeISO(), n = 4) {
+  const ano = Number(h.slice(0, 4));
+  return [...datasDoAno(ano), ...datasDoAno(ano + 1)].filter(([, , ate]) => ate >= h).slice(0, n).map(([id, de, ate, nome, em]) => ({ id, de, ate, nome, em }));
+}
+// O tema que vale agora: a data comemorativa (se a troca automática estiver ligada) ou o escolhido
+export function temaEfetivo() {
+  const l = D.get().local;
+  const escolhido = l.tema === 'escuro' || (['neon', 'magia'].includes(l.tema) && disponivel(l.tema)) ? l.tema : 'claro';
+  const data = l.temaAuto !== false ? temaDaData() : null;
+  return data ? data.id : escolhido;
+}
 export const animando = () => D.get().local.animacao !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- Partículas (neve no Natal, brilhos dourados no Advento) ----------
 let tela = null, raf = 0, parts = [], tipoAtual = '';
 function parar() { cancelAnimationFrame(raf); raf = 0; tela?.remove(); tela = null; parts = []; tipoAtual = ''; }
+const CORES_FOGOS = ['#ffd166', '#ef476f', '#06d6a0', '#4cc9f0', '#f72585', '#ffffff'];
+const QTD = { natal: 90, advento: 40, anonovo: 0, pascoa: 30, namorados: 26, junina: 50, neon: 70, magia: 18 };
 function iniciar(tipo) {
   if (tela && tipoAtual === tipo) return;
   parar(); tipoAtual = tipo;
   tela = document.createElement('canvas'); tela.className = 'festivo-canvas'; tela.setAttribute('aria-hidden', 'true');
   document.body.appendChild(tela);
   const ctx = tela.getContext('2d'); const dpr = Math.min(2, devicePixelRatio || 1);
-  const medir = () => { tela.width = innerWidth * dpr; tela.height = innerHeight * dpr; };
+  const W = () => innerWidth, H = () => innerHeight;
+  const medir = () => { tela.width = W() * dpr; tela.height = H() * dpr; };
   medir(); addEventListener('resize', medir);
-  const n = tipo === 'natal' ? Math.round(Math.min(90, innerWidth / 6)) : Math.round(Math.min(40, innerWidth / 12));
-  const nova = (topo) => ({ x: Math.random() * innerWidth, y: topo ? -10 : Math.random() * innerHeight, r: tipo === 'natal' ? 1 + Math.random() * 2.6 : 0.8 + Math.random() * 1.8,
-    v: tipo === 'natal' ? 0.35 + Math.random() * 0.9 : 0.15 + Math.random() * 0.35, fase: Math.random() * 6.28, osc: 0.3 + Math.random() * 0.8 });
-  parts = Array.from({ length: n }, () => nova(false));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const nova = topo => {
+    const p = { x: rnd(0, W()), y: topo ? -12 : rnd(0, H()), fase: rnd(0, 6.28), osc: rnd(0.3, 1.1) };
+    if (tipo === 'natal') Object.assign(p, { r: rnd(1, 3.6), v: rnd(0.35, 1.25) });
+    else if (tipo === 'advento') Object.assign(p, { r: rnd(0.8, 2.6), v: rnd(0.15, 0.5) });
+    else if (tipo === 'pascoa') Object.assign(p, { r: rnd(3, 9), v: -rnd(0.15, 0.45), y: topo ? H() + 12 : rnd(0, H()) });
+    else if (tipo === 'namorados') Object.assign(p, { r: rnd(6, 13), v: -rnd(0.3, 0.8), y: topo ? H() + 14 : rnd(0, H()), cor: Math.random() < .5 ? '#e0457b' : '#ff8fb1' });
+    else if (tipo === 'junina') Object.assign(p, { r: rnd(3, 6), v: rnd(0.6, 1.4), cor: CORES_FOGOS[Math.floor(rnd(0, 5))], giro: rnd(0, 6.28) });
+    else if (tipo === 'neon') Object.assign(p, { r: rnd(8, 22), v: rnd(5, 9), cor: Math.random() < .5 ? 'rgba(255,60,180,' : 'rgba(60,220,255,' });
+    else if (tipo === 'magia') Object.assign(p, { r: rnd(5, 8), v: rnd(0.08, 0.2) * (Math.random() < .5 ? 1 : -1), base: rnd(40, H() - 120), y: 0 });
+    return p;
+  };
+  parts = Array.from({ length: Math.round((QTD[tipo] || 30) * Math.min(1, W() / 420)) }, () => nova(false));
+  const fogos = []; let proximo = 0;
   let t = 0;
+  const estrela = (r, pontas = 4, miolo = 0.32) => { ctx.beginPath(); for (let i = 0; i < pontas; i++) { const a = i * 2 * Math.PI / pontas; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + Math.PI / pontas) * r * miolo, Math.sin(a + Math.PI / pontas) * r * miolo); } ctx.closePath(); };
+  const coracao = r => { ctx.beginPath(); ctx.moveTo(0, r * 0.35); ctx.bezierCurveTo(-r, -r * 0.4, -r * 0.4, -r * 1.1, 0, -r * 0.45); ctx.bezierCurveTo(r * 0.4, -r * 1.1, r, -r * 0.4, 0, r * 0.35); ctx.fill(); };
   const passo = () => {
     t += 0.016;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
-    for (const p of parts) {
-      p.y += p.v; p.x += Math.sin(t * p.osc + p.fase) * 0.35;
-      if (p.y > innerHeight + 10) Object.assign(p, nova(true));
-      if (tipo === 'natal') {
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fillStyle = 'rgba(255,255,255,.92)';
-        ctx.shadowColor = 'rgba(150,170,200,.6)'; ctx.shadowBlur = 3; ctx.fill();
-      } else {
-        const brilho = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.5 + p.fase));
-        ctx.save(); ctx.translate(p.x, p.y); ctx.fillStyle = `rgba(222,178,60,${brilho})`; ctx.shadowColor = 'rgba(255,215,110,.9)'; ctx.shadowBlur = 6;
-        ctx.beginPath(); const r = p.r * 2.2;
-        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + Math.PI / 4) * r * 0.32, Math.sin(a + Math.PI / 4) * r * 0.32); }
-        ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W(), H());
+    if (tipo === 'anonovo') {
+      if (t > proximo) { proximo = t + rnd(0.5, 1.4); fogos.push({ x: rnd(W() * 0.15, W() * 0.85), y: H() + 5, vy: -rnd(6, 8.5), alvo: rnd(H() * 0.12, H() * 0.45), cor: CORES_FOGOS[Math.floor(rnd(0, 6))], estouro: null }); }
+      for (let i = fogos.length - 1; i >= 0; i--) {
+        const f = fogos[i];
+        if (!f.estouro) {
+          f.y += f.vy; f.vy *= 0.985;
+          ctx.fillStyle = f.cor; ctx.beginPath(); ctx.arc(f.x, f.y, 2, 0, 6.283); ctx.fill();
+          if (f.y <= f.alvo || f.vy > -1.2) f.estouro = Array.from({ length: 46 }, (_, k) => { const a = k / 46 * 6.283, v = rnd(1.4, 3.6); return { x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1 }; });
+        } else {
+          let vivas = 0;
+          for (const q of f.estouro) {
+            q.x += q.vx; q.y += q.vy; q.vy += 0.035; q.vx *= 0.985; q.vida -= 0.012;
+            if (q.vida <= 0) continue; vivas++;
+            ctx.globalAlpha = q.vida; ctx.fillStyle = f.cor; ctx.shadowColor = f.cor; ctx.shadowBlur = 6;
+            ctx.beginPath(); ctx.arc(q.x, q.y, 1.8, 0, 6.283); ctx.fill();
+          }
+          ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+          if (!vivas) fogos.splice(i, 1);
+        }
       }
+    }
+    for (const p of parts) {
+      if (tipo === 'magia') {
+        p.x += p.v; if (p.x < -20) p.x = W() + 20; if (p.x > W() + 20) p.x = -20;
+        const y = p.base + Math.sin(t * 0.6 + p.fase) * 14;
+        ctx.save(); ctx.translate(p.x, y);
+        ctx.fillStyle = '#f3ead2'; ctx.fillRect(-p.r * 0.35, 0, p.r * 0.7, p.r * 2.4);
+        const fl = 1 + Math.sin(t * 9 + p.fase) * 0.12;
+        ctx.fillStyle = 'rgba(255,200,90,.95)'; ctx.shadowColor = 'rgba(255,190,80,1)'; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.ellipse(0, -p.r * 0.55, p.r * 0.32, p.r * 0.6 * fl, 0, 0, 6.283); ctx.fill(); ctx.restore();
+        continue;
+      }
+      p.y += p.v;
+      if (tipo !== 'neon') p.x += Math.sin(t * p.osc + p.fase) * (tipo === 'namorados' || tipo === 'pascoa' ? 0.5 : 0.35);
+      if (p.y > H() + 20 || p.y < -30) Object.assign(p, nova(true));
+      ctx.save(); ctx.translate(p.x, p.y);
+      if (tipo === 'natal') { ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.283); ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.shadowColor = 'rgba(150,170,200,.6)'; ctx.shadowBlur = 3; ctx.fill(); }
+      else if (tipo === 'advento') { const b = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.5 + p.fase)); ctx.fillStyle = `rgba(222,178,60,${b})`; ctx.shadowColor = 'rgba(255,215,110,.9)'; ctx.shadowBlur = 6; estrela(p.r * 2.2); ctx.fill(); }
+      else if (tipo === 'pascoa') { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r); g.addColorStop(0, 'rgba(255,240,180,.7)'); g.addColorStop(1, 'rgba(255,240,180,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.283); ctx.fill(); }
+      else if (tipo === 'namorados') { ctx.globalAlpha = 0.75; ctx.fillStyle = p.cor; ctx.rotate(Math.sin(t + p.fase) * 0.3); coracao(p.r); }
+      else if (tipo === 'junina') { ctx.rotate(p.giro + t * 2); ctx.fillStyle = p.cor; ctx.fillRect(-p.r / 2, -p.r / 3, p.r, p.r * 0.66); }
+      else if (tipo === 'neon') { const g = ctx.createLinearGradient(0, -p.r, 0, 0); g.addColorStop(0, p.cor + '0)'); g.addColorStop(1, p.cor + '.8)'); ctx.strokeStyle = g; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(0, -p.r); ctx.lineTo(0, 0); ctx.stroke(); }
+      ctx.restore();
     }
     raf = requestAnimationFrame(passo);
   };
@@ -58,6 +144,26 @@ export function aplicar(tema) {
     document.body.prepend(luzes);
   }
   if (tema !== 'natal' && luzes) luzes.remove();
+  let band = document.getElementById('bandeirinhas');
+  if (tema === 'junina' && !band) {
+    band = document.createElement('div'); band.id = 'bandeirinhas'; band.setAttribute('aria-hidden', 'true');
+    band.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
+    document.body.prepend(band);
+  }
+  if (tema !== 'junina' && band) band.remove();
+}
+// Faixa no topo das telas iniciais
+export function faixa(tema, h = hojeISO()) {
+  if (tema === 'natal') return faixaNatal(h);
+  if (tema === 'advento') return coroa(h);
+  const ano = Number(h.slice(0, 4));
+  const f = {
+    anonovo: h.endsWith('12-31') ? ['🥂', `Hoje à meia-noite começa ${ano + 1}. Que seja um ano abençoado para vocês!`, '🎆'] : ['🎆', `Feliz ${ano}! Um ano novo cheio de conquistas a dois.`, '🥂'],
+    pascoa: ['✝️', 'Feliz Páscoa! Ele ressuscitou. Aleluia!', '🕊️'],
+    namorados: ['💘', 'Feliz Dia dos Namorados! Que tal um programa a dois hoje?', '🌹'],
+    junina: ['🌽', 'Arraiá! Mês de quentão sem álcool, pipoca e pé de moleque.', '🔥'],
+  }[tema];
+  return f ? `<div class="faixa-festa faixa-${tema}"><span class="i1">${f[0]}</span><p>${f[1]}</p><span class="i2">${f[2]}</span></div>` : '';
 }
 
 // ---------- Datas do Advento ----------

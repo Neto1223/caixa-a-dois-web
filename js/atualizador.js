@@ -2,8 +2,8 @@
 // O app confere um arquivo no Supabase de vocês; se houver versão nova, baixa em segundo plano
 // e ela passa a valer da próxima vez que o app for aberto. Se a versão nova não abrir direito,
 // o plugin volta sozinho para a anterior.
-import { SUPABASE_URL } from './config.js?v=1.15.2';
-import { VERSAO } from './versao.js?v=1.15.2';
+import { SUPABASE_URL } from './config.js?v=1.16.0';
+import { VERSAO } from './versao.js?v=1.16.0';
 
 const MANIFESTO = `${SUPABASE_URL}/storage/v1/object/public/atualizacoes/versao.json`;
 let cache = null;

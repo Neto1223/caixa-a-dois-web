@@ -711,3 +711,76 @@ main { padding-top: 8px; }
 .versiculo b { color: #5b2a86; font-size: 13px; }
 .versiculo p { margin: 6px 0; font-size: 15.5px; line-height: 1.45; font-style: italic; color: #24123a; }
 .versiculo small { color: #6c5a80; font-size: 13px; }
+
+/* ----- Base escura para Ano Novo, Neon e Magia ----- */
+:root[data-tema="anonovo"], :root[data-tema="neon"], :root[data-tema="magia"] {
+  --vermelho: #ff8a80; --vermelho-forte: #e5534b; --vermelho-fundo: #3a1715; --amarelo: #f2c14e; --aviso-fundo: #2a2410; --aviso-borda: #5b5a1d;
+  --azul-fundo: #13202d; --azul-borda: #2d4a6b; --azul-texto: #8cc4ff; --sombra: none; --linha-tabela: rgba(255,255,255,.07);
+  --c-laranja: #ff9a55; --c-laranja-claro: #3d2512; --c-rosa: #ff7aa8; --c-rosa-claro: #3d1626; --c-azul: #6eaaff; --c-azul-claro: #142a45;
+  --c-roxo: #a993ff; --c-roxo-claro: #261d45; --c-vermelho: #ff8a80; --c-vermelho-claro: #3d1715; --c-amarelo: #f2c14e; --c-amarelo-claro: #3a2e0d;
+  --c-cinza: #a8b3ad; --c-cinza-claro: #26302b; --noite: #10131f; color-scheme: dark;
+}
+/* Ano Novo: azul meia-noite e dourado */
+:root[data-tema="anonovo"] { --fundo: #0b1026; --cartao: #131a3a; --cartao2: #1b2450; --borda: #283368; --texto: #f4f1e6; --suave: #a9aed0; --verde: #f2c94c; --verde-escuro: #3a3214; --sobre-verde: #10131f;
+  --campo: #151d42; --campo-borda: #2e3a78; --barra: #0e1430; --lima: #f2c94c; --lima-forte: #ffd866; --c-verde: #f2c94c; --c-verde-claro: #3a3214; --creme: #fff; }
+:root[data-tema="anonovo"] .heroi { background: radial-gradient(100% 120% at 100% 0%, rgba(242,201,76,.55), rgba(242,201,76,0) 55%), linear-gradient(135deg, #1b2450, #0b1026 70%); color: #fff6dc; box-shadow: 0 10px 26px rgba(0,0,0,.4); }
+:root[data-tema="anonovo"] .heroi::before { content: "🎆"; position: absolute; right: 14px; top: 8px; font-size: 22px; }
+/* Neon: cidade grande à noite */
+:root[data-tema="neon"] { --fundo: #0d0518; --cartao: #170a2a; --cartao2: #22103d; --borda: #3a1a5e; --texto: #f5e9ff; --suave: #b9a3d6; --verde: #36e2ff; --verde-escuro: #0f3442; --sobre-verde: #0d0518;
+  --campo: #1a0c30; --campo-borda: #4a2378; --barra: #12071f; --lima: #ff3cb4; --lima-forte: #ff5cc4; --c-verde: #36e2ff; --c-verde-claro: #0f3442; --creme: #fff; }
+:root[data-tema="neon"] .btn:not(.contorno):not(.escuro):not(.perigo), :root[data-tema="neon"] .seg-area button.ativa, :root[data-tema="neon"] .modo-previsao .seg button.ativo { color: #fff; box-shadow: 0 0 12px rgba(255,60,180,.55); }
+:root[data-tema="neon"] .heroi { background: linear-gradient(160deg, #ff3cb4 0%, #7b2ff7 50%, #36e2ff 120%); color: #fff; box-shadow: 0 0 24px rgba(255,60,180,.45), 0 0 48px rgba(54,226,255,.2); }
+:root[data-tema="neon"] .ola h1 { color: #fff; text-shadow: 0 0 10px rgba(255,60,180,.8), 0 0 22px rgba(255,60,180,.4); }
+:root[data-tema="neon"] .cartao { border-color: #3a1a5e; box-shadow: inset 0 0 0 1px rgba(54,226,255,.08); }
+:root[data-tema="neon"] .seg-area button[data-area="vida"].ativa { background: #7b2ff7; }
+:root[data-anim="on"][data-tema="neon"] .ola h1 { animation: neonpisca 5s infinite; }
+@keyframes neonpisca { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .4; } 94% { opacity: 1; } 96% { opacity: .55; } }
+/* Magia: castelo à noite, pergaminho e dourado */
+:root[data-tema="magia"] { --fundo: #0f1424; --cartao: #171d33; --cartao2: #20284a; --borda: #2f3963; --texto: #f3ead2; --suave: #b3ad98; --verde: #d9b25c; --verde-escuro: #3a3017; --sobre-verde: #0f1424;
+  --campo: #1a2140; --campo-borda: #39447a; --barra: #121830; --lima: #a3242f; --lima-forte: #b72d38; --c-verde: #d9b25c; --c-verde-claro: #3a3017; --creme: #fff; }
+:root[data-tema="magia"] body { font-family: Georgia, "Times New Roman", serif; }
+:root[data-tema="magia"] .btn:not(.contorno):not(.escuro):not(.perigo), :root[data-tema="magia"] .seg-area button.ativa, :root[data-tema="magia"] .modo-previsao .seg button.ativo { color: #f3ead2; }
+:root[data-tema="magia"] .heroi { background: radial-gradient(80% 100% at 85% 0%, rgba(217,178,92,.45), rgba(217,178,92,0) 60%), linear-gradient(160deg, #2a1f3d, #121a33 70%); color: #f3ead2; border: 1px solid #5b4a2a; }
+:root[data-tema="magia"] .heroi::before { content: "🏰"; position: absolute; right: 14px; top: 8px; font-size: 24px; opacity: .85; }
+:root[data-tema="magia"] .ola h1 { color: #e9cf8c; }
+:root[data-tema="magia"] .seg-area button[data-area="vida"].ativa { background: #2f5a3a; }
+/* Páscoa: luz, branco e dourado */
+:root[data-tema="pascoa"] { --fundo: #fbf7ec; --cartao: #fffdf7; --cartao2: #f4ecd6; --borda: #eadfc0; --texto: #2c2414; --suave: #7b6f55; --verde: #8a6d1d; --verde-escuro: #f3e7c2; --sobre-verde: #fff;
+  --lima: #c9a227; --lima-forte: #d8b13a; --noite: #fff; --c-verde: #6b8e3d; --c-verde-claro: #e6efd6; color-scheme: light; }
+:root[data-tema="pascoa"] .heroi { background: radial-gradient(90% 120% at 50% -10%, rgba(255,247,210,.95), rgba(255,247,210,0) 60%), linear-gradient(135deg, #b38b1e, #d8b13a 60%, #9c7b2a); color: #fffdf3; }
+:root[data-tema="pascoa"] .heroi::before { content: "✝"; position: absolute; right: 18px; top: 6px; font-size: 26px; color: #fffdf3; text-shadow: 0 0 12px rgba(255,255,220,.9); }
+/* Namorados: rosa e vermelho */
+:root[data-tema="namorados"] { --fundo: #fff2f5; --cartao: #fffafb; --cartao2: #fde1e8; --borda: #f6cdd8; --texto: #3a0f1c; --suave: #8a5566; --verde: #c2185b; --verde-escuro: #fcd9e4; --sobre-verde: #fff;
+  --lima: #e0457b; --lima-forte: #ec5a8e; --noite: #fff; --c-verde: #c2185b; --c-verde-claro: #fcd9e4; color-scheme: light; }
+:root[data-tema="namorados"] .heroi { background: linear-gradient(135deg, #c2185b, #e0457b 60%, #ff8fb1); color: #fff; }
+:root[data-tema="namorados"] .heroi::before { content: "💞"; position: absolute; right: 14px; top: 8px; font-size: 22px; }
+/* Festa Junina: laranja, amarelo e bandeirinhas */
+:root[data-tema="junina"] { --fundo: #fff6e6; --cartao: #fffbf2; --cartao2: #fde9c4; --borda: #f2d6a0; --texto: #3a2108; --suave: #85633b; --verde: #c2410c; --verde-escuro: #fde3c8; --sobre-verde: #fff;
+  --lima: #e8590c; --lima-forte: #f76707; --noite: #fff; --c-verde: #2f9e44; --c-verde-claro: #d3f9d8; color-scheme: light; }
+:root[data-tema="junina"] .heroi { background: linear-gradient(135deg, #c2410c, #f08c00 60%, #fab005); color: #fff; }
+:root[data-tema="junina"] .heroi::before { content: "🔥"; position: absolute; right: 14px; top: 8px; font-size: 22px; }
+:root[data-tema="junina"] .areas { padding-top: calc(26px + env(safe-area-inset-top)); }
+#bandeirinhas { position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 7; pointer-events: none; display: flex; justify-content: space-around; border-top: 2px solid #8a5a2b; }
+#bandeirinhas i { width: 18px; height: 20px; background: hsl(calc(var(--i) * 67), 80%, 55%); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); transform-origin: 50% 0; }
+:root[data-anim="on"] #bandeirinhas i { animation: bandeira 2.2s ease-in-out infinite; animation-delay: calc(var(--i) * -0.3s); }
+@keyframes bandeira { 50% { transform: rotate(7deg); } }
+/* Faixas das datas */
+.faixa-festa { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 16px; color: #fff; font-weight: 700; font-size: 14px; }
+.faixa-festa p { margin: 0; flex: 1; text-align: center; }
+.faixa-festa span { font-size: 22px; }
+.faixa-anonovo { background: linear-gradient(90deg, #1b2450, #3a2f0e); border: 1px solid #f2c94c; }
+.faixa-pascoa { background: linear-gradient(90deg, #b38b1e, #d8b13a); }
+.faixa-namorados { background: linear-gradient(90deg, #c2185b, #ff8fb1); }
+.faixa-junina { background: linear-gradient(90deg, #c2410c, #fab005); }
+:root[data-anim="on"] .faixa-festa .i1 { animation: pula 1.8s ease-in-out infinite; }
+:root[data-anim="on"] .faixa-festa .i2 { animation: balanca 2.4s ease-in-out infinite; }
+/* Cartões de escolha e datas */
+.tema-card.neon { background: linear-gradient(135deg, #ff3cb4, #7b2ff7 60%, #36e2ff); }
+.tema-card.magia { background: linear-gradient(135deg, #2a1f3d, #121a33 60%, #8a6d2b); }
+.tema-card .ate { font-style: normal; font-size: 11px; margin-top: 4px; background: rgba(0,0,0,.25); align-self: flex-start; padding: 2px 8px; border-radius: 99px; }
+.tema-agora { display: flex; gap: 10px; align-items: center; margin: 8px 0; padding: 10px 12px; border-radius: 14px; background: var(--cartao2); font-size: 13.5px; }
+.tema-agora > :first-child { font-size: 22px; }
+.prox-datas { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.prox-datas li { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 8px 10px; border-radius: 12px; background: var(--fundo); font-size: 13px; align-items: center; }
+.prox-datas span { grid-row: span 2; font-size: 20px; }
+.prox-datas small { color: var(--suave); font-size: 11.5px; }
