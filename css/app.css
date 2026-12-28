@@ -148,3 +148,10 @@ dialog h2 { margin-bottom: 12px; }
 .barra-cat .cabeca-lista { margin-bottom: 4px; font-size: 14px; }
 .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--suave); }
 .check input { width: auto; }
+
+/* Modo da previsão */
+.modo-previsao { margin: 4px 0 12px; }
+.modo-previsao .seg { display: inline-flex; background: var(--cartao2); border-radius: 99px; padding: 3px; gap: 2px; }
+.modo-previsao .seg button { background: none; border: 0; color: var(--suave); font: inherit; font-size: 14px; font-weight: 600; padding: 7px 14px; border-radius: 99px; cursor: pointer; }
+.modo-previsao .seg button.ativo { background: var(--verde); color: #06130d; }
+.modo-previsao .dica { margin: 6px 2px 0; }

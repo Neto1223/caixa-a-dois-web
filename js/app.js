@@ -136,6 +136,7 @@ function telaDiario() {
     </form>
   </section>
 
+  ${M.seletorModo()}
   <div class="kpis">
     <div class="kpi"><small>Fecha ${mesAno(k.fimMesQueVem.data)}</small><strong class="${k.fimMesQueVem.saldo < 0 ? 'neg' : ''}">${reais(k.fimMesQueVem.saldo)}</strong><span>saldo previsto</span></div>
     <div class="kpi"><small>Ponto mais baixo</small><strong class="${k.pontoMaisBaixo.saldo < 0 ? 'neg' : ''}">${reais(k.pontoMaisBaixo.saldo)}</strong><span>${dataCurta(k.pontoMaisBaixo.data)}</span></div>
@@ -201,6 +202,7 @@ function telaHorizonte() {
   return `
   <div class="topo"><div><h1>Horizonte</h1><p class="sub">Como o saldo vai andar, dia a dia, com tudo o que já está previsto.</p></div></div>
   ${G.dica('horizonte')}
+  ${M.seletorModo()}
   <div class="btns">${[30, 90, 180, 365].map(n => `<button class="chip ${n === janelaHorizonte ? 'feito' : ''}" data-janela="${n}">${n} dias</button>`).join('')}</div>
   <section class="cartao">
     <div class="grafico" id="grafico">${grafico(pts)}<div class="dica-graf" id="dicaGraf"></div></div>
@@ -675,6 +677,8 @@ tela.addEventListener('click', async ev => {
   if (g && G.aoClicar(g, { render, aviso })) return;
   const fx = ev.target.closest('[data-fatura-outra],[data-fatura-escolher]');
   if (fx && FT.aoClicar(fx)) return;
+  const md = ev.target.closest('[data-modo]');
+  if (md) { D.salvarLocal({ modoPrevisao: md.dataset.modo }); render(); return; }
   const rv = ev.target.closest('[data-reserva]');
   if (rv && R.aoClicar(rv, { render })) return;
   const t = ev.target.closest('[data-tipo],[data-ir],[data-editar],[data-feito],[data-caixa-ok],[data-caixa-fora],[data-caixa-editar],[data-mes],[data-janela],[data-acao]');
