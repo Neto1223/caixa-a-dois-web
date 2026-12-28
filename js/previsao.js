@@ -28,6 +28,7 @@ export function ocorrencias(l, de, ate) {
       recorrente: l.repetir !== 'once',
       repetir: l.repetir,
       origem: l.origem || 'manual',
+      meio: l.meio || '',
     });
   };
 
@@ -59,10 +60,15 @@ export function ocorrencias(l, de, ate) {
   return out;
 }
 
-export function movimentos(lancamentos, de, ate) {
+// Compra no cartão de crédito não mexe no saldo da conta: ela é paga depois, pela fatura.
+export const noCartao = l => l.tipo === 'saida' && l.meio === 'credito';
+
+// Movimentos da conta (padrão) ou, com { cartao: true }, só as compras no crédito.
+export function movimentos(lancamentos, de, ate, { cartao = false } = {}) {
   const todos = [];
   for (const l of lancamentos) {
     if (l.apagado) continue;
+    if (noCartao(l) !== cartao) continue;
     todos.push(...ocorrencias(l, de, ate));
   }
   todos.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.valor - b.valor));
@@ -121,7 +127,9 @@ export function indicadores(cfg, lancamentos, hoje, extras = []) {
 // Resumo de um mês: entradas, saídas, por categoria e por pessoa.
 export function resumoMes(lancamentos, inicio, fim) {
   const movs = movimentos(lancamentos, inicio, fim);
-  const r = { entradas: 0, saidas: 0, guardado: 0, porCategoria: {}, porQuem: {}, movimentos: movs };
+  const cartao = movimentos(lancamentos, inicio, fim, { cartao: true });
+  const r = { entradas: 0, saidas: 0, guardado: 0, porCategoria: {}, porQuem: {}, movimentos: movs,
+    noCartao: cartao.reduce((s, m) => s - m.valor, 0), comprasCartao: cartao };
   for (const m of movs) {
     // Ir e voltar da reserva não é gasto nem renda: só dinheiro mudando de lugar.
     if (m.categoria === 'Reserva') { r.guardado -= m.valor; continue; }

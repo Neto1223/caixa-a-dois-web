@@ -7,7 +7,7 @@ import * as R from './reserva.js';
 import * as F from './fatura.js';
 import * as M from './metas.js';
 import { definirSaldoHoje } from './guia.js';
-import { lerNotificacao, BANCOS } from './leitor.js';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js';
 import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
@@ -47,19 +47,27 @@ function opcoesCategoria(sel) {
   return `<option value="">sem categoria</option>` + cats().map(c => `<option ${c.nome === sel ? 'selected' : ''}>${e(c.nome)}</option>`).join('');
 }
 
+// "Como foi pago": crédito vai para a fatura e não mexe no saldo da conta.
+function opcoesMeio(sel = '', tipo = 'saida') {
+  const ops = tipo === 'entrada'
+    ? [['', 'Na conta'], ['pix', 'Pix']]
+    : [['', 'Na conta (não sei)'], ['pix', 'Pix'], ['debito', 'Débito'], ['credito', 'Crédito (vai para a fatura)'], ['boleto', 'Boleto'], ['dinheiro', 'Dinheiro']];
+  return ops.map(([v, n]) => `<option value="${v}" ${v === (sel || '') ? 'selected' : ''}>${n}</option>`).join('');
+}
+
 function opcoesQuem(sel) {
   return ['casal', 'a', 'b'].map(q => `<option value="${q}" ${q === sel ? 'selected' : ''}>${e(D.nomeDe(q))}</option>`).join('');
 }
 
 function itemMov(m, { mostrarData = true } = {}) {
   const feito = m.data <= hoje();
-  const det = [mostrarData ? dataCurta(m.data) : '', m.categoria, m.quem !== 'casal' ? D.nomeDe(m.quem) : '', m.recorrente ? (m.repetir === 'mensal' ? 'todo mês' : 'parcela') : '', m.origem === 'notificacao' ? 'via notificação' : '']
+  const det = [mostrarData ? dataCurta(m.data) : '', m.categoria, m.quem !== 'casal' ? D.nomeDe(m.quem) : '', m.recorrente ? (m.repetir === 'mensal' ? 'todo mês' : 'parcela') : '', m.meio ? (m.meio === 'credito' && m.valor < 0 ? 'crédito · vai para a fatura' : NOMES_MEIO[m.meio]) : '', m.origem === 'notificacao' ? 'via notificação' : '']
     .filter(Boolean).join(' · ');
   return `<li>
     <div class="info" data-editar="${e(m.id)}" data-occ="${e(m.dataOriginal)}">
       <b>${e(m.descricao)}</b><small>${e(det)}</small>
     </div>
-    <span class="valor ${m.valor > 0 ? 'pos' : ''}">${reais(m.valor, { sinal: true })}</span>
+    <span class="valor ${m.valor > 0 ? 'pos' : ''} ${m.meio === 'credito' && m.valor < 0 ? 'cartao' : ''}">${reais(m.valor, { sinal: true })}</span>
     ${feito ? `<span class="chip feito">✓ feito</span>` : `<button class="chip" data-feito="${e(m.id)}" data-occ="${e(m.dataOriginal)}" title="Marcar como feito hoje">previsto</button>`}
   </li>`;
 }
@@ -69,7 +77,7 @@ function telaDiario() {
   const st = D.get();
   const h = hoje();
   const k = indicadores(st.cfg, M.comPrevisao(D.lista(), h), h);
-  const movsHoje = movimentos(D.lista(), h, h);
+  const movsHoje = [...movimentos(D.lista(), h, h), ...movimentos(D.lista(), h, h, { cartao: true })];
   const proximos = movimentos(D.lista(), somaDias(h, 1), somaDias(h, 45)).slice(0, 15);
   const caixa = st.local.caixaEntrada;
 
@@ -92,7 +100,7 @@ function telaDiario() {
       <li>
         <div class="info" data-caixa-editar="${e(i.id)}">
           <b>${e(i.descricao)}</b>
-          <small>${e([dataCurta(i.data), i.banco, i.categoria || 'sem categoria'].join(' · '))}${i.confianca === 'baixa' ? ' · confira se entrou ou saiu' : ''}</small>
+          <small>${e([dataCurta(i.data), i.banco, i.meio ? (i.meio === 'credito' && i.tipo === 'saida' ? 'crédito · vai para a fatura' : NOMES_MEIO[i.meio]) : '', i.categoria || 'sem categoria'].filter(Boolean).join(' · '))}${i.confianca === 'baixa' ? ' · confira se entrou ou saiu' : ''}</small>
           <div class="original">“${e(i.textoOriginal.slice(0, 120))}”</div>
         </div>
         <span class="valor ${i.tipo === 'entrada' ? 'pos' : ''}">${reais(i.tipo === 'entrada' ? i.valor : -i.valor, { sinal: true })}</span>
@@ -121,6 +129,9 @@ function telaDiario() {
       </div>
       <div class="linha l-2">
         <div><label for="nQuem">De quem</label><select id="nQuem" name="quem">${opcoesQuem('casal')}</select></div>
+        <div><label for="nMeio">Como foi pago</label><select id="nMeio" name="meio">${opcoesMeio('', tipoNovo)}</select></div>
+      </div>
+      <div class="linha l-2">
         <div><label for="nRep">Repetir</label>
           <select id="nRep" name="repetir">
             <option value="once">só desta vez</option>
@@ -308,6 +319,9 @@ function telaMes() {
   </div>
   ${r.guardado ? `<p class="dica" style="margin:-4px 0 12px">Guardado na reserva neste mês: <b>${reais(r.guardado)}</b> (não conta como gasto).</p>` : ''}
   ${M.cartaoNumeros(ini)}
+  ${r.noCartao ? `<section class="cartao"><div class="cabeca-lista"><h2>No cartão de crédito</h2><strong>${reais(r.noCartao)}</strong></div>
+    <p class="sub" style="margin:-4px 0 8px">Compras anotadas no crédito neste mês. Não saem do saldo agora: entram na fatura. Para não contar duas vezes, a fatura de verdade continua vindo pelo importador ou pela estimativa.</p>
+    <ul class="lista">${r.comprasCartao.slice(-8).reverse().map(m => itemMov(m)).join('')}</ul></section>` : ''}
 
   <section class="cartao">
     <h2>Por categoria</h2>
@@ -528,7 +542,8 @@ function abrirEdicao(id, dataOriginal) {
         <div><label>Data</label><input type="date" name="data" value="${dataOcc}"></div>
         <div><label>Categoria</label><select name="categoria">${opcoesCategoria(l.categoria)}</select></div>
       </div>
-      <div class="linha"><div><label>De quem</label><select name="quem">${opcoesQuem(l.quem)}</select></div></div>
+      <div class="linha l-2"><div><label>De quem</label><select name="quem">${opcoesQuem(l.quem)}</select></div>
+        <div><label>Como foi pago</label><select name="meio">${opcoesMeio(l.meio, l.tipo)}</select></div></div>
       <div class="btns">
         ${recorrente
           ? `<button class="btn" value="so-esta">Salvar só esta</button><button class="btn contorno" value="todas">Salvar para todas</button>`
@@ -552,13 +567,13 @@ function abrirEdicao(id, dataOriginal) {
     const v = Object.fromEntries(new FormData(f));
     const valor = paraCentavos(v.valor);
     if (acao === 'salvar') {
-      D.salvarLancamento({ id, tipo: v.tipo, descricao: v.descricao.trim() || l.descricao, valor, data: v.data, categoria: v.categoria, quem: v.quem });
+      D.salvarLancamento({ id, tipo: v.tipo, descricao: v.descricao.trim() || l.descricao, valor, data: v.data, categoria: v.categoria, quem: v.quem, meio: v.meio || '' });
       aposSalvar('Salvo');
     } else if (acao === 'so-esta') {
       D.ajustarOcorrencia(id, dataOriginal, { data: v.data, valor });
       aposSalvar('Só esta ocorrência foi alterada');
     } else if (acao === 'todas') {
-      const base = { id, tipo: v.tipo, descricao: v.descricao.trim() || l.descricao, categoria: v.categoria, quem: v.quem };
+      const base = { id, tipo: v.tipo, descricao: v.descricao.trim() || l.descricao, categoria: v.categoria, quem: v.quem, meio: v.meio || '' };
       base.valor = l.repetir === 'parcelas' ? valor * l.parcelas : valor;
       D.salvarLancamento(base);
       aposSalvar('Atualizado em todas as ocorrências');
@@ -596,7 +611,8 @@ function abrirEdicaoCaixa(idCaixa) {
         <div><label>Data</label><input type="date" name="data" value="${i.data}"></div>
         <div><label>Categoria</label><select name="categoria">${opcoesCategoria(i.categoria)}</select></div>
       </div>
-      <div class="linha"><div><label>De quem</label><select name="quem">${opcoesQuem(D.get().local.eu)}</select></div></div>
+      <div class="linha l-2"><div><label>De quem</label><select name="quem">${opcoesQuem(D.get().local.eu)}</select></div>
+        <div><label>Como foi pago</label><select name="meio">${opcoesMeio(i.meio, i.tipo)}</select></div></div>
       <div class="btns"><button class="btn" value="ok">Confirmar</button><button class="btn escuro" value="fechar">Fechar</button><button class="btn perigo" value="ignorar">Ignorar</button></div>
     </form>`;
   folha.showModal();
@@ -609,7 +625,7 @@ function abrirEdicaoCaixa(idCaixa) {
   f.onsubmit = (ev) => {
     const v = Object.fromEntries(new FormData(f));
     if (ev.submitter?.value === 'ok') {
-      D.salvarLancamento({ tipo: v.tipo, descricao: v.descricao, valor: paraCentavos(v.valor), data: v.data, categoria: v.categoria, quem: v.quem, origem: 'notificacao' });
+      D.salvarLancamento({ tipo: v.tipo, descricao: v.descricao, valor: paraCentavos(v.valor), data: v.data, categoria: v.categoria, quem: v.quem, meio: v.tipo === 'entrada' && v.meio === 'credito' ? '' : v.meio, origem: 'notificacao' });
       D.tirarDaCaixa(idCaixa);
       aposSalvar('Anotado');
     } else if (ev.submitter?.value === 'ignorar') {
@@ -622,7 +638,7 @@ function abrirEdicaoCaixa(idCaixa) {
 function confirmarDaCaixa(idCaixa) {
   const i = D.get().local.caixaEntrada.find(x => x.id === idCaixa);
   if (!i) return;
-  D.salvarLancamento({ tipo: i.tipo, descricao: i.descricao, valor: i.valor, data: i.data, categoria: i.categoria, quem: D.get().local.eu, origem: 'notificacao' });
+  D.salvarLancamento({ tipo: i.tipo, descricao: i.descricao, valor: i.valor, data: i.data, categoria: i.categoria, quem: D.get().local.eu, meio: i.meio || '', origem: 'notificacao' });
   D.tirarDaCaixa(idCaixa);
 }
 
@@ -753,7 +769,7 @@ tela.addEventListener('submit', async ev => {
     const valor = paraCentavos(v.valor);
     if (!valor) { aviso('Coloque um valor'); return; }
     D.salvarLancamento({
-      tipo: tipoNovo, descricao: v.descricao.trim(), valor, data: v.data, categoria: v.categoria, quem: v.quem,
+      tipo: tipoNovo, descricao: v.descricao.trim(), valor, data: v.data, categoria: v.categoria, quem: v.quem, meio: v.meio || '',
       repetir: v.repetir, parcelas: v.repetir === 'parcelas' ? Math.max(2, Number(v.parcelas) || 2) : 1,
     });
     aposSalvar(v.data > hoje() ? 'Anotado como previsto' : 'Anotado');

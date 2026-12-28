@@ -85,6 +85,21 @@ export function sugereCategoria(texto, tipo) {
 }
 
 // Devolve null quando não parece uma movimentação.
+// Como foi pago: 'credito' (vai para a fatura), 'debito', 'pix', 'boleto' ou '' (não deu para saber).
+export function meioDoPagamento(texto, tipo, pacote = '') {
+  const t = texto.toLowerCase();
+  if (/\bpix\b/.test(t)) return 'pix';
+  if (/d[eé]bito/.test(t) && !/d[eé]bito autom/.test(t)) return 'debito';
+  if (/boleto|fatura paga|conta paga/.test(t)) return 'boleto';
+  if (/transfer[eê]ncia|\bted\b|\bdoc\b/.test(t)) return 'pix';
+  if (tipo === 'saida' && /cr[eé]dito/.test(t) && !/cr[eé]dito (em conta|recebido)/.test(t)) return 'credito';
+  // No Nubank, "Compra de R$ X APROVADA em LOJA" sem falar em débito é compra no cartão de crédito.
+  if (tipo === 'saida' && pacote === 'com.nu.production' && /compra/.test(t) && /aprovad/.test(t)) return 'credito';
+  return '';
+}
+
+export const NOMES_MEIO = { credito: 'Crédito', debito: 'Débito', pix: 'Pix', boleto: 'Boleto', dinheiro: 'Dinheiro' };
+
 export function lerNotificacao({ titulo = '', texto = '', pacote = '', rotulo = '' }) {
   const tudo = [titulo, texto].filter(Boolean).join(". ").replace(/\s+/g, ' ').trim();
   const mv = tudo.match(RE_VALOR);
@@ -116,6 +131,7 @@ export function lerNotificacao({ titulo = '', texto = '', pacote = '', rotulo = 
   return {
     tipo,
     valor,
+    meio: meioDoPagamento(tudo, tipo, pacote),
     descricao,
     categoria: sugereCategoria(`${lugar} ${tudo}`, tipo),
     banco,
