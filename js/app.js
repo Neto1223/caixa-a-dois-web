@@ -1,22 +1,23 @@
-import * as D from './dados.js?v=1.6.1';
-import * as S from './sync.js?v=1.6.1';
-import * as N from './nativo.js?v=1.6.1';
-import * as A from './atualizador.js?v=1.6.1';
-import * as G from './guia.js?v=1.6.1';
-import * as R from './reserva.js?v=1.6.1';
-import * as F from './fatura.js?v=1.6.1';
-import * as M from './metas.js?v=1.6.1';
-import * as T from './tabela.js?v=1.6.1';
-import * as J from './jornada.js?v=1.6.1';
-import * as I from './icones.js?v=1.6.1';
-import * as V from './vale.js?v=1.6.1';
-import { definirSaldoHoje } from './guia.js?v=1.6.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.6.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.6.1';
+import * as D from './dados.js?v=1.7.0';
+import * as S from './sync.js?v=1.7.0';
+import * as N from './nativo.js?v=1.7.0';
+import * as A from './atualizador.js?v=1.7.0';
+import * as G from './guia.js?v=1.7.0';
+import * as R from './reserva.js?v=1.7.0';
+import * as F from './fatura.js?v=1.7.0';
+import * as M from './metas.js?v=1.7.0';
+import * as T from './tabela.js?v=1.7.0';
+import * as J from './jornada.js?v=1.7.0';
+import * as I from './icones.js?v=1.7.0';
+import * as V from './vale.js?v=1.7.0';
+import * as VI from './vida.js?v=1.7.0';
+import { definirSaldoHoje } from './guia.js?v=1.7.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.7.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.7.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.6.1';
+} from './util.js?v=1.7.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -789,7 +790,7 @@ function aplicarTema() {
 function render() {
   aplicarTema();
   V.atualizarPrevisao();
-  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura };
+  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura, vida: VI.tela };
   if (!telas[aba]) aba = 'diario';
   tela.innerHTML = telas[aba]();
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
@@ -839,6 +840,8 @@ tela.addEventListener('click', async ev => {
   if (md) { D.salvarLocal({ modoPrevisao: md.dataset.modo }); render(); return; }
   const rv = ev.target.closest('[data-reserva]');
   if (rv && R.aoClicar(rv, { render })) return;
+  const vi = ev.target.closest(VI.SELETOR);
+  if (vi && VI.aoClicar(vi, { render, aviso })) return;
   const cs = ev.target.closest('[data-casar]');
   if (cs) {
     const it = D.get().local.caixaEntrada.find(x => x.id === cs.dataset.casar);
@@ -907,6 +910,7 @@ tela.addEventListener('submit', async ev => {
   if (G.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (R.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (V.aoEnviar(f, v, { aposSalvar })) return;
+  if (VI.aoEnviar(f, v, { aposSalvar })) return;
   if (FT.aoEnviar(f, v)) return;
   if (M.aoEnviar(f, v, { aposSalvar })) return;
   if (f.id === 'formInicio') {

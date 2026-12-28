@@ -1,5 +1,5 @@
 // Guarda tudo no aparelho (localStorage) e marca o que mudou para a sincronização enviar.
-import { uid, hojeISO } from './util.js?v=1.6.1';
+import { uid, hojeISO } from './util.js?v=1.7.0';
 
 const CHAVE = 'caixa-a-dois:v1';
 
@@ -33,6 +33,7 @@ function vazio() {
       atualizadoEm: 0,
     },
     lancamentos: {}, // id -> lançamento (sincroniza)
+    vida: {}, // id ('v-...') -> registro da aba Vida: treinos, cardápio, ciclo (sincroniza)
     // Só deste aparelho
     local: {
       eu: 'a', // quem está usando este celular: 'a' ou 'b'
@@ -68,6 +69,20 @@ function salvar() {
 
 export function ouvir(f) { ouvintes.add(f); return () => ouvintes.delete(f); }
 export function get() { return estado; }
+// ---------- Aba Vida ----------
+// Todo registro da Vida leva apagado: true. Assim, um celular ainda na versão antiga, que guardaria
+// esses registros junto dos lançamentos, simplesmente os ignora. Para apagar de verdade usamos "removido".
+export const vidaItens = () => Object.values(estado.vida || {}).filter(v => !v.removido);
+export const vidaItem = id => { const v = (estado.vida || {})[id]; return v && !v.removido ? v : null; };
+export function salvarVida(dados) {
+  const id = dados.id || `v-${uid()}`;
+  estado.vida ||= {};
+  estado.vida[id] = { ...(estado.vida[id] || {}), ...dados, id, apagado: true, atualizadoEm: Date.now() };
+  sujar(id); salvar();
+  return estado.vida[id];
+}
+export function removerVida(id) { if (estado.vida?.[id]) salvarVida({ id, removido: true }); }
+
 export function lista() { return Object.values(estado.lancamentos).filter(l => !l.apagado); }
 export function todosLancamentos() { return Object.values(estado.lancamentos); }
 
@@ -138,7 +153,11 @@ export function tirarDaCaixa(id) {
 
 // --- Sincronização: o módulo sync usa estas funções ---
 export function pegarSujos() {
-  return estado.local.sujos.map(id => (id === 'cfg' ? { id: 'cfg', tipo: 'cfg', dados: estado.cfg, atualizadoEm: estado.cfg.atualizadoEm } : estado.lancamentos[id] && { id, tipo: 'lanc', dados: estado.lancamentos[id], atualizadoEm: estado.lancamentos[id].atualizadoEm })).filter(Boolean);
+  return estado.local.sujos.map(id => {
+    if (id === 'cfg') return { id: 'cfg', tipo: 'cfg', dados: estado.cfg, atualizadoEm: estado.cfg.atualizadoEm };
+    if (id.startsWith('v-')) return estado.vida[id] && { id, tipo: 'vida', dados: estado.vida[id], atualizadoEm: estado.vida[id].atualizadoEm };
+    return estado.lancamentos[id] && { id, tipo: 'lanc', dados: estado.lancamentos[id], atualizadoEm: estado.lancamentos[id].atualizadoEm };
+  }).filter(Boolean);
 }
 
 export function limparSujos(ids) {
@@ -154,6 +173,9 @@ export function mesclarRemotos(registros) {
       if ((r.atualizadoEm || 0) > (estado.cfg.atualizadoEm || 0)) { estado.cfg = { ...estado.cfg, ...r.dados }; mudou = true; }
       // Celular novo entrando numa casa que já existe: não precisa da tela de boas-vindas
       if (r.dados?.saldoBaseData && !estado.local.configurado) { estado.local.configurado = true; estado.local.eu = 'b'; mudou = true; }
+    } else if (r.tipo === 'vida') {
+      const atual = estado.vida[r.id];
+      if (!atual || (r.atualizadoEm || 0) > (atual.atualizadoEm || 0)) { estado.vida[r.id] = r.dados; mudou = true; }
     } else {
       const atual = estado.lancamentos[r.id];
       if (!atual || (r.atualizadoEm || 0) > (atual.atualizadoEm || 0)) { estado.lancamentos[r.id] = r.dados; mudou = true; }
@@ -164,7 +186,7 @@ export function mesclarRemotos(registros) {
 }
 
 export function exportar() {
-  return JSON.stringify({ versao: 1, exportadoEm: new Date().toISOString(), cfg: estado.cfg, lancamentos: estado.lancamentos }, null, 2);
+  return JSON.stringify({ versao: 1, exportadoEm: new Date().toISOString(), cfg: estado.cfg, lancamentos: estado.lancamentos, vida: estado.vida || {} }, null, 2);
 }
 
 export function importar(json) {
@@ -172,7 +194,8 @@ export function importar(json) {
   if (!d.lancamentos || !d.cfg) throw new Error('Arquivo não parece um backup do Caixa a Dois.');
   estado.cfg = { ...estado.cfg, ...d.cfg, atualizadoEm: Date.now() };
   for (const l of Object.values(d.lancamentos)) estado.lancamentos[l.id] = { ...l, atualizadoEm: Date.now() };
-  estado.local.sujos = ['cfg', ...Object.keys(estado.lancamentos)];
+  estado.vida = { ...(estado.vida || {}), ...(d.vida || {}) };
+  estado.local.sujos = ['cfg', ...Object.keys(estado.lancamentos), ...Object.keys(estado.vida || {})];
   salvar();
 }
 
