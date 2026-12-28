@@ -1,21 +1,21 @@
-import * as D from './dados.js';
-import * as S from './sync.js';
-import * as N from './nativo.js';
-import * as A from './atualizador.js';
-import * as G from './guia.js';
-import * as R from './reserva.js';
-import * as F from './fatura.js';
-import * as M from './metas.js';
-import * as T from './tabela.js';
-import * as J from './jornada.js';
-import * as I from './icones.js';
-import { definirSaldoHoje } from './guia.js';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js';
+import * as D from './dados.js?v=1.4.0';
+import * as S from './sync.js?v=1.4.0';
+import * as N from './nativo.js?v=1.4.0';
+import * as A from './atualizador.js?v=1.4.0';
+import * as G from './guia.js?v=1.4.0';
+import * as R from './reserva.js?v=1.4.0';
+import * as F from './fatura.js?v=1.4.0';
+import * as M from './metas.js?v=1.4.0';
+import * as T from './tabela.js?v=1.4.0';
+import * as J from './jornada.js?v=1.4.0';
+import * as I from './icones.js?v=1.4.0';
+import { definirSaldoHoje } from './guia.js?v=1.4.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.4.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.4.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js';
+} from './util.js?v=1.4.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
