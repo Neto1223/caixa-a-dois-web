@@ -1,8 +1,8 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.8.0';
-import { hojeISO, somaDias, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.8.0';
-import { icone } from './icones.js?v=1.8.0';
+import * as D from './dados.js?v=1.8.1';
+import { hojeISO, somaDias, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.8.1';
+import { icone } from './icones.js?v=1.8.1';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let diaCardapio = null; // 0..6
@@ -19,10 +19,10 @@ const doTipo = t => D.vidaItens().filter(v => v.tipo === t);
 
 export const MODULOS = [
   { id: 'treino', nome: 'Treino', cor: 'laranja', ic: 'raio', desc: 'Planilha de cada um e o que foi feito' },
-  { id: 'alimentacao', nome: 'Alimentação', cor: 'verde', ic: 'talheres', desc: 'Receita da médica e cardápio da semana' },
+  { id: 'alimentacao', nome: 'Alimentação', cor: 'verde', ic: 'talheres', desc: 'Cardápio, lista de compras e receita da médica' },
   { id: 'ciclo', nome: 'Ciclo e vida a dois', cor: 'rosa', ic: 'coracao', desc: 'Ciclo da Kamila, fases e intimidade' },
 ];
-const EM_BREVE = ['Sono', 'Água', 'Peso e medidas', 'Humor', 'Metas do casal', 'Lista de compras'];
+const EM_BREVE = ['Sono', 'Água', 'Peso e medidas', 'Humor', 'Metas do casal', 'Livro de receitas'];
 
 // ---------- Ciclo ----------
 export function ciclo(hoje = hojeISO()) {
@@ -299,11 +299,49 @@ function telaAlimentacao() {
       <button class="btn largo">Salvar ${SEMANA_LONGA[diaCardapio]}</button>
     </form>
   </section>
+  ${blocoCompras()}
   <section class="cartao">
     <h2>${icone('recibo', 'tit')} Receita da médica</h2>
     <p class="sub" style="margin:-4px 0 8px">Guardem aqui as orientações. Se me mandarem uma foto da receita, eu adapto e monto o cardápio da semana com base nela.</p>
     <form data-vida-form="receita"><textarea name="texto" style="min-height:140px" placeholder="Ex.: 5 refeições por dia, evitar açúcar, 2 L de água...">${e(receita)}</textarea>
     <button class="btn largo" style="margin-top:8px">Salvar receita</button></form>
+  </section>`;
+}
+
+// ---------- Lista de compras ----------
+// Cada item é um registro próprio, para os dois poderem marcar ao mesmo tempo no mercado.
+const compras = () => doTipo('compra').sort((a, b) => (a.feito - b.feito) || (a.criado || 0) - (b.criado || 0));
+
+// Tira os ingredientes do cardápio da semana: "Frango, arroz integral e salada" → frango, arroz integral, salada
+export function ingredientesDoCardapio(dias) {
+  const vistos = new Map();
+  for (const d of Object.values(dias || {})) for (const [k] of REFEICOES) {
+    for (const parte of String(d?.[k] || '').split(/,|;|\+|\be\b|\bcom\b|\//i)) {
+      const nome = parte.replace(/\(.*?\)/g, '').replace(/^\s*\d+[\w,.]*\s*(g|kg|ml|l|un|unidades?|fatias?|colheres?)?\s+(de\s+)?/i, '').trim();
+      if (nome.length < 3) continue;
+      const k2 = chave(nome);
+      if (!vistos.has(k2)) vistos.set(k2, nome.charAt(0).toUpperCase() + nome.slice(1));
+    }
+  }
+  return [...vistos.values()];
+}
+
+function blocoCompras() {
+  const itens = compras();
+  const faltam = itens.filter(i => !i.feito).length;
+  return `<section class="cartao">
+    <div class="cabeca-lista"><h2>${icone('carrinho', 'tit')} Lista de compras</h2><span class="sub">${faltam ? `${faltam} para comprar` : itens.length ? 'tudo comprado' : ''}</span></div>
+    <form data-vida-form="compra" class="linha l-valor" autocomplete="off" style="align-items:end">
+      <div><input name="nome" placeholder="Adicionar item" required></div>
+      <div><button class="btn largo">Adicionar</button></div>
+    </form>
+    ${itens.length ? `<ul class="compras">${itens.map(i => `<li class="${i.feito ? 'feito' : ''}">
+      <button class="check-serie ${i.feito ? 'feito' : ''}" data-compra="${e(i.id)}">✓</button><span>${e(i.nome)}</span>
+      <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>`).join('')}</ul>` : '<p class="vazio">Lista vazia.</p>'}
+    <div class="btns" style="margin:10px 0 0">
+      <button class="chip" data-compras="cardapio">+ do cardápio da semana</button>
+      ${itens.some(i => i.feito) ? '<button class="chip" data-compras="limpar">limpar comprados</button>' : ''}
+    </div>
   </section>`;
 }
 
@@ -388,6 +426,15 @@ export function aoClicar(t, { render, aviso }) {
     D.salvarVida({ id: 'v-treinos', itens: doc.itens.filter(x => x.id !== ds.treinoApagar) });
     editandoTreino = null; render(); return true;
   }
+  if (ds.compra) { const i = D.vidaItem(ds.compra); if (i) D.salvarVida({ id: i.id, feito: !i.feito }); render(); return true; }
+  if (ds.compras === 'limpar') { compras().filter(i => i.feito).forEach(i => D.removerVida(i.id)); render(); return true; }
+  if (ds.compras === 'cardapio') {
+    const tem = new Set(compras().map(i => chave(i.nome)));
+    const novos = ingredientesDoCardapio(D.vidaItem('v-cardapio')?.dias).filter(n => !tem.has(chave(n)));
+    novos.forEach((nome, k) => D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() + k }));
+    aviso(novos.length ? `${novos.length} ${novos.length === 1 ? 'item entrou' : 'itens entraram'} na lista` : 'Nada novo no cardápio para a lista');
+    render(); return true;
+  }
   if (ds.cardapioDia) { diaCardapio = Number(ds.cardapioDia); render(); return true; }
   if (ds.vidaApagar) { D.removerVida(ds.vidaApagar); render(); return true; }
   if (ds.vidaApagarData) {
@@ -397,7 +444,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
+export const SELETOR = '[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-cardapio-dia],[data-vida-apagar],[data-vida-apagar-data]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;
@@ -413,6 +460,10 @@ export function aoEnviar(f, v, { aposSalvar }) {
     const doc = D.vidaItem('v-cardapio') || { dias: {} };
     D.salvarVida({ id: 'v-cardapio', dias: { ...doc.dias, [diaCardapio]: Object.fromEntries(REFEICOES.map(([k]) => [k, (v[k] || '').trim()])) } });
     aposSalvar(`Cardápio de ${SEMANA_LONGA[diaCardapio]} salvo`);
+  } else if (qual === 'compra') {
+    for (const nome of v.nome.split(',').map(x => x.trim()).filter(Boolean).map(x => x.charAt(0).toUpperCase() + x.slice(1))) D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() });
+    aposSalvar('Na lista');
+    setTimeout(() => document.querySelector('form[data-vida-form=compra] input')?.focus(), 50);
   } else if (qual === 'receita') {
     D.salvarVida({ id: 'v-receita', texto: v.texto });
     aposSalvar('Receita salva');

@@ -417,3 +417,9 @@ dialog[open] { animation: subir .18s ease-out; }
 .ev-barras { display: flex; align-items: flex-end; gap: 4px; height: 38px; margin-top: 6px; }
 .ev-barras i { flex: 1; max-width: 28px; background: var(--lima); border-radius: 5px 5px 2px 2px; opacity: .85; }
 .ev-barras i:last-child { background: var(--oliva); opacity: 1; }
+.compras { list-style: none; margin: 4px 0 0; padding: 0; }
+.compras li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--borda); }
+.compras li:first-child { border-top: 0; }
+.compras li span { flex: 1; font-weight: 600; }
+.compras li.feito span { text-decoration: line-through; color: var(--suave); }
+.compras .check-serie { width: 34px; height: 34px; border-radius: 10px; font-size: 15px; }
