@@ -39,14 +39,14 @@ const ENTRADA = [
 const SAIDA = [
   /compra (aprovada|realizada|no (cr[eé]dito|d[eé]bito)|de)/i, /\bcompra\b/i, /pix enviado/i, /voc[eê] (enviou|pagou|fez um pix)/i,
   /pagamento (realizado|efetuado|aprovado|de)/i, /transfer[eê]ncia (enviada|realizada|efetuada)/i,
-  /d[eé]bito (autom[aá]tico|em conta|de)/i, /saque/i, /boleto pago/i, /fatura paga/i, /\bpago\b/i,
+  /d[eé]bito (autom[aá]tico|em conta|de)/i, /saque/i, /boleto pago/i, /\bpago\b/i,
   /aprovad[ao] no (cr[eé]dito|d[eé]bito)/i, /tarifa/i,
 ];
 
 // Notificações com R$ que não são movimentação (propaganda, limite, fatura fechada...)
 const IGNORAR = [
   /limite (dispon[ií]vel|aumentou|de cr[eé]dito)/i, /oferta/i, /promo[cç][aã]o/i, /cashback de at[eé]/i,
-  /fatura (fechou|fechada|vence|dispon[ií]vel)/i, /empr[eé]stimo pr[eé]-aprovado/i, /ganhe at[eé]/i,
+  /fatura (fechou|fechada|vence|dispon[ií]vel)/i, /pagamento (da|de) fatura/i, /fatura (foi )?paga/i, /pagamento recebido/i, /empr[eé]stimo pr[eé]-aprovado/i, /ganhe at[eé]/i,
   /c[oó]digo de (verifica|seguran)/i, /negada/i, /recusada/i, /n[aã]o aprovada/i,
 ];
 
@@ -94,7 +94,7 @@ export function meioDoPagamento(texto, tipo, pacote = '') {
   if (/transfer[eê]ncia|\bted\b|\bdoc\b/.test(t)) return 'pix';
   if (tipo === 'saida' && /cr[eé]dito/.test(t) && !/cr[eé]dito (em conta|recebido)/.test(t)) return 'credito';
   // No Nubank, "Compra de R$ X APROVADA em LOJA" sem falar em débito é compra no cartão de crédito.
-  if (tipo === 'saida' && pacote === 'com.nu.production' && /compra/.test(t) && /aprovad/.test(t)) return 'credito';
+  if (tipo === 'saida' && pacote === 'com.nu.production' && /\bcompra\b/.test(t)) return 'credito';
   return '';
 }
 
