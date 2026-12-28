@@ -1,21 +1,21 @@
-import * as D from './dados.js?v=1.4.0';
-import * as S from './sync.js?v=1.4.0';
-import * as N from './nativo.js?v=1.4.0';
-import * as A from './atualizador.js?v=1.4.0';
-import * as G from './guia.js?v=1.4.0';
-import * as R from './reserva.js?v=1.4.0';
-import * as F from './fatura.js?v=1.4.0';
-import * as M from './metas.js?v=1.4.0';
-import * as T from './tabela.js?v=1.4.0';
-import * as J from './jornada.js?v=1.4.0';
-import * as I from './icones.js?v=1.4.0';
-import { definirSaldoHoje } from './guia.js?v=1.4.0';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.4.0';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.4.0';
+import * as D from './dados.js?v=1.4.1';
+import * as S from './sync.js?v=1.4.1';
+import * as N from './nativo.js?v=1.4.1';
+import * as A from './atualizador.js?v=1.4.1';
+import * as G from './guia.js?v=1.4.1';
+import * as R from './reserva.js?v=1.4.1';
+import * as F from './fatura.js?v=1.4.1';
+import * as M from './metas.js?v=1.4.1';
+import * as T from './tabela.js?v=1.4.1';
+import * as J from './jornada.js?v=1.4.1';
+import * as I from './icones.js?v=1.4.1';
+import { definirSaldoHoje } from './guia.js?v=1.4.1';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.4.1';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.4.1';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.4.0';
+} from './util.js?v=1.4.1';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -442,8 +442,8 @@ function telaCasa() {
   <section class="cartao">
     <h2>${I.icone('brilho', 'tit')} Aparência</h2>
     <div class="modo-previsao" style="margin:0"><div class="seg">
-      <button class="${st.local.tema !== 'escuro' ? 'ativo' : ''}" data-tema="claro">☀️ Claro</button>
-      <button class="${st.local.tema === 'escuro' ? 'ativo' : ''}" data-tema="escuro">🌙 Escuro</button>
+      <button class="${st.local.tema !== 'escuro' ? 'ativo' : ''}" data-escolher-tema="claro">☀️ Claro</button>
+      <button class="${st.local.tema === 'escuro' ? 'ativo' : ''}" data-escolher-tema="escuro">🌙 Escuro</button>
     </div></div>
   </section>
 
@@ -760,8 +760,8 @@ tela.addEventListener('click', async ev => {
   if (g && G.aoClicar(g, { render, aviso })) return;
   const fx = ev.target.closest('[data-fatura-outra],[data-fatura-escolher]');
   if (fx && FT.aoClicar(fx)) return;
-  const tm = ev.target.closest('[data-tema]');
-  if (tm) { D.salvarLocal({ tema: tm.dataset.tema }); render(); return; }
+  const tm = ev.target.closest('[data-escolher-tema]');
+  if (tm) { D.salvarLocal({ tema: tm.dataset.escolherTema }); render(); return; }
   const an = ev.target.closest('[data-anotar]');
   if (an) { abrirAnotar(an.dataset.anotar); return; }
   const vz = ev.target.closest('[data-visao]');
