@@ -1,26 +1,26 @@
-import * as D from './dados.js?v=1.18.0';
-import * as S from './sync.js?v=1.18.0';
-import * as N from './nativo.js?v=1.18.0';
-import * as A from './atualizador.js?v=1.18.0';
-import * as G from './guia.js?v=1.18.0';
-import * as R from './reserva.js?v=1.18.0';
-import * as F from './fatura.js?v=1.18.0';
-import * as M from './metas.js?v=1.18.0';
-import * as T from './tabela.js?v=1.18.0';
-import * as J from './jornada.js?v=1.18.0';
-import * as I from './icones.js?v=1.18.0';
-import * as V from './vale.js?v=1.18.0';
-import * as VI from './vida.js?v=1.18.0';
-import * as L from './lembretes.js?v=1.18.0';
-import * as NV from './novidades.js?v=1.18.0';
-import * as FE from './festivo.js?v=1.18.0';
-import { definirSaldoHoje } from './guia.js?v=1.18.0';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.18.0';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.18.0';
+import * as D from './dados.js?v=1.18.1';
+import * as S from './sync.js?v=1.18.1';
+import * as N from './nativo.js?v=1.18.1';
+import * as A from './atualizador.js?v=1.18.1';
+import * as G from './guia.js?v=1.18.1';
+import * as R from './reserva.js?v=1.18.1';
+import * as F from './fatura.js?v=1.18.1';
+import * as M from './metas.js?v=1.18.1';
+import * as T from './tabela.js?v=1.18.1';
+import * as J from './jornada.js?v=1.18.1';
+import * as I from './icones.js?v=1.18.1';
+import * as V from './vale.js?v=1.18.1';
+import * as VI from './vida.js?v=1.18.1';
+import * as L from './lembretes.js?v=1.18.1';
+import * as NV from './novidades.js?v=1.18.1';
+import * as FE from './festivo.js?v=1.18.1';
+import { definirSaldoHoje } from './guia.js?v=1.18.1';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.18.1';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.18.1';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.18.0';
+} from './util.js?v=1.18.1';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -28,6 +28,8 @@ let aba = location.hash.slice(1) || 'diario';
 let ultimaFin = aba === 'vida' || aba === 'ajustes' ? 'diario' : aba;
 let area = aba === 'vida' ? 'vida' : 'fin';
 let mesVisto = inicioDoMes(hojeISO());
+const pilhaNav = []; // histórico de telas para o gesto de voltar
+let restaurando = false;
 let janelaHorizonte = 90;
 let ultimaSimulacao = null;
 
@@ -846,6 +848,7 @@ function render() {
   document.querySelectorAll('[data-barra]').forEach(n => { n.hidden = n.dataset.barra !== area; });
   document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('ativa', b.dataset.area === area && aba !== 'ajustes'));
   document.querySelector('.engrenagem').classList.toggle('ativa', aba === 'ajustes');
+  lembrarNav();
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba && (aba !== 'vida' || b.dataset.sub === VI.subAtual())));
   const n = D.get().local.caixaEntrada.length;
   const selo = document.getElementById('seloCaixa');
@@ -1129,4 +1132,32 @@ setInterval(() => { if (S.configurado()) { const a = document.activeElement; if 
       ocupado = false; ind.classList.remove('girando', 'pronto'); ind.style.transform = ''; ind.style.opacity = 0;
     }
   });
+})();
+
+// Gesto/botão de voltar do Android: volta para a tela anterior do app em vez de sair
+function lembrarNav() {
+  if (restaurando) return;
+  const at = { aba, sub: VI.subAtual(), int: VI.internaAtual() };
+  const ult = pilhaNav[pilhaNav.length - 1];
+  if (ult && ult.aba === at.aba && ult.sub === at.sub && ult.int === at.int) return;
+  pilhaNav.push(at); if (pilhaNav.length > 60) pilhaNav.shift();
+}
+window.caixaVoltar = () => voltar();
+function voltar() {
+  if (folha.open) { folha.close(); return true; }
+  if (pilhaNav.length > 1) {
+    pilhaNav.pop();
+    const ant = pilhaNav[pilhaNav.length - 1];
+    restaurando = true;
+    try { aba = ant.aba; VI.irPara(ant.sub, ant.int); history.replaceState(null, '', `#${aba}`); window.scrollTo(0, 0); render(); } finally { restaurando = false; }
+    return true;
+  }
+  if (aba !== 'diario') { pilhaNav.length = 0; irPara('diario'); return true; }
+  return false;
+}
+(() => {
+  const C = window.Capacitor;
+  if (!C?.isNativePlatform?.()) return;
+  const App = C.Plugins?.App || (C.registerPlugin ? C.registerPlugin('App') : null);
+  App?.addListener?.('backButton', () => { if (!voltar()) App.minimizeApp?.().catch(() => App.exitApp?.()); })?.catch?.(() => {});
 })();

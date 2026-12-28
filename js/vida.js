@@ -1,14 +1,14 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.18.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.18.0';
-import { icone } from './icones.js?v=1.18.0';
-import * as EX from './exercicios.js?v=1.18.0';
-import * as PL from './planos.js?v=1.18.0';
-import * as NV from './novidades.js?v=1.18.0';
-import * as RPG from './rpg.js?v=1.18.0';
-import * as CA from './cardapios.js?v=1.18.0';
-import * as FE from './festivo.js?v=1.18.0';
+import * as D from './dados.js?v=1.18.1';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.18.1';
+import { icone } from './icones.js?v=1.18.1';
+import * as EX from './exercicios.js?v=1.18.1';
+import * as PL from './planos.js?v=1.18.1';
+import * as NV from './novidades.js?v=1.18.1';
+import * as RPG from './rpg.js?v=1.18.1';
+import * as CA from './cardapios.js?v=1.18.1';
+import * as FE from './festivo.js?v=1.18.1';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -114,6 +114,7 @@ const diaReg = data => D.vidaItem(`v-dia-${data}`);
 
 // ---------- telas ----------
 export const subAtual = () => sub;
+export const internaAtual = () => sub === 'treino' ? subTreino : sub === 'alimentacao' ? subComida : sub === 'ciclo' ? subCiclo : '';
 // Usado pelos lembretes (notificações)
 export function adicionarAgua(q, ml, data = hojeISO()) {
   const r = corpoDe(q, data);
