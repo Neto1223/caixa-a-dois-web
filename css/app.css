@@ -957,7 +957,7 @@ button.ag-chip { border-top: none; border-right: none; border-bottom: none; widt
 /* Botão flutuante */
 .ag-fab { position: fixed; right: 18px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 18px; border: none; z-index: 20;
   background: var(--lima, var(--verde)); color: var(--noite, #1a1a1a); font-size: 28px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.22); cursor: pointer; display: none; }
-@media (min-width: 900px) { .ag-fab { display: block; } }
+@media (min-width: 900px) { .ag-fab { display: none; } }
 
 /* Folha de detalhes */
 .ag-veu { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 40; animation: aparece .15s; }
@@ -1215,7 +1215,7 @@ details.ag-pend[open] summary small { display: block; }
 .linha > div, .ag-form .linha > * { min-width: 0; }
 .ag-form input, .ag-form select, .ag-form textarea, dialog input, dialog select { min-width: 0; max-width: 100%; }
 input[type=date], input[type=time], input[type=datetime-local], input[type=month] { min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; }
-#tela { max-width: 100%; }
+#tela { min-width: 0; }
 
 /* Grades de 2 colunas nunca estouram */
 .l-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

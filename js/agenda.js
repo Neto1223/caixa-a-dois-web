@@ -1,13 +1,13 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.24.2';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.24.2';
-import { pascoaDe } from './festivo.js?v=1.24.2';
-import { movimentos } from './previsao.js?v=1.24.2';
-import * as VI from './vida.js?v=1.24.2';
-import * as EM from './emojis.js?v=1.24.2';
-import * as NV from './novidades.js?v=1.24.2';
+import * as D from './dados.js?v=1.24.3';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.24.3';
+import { pascoaDe } from './festivo.js?v=1.24.3';
+import { movimentos } from './previsao.js?v=1.24.3';
+import * as VI from './vida.js?v=1.24.3';
+import * as EM from './emojis.js?v=1.24.3';
+import * as NV from './novidades.js?v=1.24.3';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -15,8 +15,8 @@ const SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const SEM_LONGA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 let HORA_PX = 48; // altura de uma hora na semana e no dia (muda com o tamanho escolhido)
 // Tamanho do calendário: 'auto' (ajusta à tela, padrão), 'p' pequeno, 'm' médio, 'g' grande
-export const TAMANHOS = [['auto', 'Na tela'], ['p', 'Pequeno'], ['m', 'Médio'], ['g', 'Grande']];
-const tamanho = () => (typeof D.get === 'function' && D.get()?.local?.agendaTam) || 'auto';
+export const TAMANHOS = [['p', 'Pequeno'], ['m', 'Médio'], ['g', 'Grande'], ['auto', 'Na tela']];
+const tamanho = () => (typeof D.get === 'function' && D.get()?.local?.agendaTam) || 'm'; // padrão: Médio (como era antes)
 let topoMedido = 0; // onde o calendário começa na tela (medido depois de desenhar)
 const alturaLivre = () => {
   if (typeof window === 'undefined') return 600;
@@ -387,7 +387,7 @@ function vistaMes() {
   const semanas = Math.ceil((dow(iso(y, m, 1)) + diasNoMes(y, m)) / 7);
   const occ = ocorrencias(ini, somaDias(ini, semanas * 7 - 1));
   const tam = tamanho();
-  const alturaSem = tam === 'p' ? 62 : tam === 'm' ? 96 : tam === 'g' ? 134 : Math.max(56, Math.floor(alturaLivre() / semanas) - 1);
+  const alturaSem = tam === 'p' ? 62 : tam === 'm' ? 108 : tam === 'g' ? 134 : Math.max(56, Math.floor(alturaLivre() / semanas) - 1);
   const MAX = Math.max(1, Math.floor((alturaSem - 26 - 14 - 2) / 18)); // linhas de eventos que cabem por semana
   let linhas = '';
   for (let w = 0; w < semanas; w++) {
@@ -452,7 +452,7 @@ function colunasDoTempo(dias, occ, largo) {
     const linha = d === h ? `<i class="ag-agora" style="top:${minAgora / 60 * HORA_PX}px"></i>` : '';
     return `<div class="ag-col ${d === h ? 'hoje' : ''}" data-ag-col="${d}">${blocos}${linha}</div>`;
   }).join('');
-  return `<div class="ag-tempo" data-ag-rolar style="max-height:none;height:${alturaLivre()}px"><div class="ag-horas" style="height:${24 * HORA_PX}px">${horas}</div><div class="ag-cols" style="height:${24 * HORA_PX}px;--n:${dias.length}">${cols}</div></div>`;
+  return `<div class="ag-tempo" data-ag-rolar style="${tamanho() === 'auto' ? `max-height:none;height:${alturaLivre()}px` : ''}"><div class="ag-horas" style="height:${24 * HORA_PX}px">${horas}</div><div class="ag-cols" style="height:${24 * HORA_PX}px;--n:${dias.length}">${cols}</div></div>`;
 }
 function linhaDiaTodo(dias, occ) {
   const d0 = dias[0], dN = dias[dias.length - 1];
