@@ -1,15 +1,16 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.26.1';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.26.1';
-import { icone } from './icones.js?v=1.26.1';
-import * as EX from './exercicios.js?v=1.26.1';
-import * as PL from './planos.js?v=1.26.1';
-import * as NV from './novidades.js?v=1.26.1';
-import * as RPG from './rpg.js?v=1.26.1';
-import * as CA from './cardapios.js?v=1.26.1';
-import * as FE from './festivo.js?v=1.26.1';
-import * as AG from './agenda.js?v=1.26.1';
+import * as D from './dados.js?v=1.27.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.27.0';
+import { icone } from './icones.js?v=1.27.0';
+import * as EX from './exercicios.js?v=1.27.0';
+import * as PL from './planos.js?v=1.27.0';
+import * as NV from './novidades.js?v=1.27.0';
+import * as RPG from './rpg.js?v=1.27.0';
+import * as CA from './cardapios.js?v=1.27.0';
+import * as FE from './festivo.js?v=1.27.0';
+import * as AG from './agenda.js?v=1.27.0';
+import * as KC from './calorias.js?v=1.27.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -173,7 +174,7 @@ function telaInicio() {
     <h2>${icone('calendario', 'tit')} Hoje, ${SEMANA_LONGA[ds]}</h2>
     <ul class="lista">
       <li data-vida="treino"><span class="bola c-laranja">${icone('raio')}</span><div class="info"><b>Treino</b><small>${treinosHoje.length ? treinosHoje.map(t => `${e(t.nome)} (${e(nomeVisao(t.quem || 'casal'))})`).join(', ') : 'Nada planejado para hoje'}</small></div></li>
-      <li data-vida="alimentacao"><span class="bola c-verde">${icone('talheres')}</span><div class="info"><b>Cardápio</b><small>${temCard ? e([card.almoco && `Almoço: ${curto(card.almoco)}`, card.jantar && `Jantar: ${curto(card.jantar)}`].filter(Boolean).join(' · ') || 'ver o dia') : 'Ainda sem cardápio para hoje'}</small></div></li>
+      <li data-vida="alimentacao"><span class="bola c-verde">${icone('talheres')}</span><div class="info"><b>Cardápio${temCard && eu !== 'casal' && KC.kcalDia(card, eu).total ? ` <em class="kcal-mini">≈ ${KC.kcalDia(card, eu).total.toLocaleString('pt-BR')} kcal</em>` : ''}</b><small>${temCard ? e([card.almoco && `Almoço: ${curto(card.almoco)}`, card.jantar && `Jantar: ${curto(card.jantar)}`].filter(Boolean).join(' · ') || 'ver o dia') : 'Ainda sem cardápio para hoje'}</small></div></li>
       ${compras ? `<li data-vida="alimentacao"><span class="bola c-azul">${icone('carrinho')}</span><div class="info"><b>Lista de compras</b><small>${compras} ${compras === 1 ? 'item' : 'itens'} para comprar</small></div></li>` : ''}
       <li data-vida="ciclo"><span class="bola c-rosa">${icone('coracao')}</span><div class="info"><b>Ciclo</b><small>${c ? `${FASES[c.fase].nome} · dia ${c.dia}${c.irregular ? ` · próxima entre ${dataCurta(c.faixaDe)} e ${dataCurta(c.faixaAte)}` : ` · próxima ${dataCurta(c.proxima)}`}` : 'Registre o início da última menstruação'}</small></div></li>
     </ul>
@@ -534,6 +535,19 @@ function blocoHistorico(pv) {
 }
 
 // ---------- Alimentação ----------
+// Total de calorias do dia, com a divisão por refeição numa barrinha
+function cartaoKcal(pv, ref) {
+  const d = KC.kcalDia(ref, pv); if (!d.total) return '';
+  const partes = REFEICOES.filter(([k]) => d.porRef[k]?.kcal).map(([k, n]) => [k, n, d.porRef[k].kcal]);
+  const soma = partes.reduce((s, x) => s + x[2], 0) || 1;
+  const cores = ['#f59f00', '#82c91e', '#22b8cf', '#4c6ef5', '#be4bdb', '#f06595', '#ff922b'];
+  return `<section class="cartao kcal-dia">
+    <div class="kcal-topo"><div><small>Calorias do dia</small><b>≈ ${d.total.toLocaleString('pt-BR')} kcal</b></div><span class="kcal-quem">${e(nomeVisao(pv))}</span></div>
+    <div class="kcal-barra">${partes.map(([k, , v], i) => `<i style="width:${(v / soma * 100).toFixed(1)}%;background:${cores[i % cores.length]}" title="${k}"></i>`).join('')}</div>
+    <ul class="kcal-leg">${partes.map(([, n, v], i) => `<li><span style="background:${cores[i % cores.length]}"></span>${n} <b>${v.toLocaleString('pt-BR')}</b></li>`).join('')}</ul>
+    <p class="dica" style="margin:8px 0 0">Estimativa pela Tabela TACO e medidas caseiras médias (colher, concha, pegador). Salada e temperos entram com pouco; óleo de preparo não entra. Para o número exato, vale confirmar com a nutricionista.</p>
+  </section>`;
+}
 function itensRefeicao(t) {
   return String(t).split(';').map(x => x.trim()).filter(Boolean).map(x => {
     const q = (x.match(/\(([^)]*)\)/) || [])[1];
@@ -611,7 +625,8 @@ function blocoCardapio(pv) {
   ${!(atual && atual.inicio === seg) ? blocoSugestaoCardapio(pv, seg, atual, ideias) : ''}
   ${atual ? `
   ${atual.inicio !== seg ? `<p class="dica" style="margin:-4px 2px 10px">${pv !== 'casal' && blocoSugestaoCardapio(pv, seg, atual, ideias) ? 'Abaixo, o cardápio que vocês usaram' : 'Mesmo cardápio'} desde a semana de ${dataCurta(atual.inicio)}.</p>` : ''}
-  <ul class="refeicoes">${REFEICOES.filter(([k]) => ref[k]).map(([k, n]) => `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}${pv !== 'casal' ? `<em class="hora">${horariosDe(pv)[k] || ''}</em>` : ''}</b><div>${itensRefeicao(ref[k])}</div></li>`).join('')}</ul>` : '<section class="cartao"><p class="vazio">Nenhum cardápio para esta semana ainda.</p></section>'}
+  ${pv !== 'casal' ? cartaoKcal(pv, ref) : ''}
+  <ul class="refeicoes">${REFEICOES.filter(([k]) => ref[k]).map(([k, n]) => { const kc = pv !== 'casal' ? KC.kcalRefeicao(ref[k], pv).kcal : null; return `<li class="ref-${k}"><b><span>${REF_EM[k]}</span>${n}${pv !== 'casal' ? `<em class="hora">${horariosDe(pv)[k] || ''}</em>` : ''}${kc ? `<em class="kcal">≈ ${kc.toLocaleString('pt-BR')} kcal</em>` : ''}</b><div>${itensRefeicao(ref[k])}</div></li>`; }).join('')}</ul>` : '<section class="cartao"><p class="vazio">Nenhum cardápio para esta semana ainda.</p></section>'}
   ${atual ? (cardapioConfirmado(pv, seg) ? `<div class="confirmado">✅ Cardápio confirmado. A lista de compras desta semana já foi montada. <button class="chip" data-sub-aba="comida|compras">ver lista</button></div>` : `<section class="cartao confirmar-card">
     <b>🛒 Vão seguir este cardápio ${seg === hojeSeg ? 'esta semana' : 'nesta semana'}?</b>
     <p class="sub">Confirmando, eu monto a lista de compras com tudo o que ele precisa${pv === 'b' && baseLucas() === 'kamila' ? `, já com o que falta para o cardápio do ${e(D.nomeDe('a'))}` : ''}. O que já estiver na lista não repete.</p>
@@ -1252,7 +1267,7 @@ export function aoMudar(alvo, { render = () => {} } = {}) {
   if (alvo.dataset?.aguaMeta) {
     const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const mt = metaAgua(q);
     D.salvarVida({ ...(D.vidaItem(`v-agua-meta-${q}`) || {}), id: `v-agua-meta-${q}`, tipo: 'aguameta', quem: q, litros: mt.litros, garrafa: mt.garrafa, [alvo.dataset.aguaMeta]: Number(alvo.value) });
-    import('./lembretes.js?v=1.26.1').then(L => L.agendar?.({ forcar: true })).catch(() => {});
+    import('./lembretes.js?v=1.27.0').then(L => L.agendar?.({ forcar: true })).catch(() => {});
     render(); return true;
   }
   if (alvo.hasAttribute?.('data-ex-grupo')) {
