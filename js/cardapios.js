@@ -1,7 +1,7 @@
 // Cardápios sugeridos que mudam toda semana, para não enjoar.
 // Kamila: só recombina as refeições que a própria nutricionista montou (mesmas porções), nada inventado.
 // Lucas: sugestão geral para ganhar massa, sem nutricionista. O app avisa isso na tela.
-import { somaDias } from './util.js?v=1.27.1';
+import { somaDias } from './util.js?v=1.28.0';
 
 const semanaN = seg => Math.round(new Date(`${seg}T12:00:00Z`).getTime() / (7 * 864e5));
 

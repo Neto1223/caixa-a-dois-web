@@ -1,16 +1,17 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.27.1';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.27.1';
-import { icone } from './icones.js?v=1.27.1';
-import * as EX from './exercicios.js?v=1.27.1';
-import * as PL from './planos.js?v=1.27.1';
-import * as NV from './novidades.js?v=1.27.1';
-import * as RPG from './rpg.js?v=1.27.1';
-import * as CA from './cardapios.js?v=1.27.1';
-import * as FE from './festivo.js?v=1.27.1';
-import * as AG from './agenda.js?v=1.27.1';
-import * as KC from './calorias.js?v=1.27.1';
+import * as D from './dados.js?v=1.28.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.28.0';
+import { icone } from './icones.js?v=1.28.0';
+import * as EX from './exercicios.js?v=1.28.0';
+import * as PL from './planos.js?v=1.28.0';
+import * as NV from './novidades.js?v=1.28.0';
+import * as RPG from './rpg.js?v=1.28.0';
+import * as CA from './cardapios.js?v=1.28.0';
+import * as FE from './festivo.js?v=1.28.0';
+import * as AG from './agenda.js?v=1.28.0';
+import * as KC from './calorias.js?v=1.28.0';
+import * as PR from './precos.js?v=1.28.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -823,6 +824,13 @@ function qtdCompras() {
   const kb = cardapioDaSemana('b', seg)?.ref; const la = cardapioDaSemana('a', seg)?.ref || (kb ? CA.derivarDaKamila(kb) : null);
   return { seg, mapa: quantidadesDaSemana({ b: kb, a: la }) };
 }
+// Quanto deve custar o item, pelos preços da última nota
+function custoDoItem(i, mapa) {
+  if (grupoDe(i) === 'marmita' && !i.qtd) { const c = PR.custoSemana(i.nome, mapa.get(chaveQ(i.nome))); if (c != null) return c; }
+  const p = PR.precoDe(i.nome); if (!p) return null;
+  const n = Number(String(i.qtd || '').match(/^\s*(\d+)/)?.[1]) || 1;
+  return p[2] === 'kg' ? null : p[1] * n;
+}
 const qtdDoItem = (i, mapa) => i.qtd || (grupoDe(i) === 'marmita' ? textoQuantidade(mapa.get(chaveQ(i.nome))) : '');
 
 // Seções da lista: as fixas e as que vocês criarem (sincronizam entre os celulares)
@@ -853,7 +861,7 @@ function blocoCompras() {
         <input class="compra-qtd" data-compra-qtd="${e(i.id)}" value="${e(i.qtd || '')}" placeholder="${e(qtdDoItem({ ...i, qtd: '' }, mapa) || 'quantidade')}" aria-label="Quantidade">
         <select data-compra-grupo="${e(i.id)}" aria-label="Categoria">${opcoes(k)}</select>
         <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>` : `<li class="${i.feito ? 'feito' : ''}">
-        <button class="check-serie ${i.feito ? 'feito' : ''}" data-compra="${e(i.id)}">✓</button><span>${e(i.nome)}${qtdDoItem(i, mapa) ? `<small class="compra-q">${e(qtdDoItem(i, mapa))}</small>` : ''}</span>
+        <button class="check-serie ${i.feito ? 'feito' : ''}" data-compra="${e(i.id)}">✓</button><span>${e(i.nome)}${qtdDoItem(i, mapa) ? `<small class="compra-q">${e(qtdDoItem(i, mapa))}</small>` : ''}</span>${custoDoItem(i, mapa) != null ? `<em class="compra-preco">≈ ${PR.reaisCurto(custoDoItem(i, mapa))}</em>` : ''}
         <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>`).join('')}</ul></div>`;
   }).join('');
   const nomeFiltro = filtro ? grupos.find(g => g[0] === filtro) : null;
@@ -874,6 +882,8 @@ function blocoCompras() {
   <section class="cartao">
     ${nomeFiltro ? `<div class="cabeca-lista"><h2>${nomeFiltro[1]} ${e(nomeFiltro[2])}</h2><button class="chip" data-compra-filtro="">ver tudo</button></div>` : ''}
     ${vis.length ? secoes : `<p class="vazio">${filtro ? 'Nada nesta categoria.' : 'Lista vazia. Escreva um item acima para começar.'}</p>`}
+    ${(() => { const pend = vis.filter(i => !i.feito); const cs = pend.map(i => custoDoItem(i, mapa)); const tot = cs.reduce((a, c) => a + (c || 0), 0); const sem = cs.filter(c => c == null).length;
+      return tot ? `<div class="compras-total"><span>Estimativa ${filtro ? 'desta categoria' : 'da compra'}</span><b>≈ ${PR.reaisCurto(tot)}</b><small>Pelos preços da nota de ${dataCurta(PR.REFERENCIA.data)}${sem ? `. ${sem} ${sem === 1 ? 'item ainda não tem' : 'itens ainda não têm'} preço de referência` : ''}.</small></div>` : ''; })()}
     ${vis.some(i => grupoDe(i) === 'marmita') ? `<p class="dica" style="margin:10px 0 0">Quantidades das marmitas: o que o cardápio dos dois pede de ${faixaSemana(seg)}.</p>` : ''}
     ${itens.length ? `<div class="btns compras-acoes">
       <button class="chip" data-compras="copiar">📋 Copiar${filtro ? ' esta categoria' : ' lista'}</button>
@@ -1288,7 +1298,7 @@ export function aoMudar(alvo, { render = () => {} } = {}) {
   if (alvo.dataset?.aguaMeta) {
     const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const mt = metaAgua(q);
     D.salvarVida({ ...(D.vidaItem(`v-agua-meta-${q}`) || {}), id: `v-agua-meta-${q}`, tipo: 'aguameta', quem: q, litros: mt.litros, garrafa: mt.garrafa, [alvo.dataset.aguaMeta]: Number(alvo.value) });
-    import('./lembretes.js?v=1.27.1').then(L => L.agendar?.({ forcar: true })).catch(() => {});
+    import('./lembretes.js?v=1.28.0').then(L => L.agendar?.({ forcar: true })).catch(() => {});
     render(); return true;
   }
   if (alvo.hasAttribute?.('data-ex-grupo')) {
