@@ -1,7 +1,7 @@
 // Temas festivos: Natal (neve e luzinhas) e Advento (coroa com velas, estrela e calendário com versículos).
 // Só aparência: funciona no app instalado e no PC sem baixar nada.
-import * as D from './dados.js?v=1.21.0';
-import { hojeISO, somaDias, escapar as e } from './util.js?v=1.21.0';
+import * as D from './dados.js?v=1.21.1';
+import { hojeISO, somaDias, escapar as e } from './util.js?v=1.21.1';
 
 export const FESTIVOS = ['natal', 'advento', 'anonovo', 'carnaval', 'pascoa', 'namorados', 'junina', 'neon', 'magia', 'herois'];
 export const ehFestivo = t => FESTIVOS.includes(t);

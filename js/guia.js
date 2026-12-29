@@ -1,10 +1,10 @@
 // Passo a passo para montar a vida financeira do zero, e dicas rápidas em cada tela.
 // Cada passo se marca como feito sozinho, olhando o que já foi cadastrado.
-import * as D from './dados.js?v=1.21.0';
-import * as N from './nativo.js?v=1.21.0';
-import * as S from './sync.js?v=1.21.0';
-import { movimentos } from './previsao.js?v=1.21.0';
-import { hojeISO, reais, paraCentavos, somaDias, somaMeses, partes, iso, diasNoMes, escapar as e } from './util.js?v=1.21.0';
+import * as D from './dados.js?v=1.21.1';
+import * as N from './nativo.js?v=1.21.1';
+import * as S from './sync.js?v=1.21.1';
+import { movimentos } from './previsao.js?v=1.21.1';
+import { hojeISO, reais, paraCentavos, somaDias, somaMeses, partes, iso, diasNoMes, escapar as e } from './util.js?v=1.21.1';
 
 // ---------- saldo "agora" ----------
 // Vale para o fim de ontem menos o que já está anotado hoje, para o que for anotado hoje entrar certo.

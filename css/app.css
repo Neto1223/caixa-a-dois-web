@@ -1123,3 +1123,10 @@ label:has(> input:checked:focus) { animation: pulinho .35s var(--mola); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Agenda: embaixo só a bolinha verde de adicionar (as vistas ficam no topo) */
+.abas.so-mais { grid-template-columns: 1fr; background: none; border: 0; box-shadow: none; pointer-events: none; padding-top: 0; }
+.abas.so-mais button.mais { pointer-events: auto; justify-self: center; color: var(--texto); }
+.abas.so-mais button.mais svg { margin-top: 0; width: 58px; height: 58px; padding: 15px; box-shadow: 0 8px 22px rgba(60,90,10,.35); }
+.abas.so-mais button.mais span { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--cartao) 85%, transparent); backdrop-filter: blur(6px); }
+.abas.so-mais button.mais.ativa svg { animation: none; }
