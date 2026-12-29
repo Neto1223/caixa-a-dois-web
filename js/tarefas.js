@@ -6,9 +6,9 @@
 //  Super Productivity: matriz de Eisenhower (urgente x importante) e a visão de "Hoje".
 //  Vikunja: listas por etiqueta e prioridades.
 //  Tasks.org: lembrete no horário e tarefas recorrentes simples.
-import * as D from './dados.js?v=1.31.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.31.0';
-import * as NV from './novidades.js?v=1.31.0';
+import * as D from './dados.js?v=1.31.1';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.31.1';
+import * as NV from './novidades.js?v=1.31.1';
 
 const tarefas = () => D.vidaItens().filter(v => v.tipo === 'tarefa');
 const eu = () => D.get().local.eu || 'a';
@@ -186,7 +186,7 @@ export const COMODOS = [
   ['lavanderia', '🧺', 'Área de serviço', [['Lavar roupa', 'semana'], ['Recolher e dobrar roupa', 'semana'], ['Passar roupa', 'semana'], ['Limpar a máquina de lavar', 'mes'], ['Organizar produtos de limpeza', 'mes']]],
   ['geral', '🏠', 'Casa toda', [['Regar plantas', 'semana'], ['Esvaziar o desumidificador', 'semana'], ['Limpar ventiladores e ar', 'tri'], ['Trocar filtro de água', 'semestre'], ['Faxina geral', 'mes'], ['Dedetização', 'ano']]],
 ];
-export const FREQS = [['dia', 'Todo dia'], ['semana', 'Toda semana'], ['quinzena', 'A cada 15 dias'], ['mes', 'Todo mês'], ['tri', 'A cada 3 meses'], ['semestre', 'A cada 6 meses'], ['ano', 'Todo ano'], ['uma', 'Só uma vez']];
+export const FREQS = [['dia', 'Todo dia'], ['cada2', 'A cada 2 dias'], ['semana', 'Toda semana'], ['quinzena', 'A cada 15 dias'], ['mes', 'Todo mês'], ['tri', 'A cada 3 meses'], ['semestre', 'A cada 6 meses'], ['ano', 'Todo ano'], ['uma', 'Só uma vez']];
 const cfgCasa = () => D.vidaItem('v-tf-casa') || {};
 export function comodos() {
   const extra = (cfgCasa().comodos || []).map(c => [c.id, c.emoji || '📦', c.nome, []]);
@@ -195,11 +195,11 @@ export function comodos() {
 }
 const comodo = id => comodos().find(c => c[0] === id) || COMODOS.find(c => c[0] === id) || null;
 function repDe(freq, dia) {
-  return { dia: { tipo: 'cada', n: 1 }, semana: { tipo: 'semana', dias: [dia ?? diaSem(hojeISO())] }, quinzena: { tipo: 'cada', n: 14 }, mes: { tipo: 'mes', n: 1 }, tri: { tipo: 'mes', n: 3 }, semestre: { tipo: 'mes', n: 6 }, ano: { tipo: 'mes', n: 12 } }[freq] || null;
+  return { dia: { tipo: 'cada', n: 1 }, cada2: { tipo: 'cada', n: 2 }, semana: { tipo: 'semana', dias: [dia ?? diaSem(hojeISO())] }, quinzena: { tipo: 'cada', n: 14 }, mes: { tipo: 'mes', n: 1 }, tri: { tipo: 'mes', n: 3 }, semestre: { tipo: 'mes', n: 6 }, ano: { tipo: 'mes', n: 12 } }[freq] || null;
 }
 function freqDe(rep) {
   if (!rep) return 'uma';
-  if (rep.tipo === 'cada') return rep.n === 1 ? 'dia' : rep.n === 14 ? 'quinzena' : rep.n === 7 ? 'semana' : 'outra';
+  if (rep.tipo === 'cada') return rep.n === 1 ? 'dia' : rep.n === 2 ? 'cada2' : rep.n === 14 ? 'quinzena' : rep.n === 7 ? 'semana' : 'outra';
   if (rep.tipo === 'semana') return 'semana';
   if (rep.tipo === 'mes') return { 1: 'mes', 3: 'tri', 6: 'semestre', 12: 'ano' }[rep.n] || 'outra';
   return 'outra';
