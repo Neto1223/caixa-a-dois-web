@@ -1,28 +1,28 @@
-import * as D from './dados.js?v=1.23.1';
-import * as S from './sync.js?v=1.23.1';
-import * as N from './nativo.js?v=1.23.1';
-import * as A from './atualizador.js?v=1.23.1';
-import * as G from './guia.js?v=1.23.1';
-import * as R from './reserva.js?v=1.23.1';
-import * as F from './fatura.js?v=1.23.1';
-import * as M from './metas.js?v=1.23.1';
-import * as T from './tabela.js?v=1.23.1';
-import * as J from './jornada.js?v=1.23.1';
-import * as I from './icones.js?v=1.23.1';
-import * as V from './vale.js?v=1.23.1';
-import * as VI from './vida.js?v=1.23.1';
-import * as L from './lembretes.js?v=1.23.1';
-import * as NV from './novidades.js?v=1.23.1';
-import * as FX from './efeitos.js?v=1.23.1';
-import * as FE from './festivo.js?v=1.23.1';
-import * as AG from './agenda.js?v=1.23.1';
-import { definirSaldoHoje } from './guia.js?v=1.23.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.23.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.23.1';
+import * as D from './dados.js?v=1.24.0';
+import * as S from './sync.js?v=1.24.0';
+import * as N from './nativo.js?v=1.24.0';
+import * as A from './atualizador.js?v=1.24.0';
+import * as G from './guia.js?v=1.24.0';
+import * as R from './reserva.js?v=1.24.0';
+import * as F from './fatura.js?v=1.24.0';
+import * as M from './metas.js?v=1.24.0';
+import * as T from './tabela.js?v=1.24.0';
+import * as J from './jornada.js?v=1.24.0';
+import * as I from './icones.js?v=1.24.0';
+import * as V from './vale.js?v=1.24.0';
+import * as VI from './vida.js?v=1.24.0';
+import * as L from './lembretes.js?v=1.24.0';
+import * as NV from './novidades.js?v=1.24.0';
+import * as FX from './efeitos.js?v=1.24.0';
+import * as FE from './festivo.js?v=1.24.0';
+import * as AG from './agenda.js?v=1.24.0';
+import { definirSaldoHoje } from './guia.js?v=1.24.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.24.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.24.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.23.1';
+} from './util.js?v=1.24.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -66,7 +66,7 @@ function opcoesCategoria(sel) {
 function opcoesMeio(sel = '', tipo = 'saida') {
   const ops = tipo === 'entrada'
     ? [['', 'Na conta'], ['pix', 'Pix']]
-    : [['', 'Na conta (não sei)'], ['pix', 'Pix'], ['debito', 'Débito'], ['credito', 'Crédito (vai para a fatura)'], ['boleto', 'Boleto'], ['dinheiro', 'Dinheiro']];
+    : [['', 'Na conta'], ['pix', 'Pix'], ['debito', 'Débito'], ['credito', 'Crédito (vai para a fatura)'], ['boleto', 'Boleto'], ['dinheiro', 'Dinheiro']];
   return ops.map(([v, n]) => `<option value="${v}" ${v === (sel || '') ? 'selected' : ''}>${n}</option>`).join('');
 }
 
@@ -863,6 +863,13 @@ function animarEntrada() {
   tela.classList.toggle('folha-nova', !!kf && kf !== chaveFolha);
   chaveFolha = kf;
 }
+// Dados do widget de finanças e a cor escolhida para os widgets
+function dadosWidget() {
+  const st = D.get(); const tema = st.local.widgetTema || 'claro';
+  if (!st.local.configurado) return { tema };
+  const h = hoje(); const k = indicadores(st.cfg, M.comPrevisao(D.lista(), h), h);
+  return { tema, saldo: reais(k.saldoHoje), fecha: `Fecha ${mesAno(k.fimMesQueVem.data).toLowerCase()} com ${reais(k.fimMesQueVem.saldo)}${k.diasNegativos ? ' · ⚠️ atenção' : ''}` };
+}
 function render() {
   aplicarTema();
   V.atualizarPrevisao();
@@ -873,7 +880,7 @@ function render() {
   if (aba === 'vida') area = 'vida'; else if (aba === 'agenda') area = 'agenda'; else if (aba !== 'ajustes') { area = 'fin'; ultimaFin = aba; }
   if (aba === 'agenda') requestAnimationFrame(AG.rolarParaAgora);
   animarEntrada();
-  document.querySelectorAll('[data-barra]').forEach(n => { n.hidden = n.dataset.barra !== area || (area === 'agenda' && AG.editandoAgora()); });
+  document.querySelectorAll('[data-barra]').forEach(n => { n.hidden = n.dataset.barra !== area || (n.dataset.barra === 'agenda' && (aba !== 'agenda' || AG.editandoAgora())); });
   document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('ativa', b.dataset.area === area && aba !== 'ajustes'));
   document.querySelector('.engrenagem').classList.toggle('ativa', aba === 'ajustes');
   lembrarNav();
@@ -884,7 +891,7 @@ function render() {
   if (aba === 'ajustes' && secCasa === 'lembretes') NV.marcar('lembretes');
   if (aba === 'ajustes' && secCasa === 'aparencia') { NV.marcar('temas'); NV.marcar('temas-teste'); }
   NV.atualizarFixos();
-  clearTimeout(render.wid); render.wid = setTimeout(() => { try { const w = AG.paraWidget(), dw = AG.diasParaWidget(); const j = JSON.stringify([w, dw, hojeISO()]); if (j !== render.widUlt) { render.widUlt = j; N.salvarWidget(w, dw); } } catch {} }, 1500);
+  clearTimeout(render.wid); render.wid = setTimeout(() => { try { const w = AG.paraWidget(), dw = AG.diasParaWidget(), ex = dadosWidget(); const j = JSON.stringify([w, dw, ex, hojeISO()]); if (j !== render.widUlt) { render.widUlt = j; N.salvarWidget(w, dw, ex); } } catch {} }, 1500);
   clearTimeout(render.lemb); render.lemb = setTimeout(() => { L.agendar().catch(() => {}); L.avisarJogo(aviso).catch(() => {}); L.avisarAgenda(aviso).catch(() => {}); }, 4000);
   if (aba === 'horizonte') ligarGrafico();
   if (aba === 'ajustes') atualizarStatusLeitura();
@@ -1207,6 +1214,7 @@ function voltar() {
   // Toques no widget da agenda chegam como caixaadois://agenda/...
   const abrirLink = url => {
     const u = String(url || '');
+    if (/^caixaadois:\/\/financas/.test(u)) { irPara('diario'); if (/gasto/.test(u)) setTimeout(() => abrirAnotar('saida'), 300); return; }
     const m = u.match(/^caixaadois:\/\/agenda(?:\/(novo|ver|dia|mes)(?:\/([^/]+))?(?:\/([\d-]+))?)?/); if (!m) return;
     if (m[1] === 'ver' && m[2]) AG.abrirEvento(decodeURIComponent(m[2]), m[3]);
     else if (m[1] === 'dia' || m[1] === 'mes') AG.abrirDia(m[2]);

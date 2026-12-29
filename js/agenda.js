@@ -1,13 +1,13 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.23.1';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.23.1';
-import { pascoaDe } from './festivo.js?v=1.23.1';
-import { movimentos } from './previsao.js?v=1.23.1';
-import * as VI from './vida.js?v=1.23.1';
-import * as EM from './emojis.js?v=1.23.1';
-import * as NV from './novidades.js?v=1.23.1';
+import * as D from './dados.js?v=1.24.0';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.24.0';
+import { pascoaDe } from './festivo.js?v=1.24.0';
+import { movimentos } from './previsao.js?v=1.24.0';
+import * as VI from './vida.js?v=1.24.0';
+import * as EM from './emojis.js?v=1.24.0';
+import * as NV from './novidades.js?v=1.24.0';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -15,13 +15,15 @@ const SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const SEM_LONGA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 let HORA_PX = 48; // altura de uma hora na semana e no dia (muda com o tamanho escolhido)
 // Tamanho do calendário: 'auto' (ajusta à tela, padrão), 'p' pequeno, 'm' médio, 'g' grande
-export const TAMANHOS = [['auto', 'Ajustar à tela'], ['p', 'Pequeno'], ['m', 'Médio'], ['g', 'Grande']];
+export const TAMANHOS = [['auto', 'Na tela'], ['p', 'Pequeno'], ['m', 'Médio'], ['g', 'Grande']];
 const tamanho = () => (typeof D.get === 'function' && D.get()?.local?.agendaTam) || 'auto';
 let topoMedido = 0; // onde o calendário começa na tela (medido depois de desenhar)
 const alturaLivre = () => {
   if (typeof window === 'undefined') return 600;
   const reserva = 78; // botão de adicionar flutuando embaixo
-  return Math.max(280, window.innerHeight - (topoMedido || 250) - reserva);
+  alturaLivre.base = Math.max(alturaLivre.base || 0, window.innerHeight); // com o teclado aberto a tela encolhe: usa a maior altura vista
+  if (Math.abs(window.innerWidth - (alturaLivre.larg || 0)) > 40) { alturaLivre.larg = window.innerWidth; alturaLivre.base = window.innerHeight; }
+  return Math.max(280, alturaLivre.base - (topoMedido || 250) - reserva);
 };
 
 export const EMOJIS = ['📅', '🎂', '🎉', '❤️', '💍', '🍽️', '☕', '🛒', '🏋️', '⚽', '🏥', '🦷', '💊', '💇', '✈️', '🚗', '🏖️', '🏠', '🧹', '💼', '📚', '🎓', '⛪', '🙏', '🎬', '🎵', '🎮', '🐶', '👶', '🎁', '💰', '📞'];
@@ -300,9 +302,11 @@ function painelCores() {
     <button class="btn pequeno">Salvar cores</button></form>
     <div class="ag-tam"><b>🔍 Tamanho do calendário</b>
       <div class="seg ag-vistas">${TAMANHOS.map(([k, t]) => `<button type="button" class="${tamanho() === k ? 'ativo' : ''}" data-ag-tam="${k}">${t}</button>`).join('')}</div>
-      <p class="dica">"Ajustar à tela" mostra o mês, a semana, o dia e o ano inteiros sem precisar rolar.</p></div>
+      <p class="dica">"Na tela" mostra o mês, a semana, o dia e o ano inteiros sem precisar rolar.</p></div>
     <div class="ag-import"><b>📱 Widget na tela inicial</b>
-      <p class="dica">No celular (app versão 1.9 ou mais nova): segure o dedo num espaço vazio da tela inicial, toque em Widgets, procure Plano a Dois e arraste a Agenda do casal (lista dos próximos) ou o Calendário do mês.</p></div>
+      <p class="dica">No celular (app versão 2.0 ou mais nova): segure o dedo num espaço vazio da tela inicial, toque em Widgets e procure Plano a Dois. São três: Agenda do casal, Calendário do mês e Saldo da conta. Todos cabem em 2x2 e também na pilha de widgets da Samsung.</p>
+      <p class="rot-w">Cor dos widgets</p>
+      <div class="seg ag-vistas">${[['claro', 'Claro'], ['preto', 'Preto'], ['vidro', 'Transparente']].map(([k, t]) => `<button type="button" class="${(local().widgetTema || 'claro') === k ? 'ativo' : ''}" data-ag-wtema="${k}">${t}</button>`).join('')}</div></div>
     <div class="ag-import"><b>📥 Trazer eventos de outro calendário</b>
       <p class="dica">Escolha um arquivo .ics exportado do Google Agenda ou da Samsung. Eventos repetidos não entram duas vezes.</p>
       <div class="linha l-2"><div><label for="agIcsQuem">Os eventos são de</label><select id="agIcsQuem">${[['familia', 'Família'], ['a', D.nomeDe('a')], ['b', D.nomeDe('b')]].map(([k, t]) => `<option value="${k}">${e(t)}</option>`).join('')}</select></div>
@@ -408,7 +412,7 @@ function vistaMes() {
       let ln = 0;
       for (const o of curtos) {
         while (ln < MAX && ocupado[c][ln]) ln++;
-        if (ln >= MAX) { chips += `<i class="ag-mais" style="grid-column:${c + 1};grid-row:${MAX + 1}">+${curtos.length - curtos.indexOf(o)}</i>`; break; }
+        if (ln >= MAX) { chips += `<i class="ag-mais" style="grid-column:${c + 1};grid-row:${MAX + 2}">+${curtos.length - curtos.indexOf(o)}</i>`; break; }
         ocupado[c][ln] = true;
         chips += `<i class="ag-chip ${o.ev.diaTodo ? 'cheio' : ''}" style="--c:${o.cor};grid-column:${c + 1};grid-row:${ln + 2}">${e(o.ev.titulo || '')}</i>`;
         ln++;
@@ -628,7 +632,7 @@ function formEvento() {
 }
 
 // ---------- Ações ----------
-export const SELETOR = '[data-ag-nav],[data-ag-hoje],[data-ag-vista],[data-ag-dia],[data-ag-abrir-dia],[data-ag-mes],[data-ag-ver],[data-ag-virtual],[data-ag-fechar],[data-ag-novo],[data-ag-editar],[data-ag-duplicar],[data-ag-apagar],[data-ag-apagar-perguntar],[data-ag-mapa],[data-ag-copiar],[data-ag-compartilhar],[data-ag-cancelar],[data-ag-filtro],[data-ag-cores],[data-ag-emoji],[data-ag-emoji-abrir],[data-ag-col],[data-ag-usar],[data-ag-confirmar],[data-ag-confirmar-todos],[data-ag-tam]';
+export const SELETOR = '[data-ag-nav],[data-ag-hoje],[data-ag-vista],[data-ag-dia],[data-ag-abrir-dia],[data-ag-mes],[data-ag-ver],[data-ag-virtual],[data-ag-fechar],[data-ag-novo],[data-ag-editar],[data-ag-duplicar],[data-ag-apagar],[data-ag-apagar-perguntar],[data-ag-mapa],[data-ag-copiar],[data-ag-compartilhar],[data-ag-cancelar],[data-ag-filtro],[data-ag-cores],[data-ag-emoji],[data-ag-emoji-abrir],[data-ag-col],[data-ag-usar],[data-ag-confirmar],[data-ag-confirmar-todos],[data-ag-tam],[data-ag-wtema]';
 
 function mover(n) {
   const v = vistaAtual(); const { y, m, d } = partes(foco);
@@ -677,6 +681,7 @@ export function aoClicar(t, { render, aviso, irVirtual }) {
   if (ds.agFiltro) { const f = filtro(); f[ds.agFiltro] = !f[ds.agFiltro]; D.salvarLocal({ agendaFiltro: f }); render(); return true; }
   if (ds.agCores !== undefined) { mostrandoCores = !mostrandoCores; render(); return true; }
   if (ds.agUsar) { usarHistorico(t.closest('form'), ds.agUsar); return true; }
+  if (ds.agWtema) { D.salvarLocal({ widgetTema: ds.agWtema }); render(); aviso('Cor dos widgets trocada ✨'); return true; }
   if (ds.agTam) { D.salvarLocal({ agendaTam: ds.agTam }); NV.marcar('agenda-tamanho'); render(); return true; }
   if (ds.agConfirmarTodos !== undefined) { eventos().filter(x => x.confirmar).forEach(x => D.salvarVida({ id: x.id, confirmar: false })); render(); aviso('Tudo confirmado ✅'); return true; }
   if (ds.agConfirmar) { D.salvarVida({ id: ds.agConfirmar, confirmar: false }); render(); aviso('Confirmado ✅'); return true; }
@@ -778,7 +783,16 @@ export function rolarParaAgora() {
   el.scrollTop = alvo; el.dataset.rolado = '1';
 }
 
-if (typeof window !== 'undefined') { let tr; window.addEventListener('resize', () => { clearTimeout(tr); tr = setTimeout(() => { topoMedido = 0; document.dispatchEvent(new Event('agenda:mudou')); }, 250); }); }
+// Girou o celular ou mudou a largura da janela: refaz o ajuste. Teclado abrindo (só a altura muda) não redesenha nada.
+if (typeof window !== 'undefined') {
+  let tr, larg = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (Math.abs(window.innerWidth - larg) < 40) return;
+    larg = window.innerWidth;
+    const foco = document.activeElement; if (foco && /INPUT|TEXTAREA|SELECT/.test(foco.tagName)) return;
+    clearTimeout(tr); tr = setTimeout(() => { topoMedido = 0; document.dispatchEvent(new Event('agenda:mudou')); }, 250);
+  });
+}
 
 // Arrastar para os lados troca de mês, semana, dia ou ano. O calendário e o título acompanham o dedo.
 let sx = null, sy = 0, eixo = null, alvoSw = null, titSw = null;
@@ -840,7 +854,8 @@ export function cartaoHoje() {
   const h = hojeISO(); const occ = ocorrencias(h, somaDias(h, 1), { todos: true });
   if (!occ.length) return '';
   const dia = d => occ.filter(o => o.data <= d && o.fim >= d);
-  const bloco = (d, rot) => dia(d).length ? `<p class="rot">${rot}</p>${dia(d).slice(0, 4).map(o => cartaoEv(o)).join('')}` : '';
-  return `<section class="cartao ag-hoje-cartao"><h2>📅 Agenda ${NV.bolinha('agenda')}</h2>${bloco(h, 'Hoje')}${bloco(somaDias(h, 1), 'Amanhã')}<button class="chip" data-ir-agenda>Abrir agenda ›</button></section>`;
+  // Amanhã não repete o que já aparece hoje (ex.: férias de vários dias)
+  const bloco = (d, rot, menos = []) => { const l = dia(d).filter(o => !menos.some(x => x.id && x.id === o.id && x.data === o.data)); return l.length ? `<p class="rot">${rot}</p>${l.slice(0, 4).map(o => cartaoEv(o)).join('')}` : ''; };
+  return `<section class="cartao ag-hoje-cartao"><h2>📅 Agenda ${NV.bolinha('agenda')}</h2>${bloco(h, 'Hoje')}${bloco(somaDias(h, 1), 'Amanhã', dia(h))}<button class="chip" data-ir-agenda>Abrir agenda ›</button></section>`;
 }
 export const _datasDoEvento = datasDoEvento; // para os testes

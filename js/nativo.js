@@ -56,8 +56,8 @@ export async function definirBancos(pacotes) {
 }
 
 // Widget da agenda: manda os próximos eventos para a tela inicial do celular
-export async function salvarWidget(eventos, dias = {}) {
+export async function salvarWidget(eventos, dias = {}, extra = {}) {
   const p = plugin();
   if (!p?.salvarWidget) return;
-  try { await p.salvarWidget({ eventos: JSON.stringify(eventos), dias: JSON.stringify(dias) }); } catch { /* APK antigo sem widget */ }
+  try { await p.salvarWidget({ eventos: JSON.stringify(eventos), dias: JSON.stringify(dias), ...extra }); } catch { /* APK antigo sem widget */ }
 }

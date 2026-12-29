@@ -1057,7 +1057,7 @@ button.ag-chip { border-top: none; border-right: none; border-bottom: none; widt
 .tema-card .ate { font-size: 11px; font-style: normal; opacity: .85; }
 /* Arrastar a tela não puxa nem estica o app (a barra de baixo fica no lugar) */
 html, body { overscroll-behavior: none; }
-html { overflow-x: hidden; }
+html { overflow-x: clip; }
 
 /* =================== Animações suaves (estilo app de viagem) =================== */
 :root { --mola: cubic-bezier(.2, .9, .25, 1); --mola-forte: cubic-bezier(.32, .72, 0, 1); }
@@ -1215,9 +1215,7 @@ details.ag-pend[open] summary small { display: block; }
 .linha > div, .ag-form .linha > * { min-width: 0; }
 .ag-form input, .ag-form select, .ag-form textarea, dialog input, dialog select { min-width: 0; max-width: 100%; }
 input[type=date], input[type=time], input[type=datetime-local], input[type=month] { min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; }
-html, body { overflow-x: hidden; }
-#tela { overflow-x: clip; max-width: 100%; }
-body { position: relative; touch-action: pan-y pinch-zoom; }
+#tela { max-width: 100%; }
 
 /* Grades de 2 colunas nunca estouram */
 .l-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -1275,3 +1273,34 @@ input[type=checkbox], input[type=radio] { width: auto; }
 .ag-form:has(input[name=diaTodo]:checked) .ag-quando:not(.ag-rep) { grid-template-columns: minmax(0, 1fr); }
 .ag-rep { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 .ag-quando input[type=date], .ag-quando input[type=time] { font-size: 15px; padding-left: 10px; padding-right: 6px; }
+.rot-w { margin: 8px 0 4px; font-weight: 700; font-size: 13px; }
+/* Card do saldo: valor numa linha, data embaixo inteira (nunca "5 de" / "jan" separados) */
+.heroi-linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.heroi-linha div { min-width: 0; }
+.heroi-linha b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heroi-linha em { display: block; white-space: nowrap; margin-top: 1px; }
+
+/* ===== Revisão geral de layout ===== */
+/* Casa: o ícone fica no topo do quadrado e o texto embaixo, sem nunca se sobrepor */
+.tile-casa { justify-content: flex-start; }
+.tile-casa .ic { position: static; margin-bottom: auto; flex: none; }
+.tile-casa b { margin-top: 8px; }
+/* Quantidades ("3 pegadores", "1 filé") e contadores nunca quebram no meio */
+.item-ref small, .marmita small, .rpg-h-stats span, .ag-ev small b, .chip { white-space: nowrap; }
+.rpg-h-stats { flex-wrap: wrap; }
+/* Ciclo: datas do resumo podem ocupar duas linhas em vez de cortar */
+.heroi-linha b { white-space: normal; }
+.heroi-linha div b { white-space: nowrap; }
+.ciclo-heroi .heroi-linha b, [class*="ciclo"] .heroi-linha b { white-space: normal; overflow: visible; text-overflow: clip; }
+/* Cards de tema: a data aparece inteira */
+.tema-card .ate, .tema-card small { white-space: normal; overflow: visible; text-overflow: clip; }
+/* Agenda: espaço no fim da lista para o botão de adicionar não cobrir o último evento */
+.ag-swipe { padding-bottom: 8px; }
+.ag-dia-lista, .ag-grupo:last-child { margin-bottom: 96px; }
+/* Botões segmentados com textos maiores: diminuem a letra em vez de quebrar */
+.ag-vistas button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; padding-left: 4px; padding-right: 4px; }
+.sec-casa .tema-card .ate { white-space: normal; line-height: 1.3; }
+.grade-casa { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 700px) { .grade-casa { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tile-casa { min-width: 0; }
+.tile-casa b, .tile-casa small { max-width: 100%; overflow-wrap: anywhere; }
