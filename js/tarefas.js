@@ -6,9 +6,9 @@
 //  Super Productivity: matriz de Eisenhower (urgente x importante) e a visão de "Hoje".
 //  Vikunja: listas por etiqueta e prioridades.
 //  Tasks.org: lembrete no horário e tarefas recorrentes simples.
-import * as D from './dados.js?v=1.32.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.32.0';
-import * as NV from './novidades.js?v=1.32.0';
+import * as D from './dados.js?v=1.32.1';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.32.1';
+import * as NV from './novidades.js?v=1.32.1';
 
 const tarefas = () => D.vidaItens().filter(v => v.tipo === 'tarefa');
 const eu = () => D.get().local.eu || 'a';
@@ -287,7 +287,7 @@ function chat() {
     <ul class="tf-msgs">${lista.length ? lista.map(m => `<li class="${m.por === q ? 'minha' : 'dele'} ${m.por !== q && m.em > visto ? 'nova' : ''}" style="--c:${corQuem(m.por)}">
       <div class="bal"><small>${e(D.nomeDe(m.por))} · ${horaMsg(m.em)}</small><p>${e(m.txt)}</p></div>
       ${m.por === q ? `<button class="tf-msg-x" data-tf-msg-apagar="${e(m.id)}" aria-label="Apagar mensagem">✕</button>` : ''}</li>`).join('') : '<li class="vazio">Deixe um recado, combine uma faxina, avise o que falta. Os dois veem aqui.</li>'}</ul>
-    <form data-tf-msg class="tf-msg-form" autocomplete="off"><textarea name="txt" rows="1" placeholder="Escreva um recado..." data-tf-msg-campo></textarea><button class="btn" aria-label="Enviar">➤</button></form>
+    <form data-tf-msg class="tf-msg-form" autocomplete="off"><input name="txt" type="text" maxlength="2000" placeholder="Escreva um recado..." enterkeyhint="send" autocomplete="off" data-tf-msg-campo><button class="btn" aria-label="Enviar">➤</button></form>
   </section>`;
 }
 // ---------- Tela ----------
@@ -514,7 +514,6 @@ export function aoMudar(el) {
 }
 // Prévia ao vivo do que a frase vai virar
 export function aoDigitar(el) {
-  if (el.dataset?.tfMsgCampo !== undefined) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 140)}px`; return true; }
   if (el.dataset?.tfFrase === undefined) return false;
   const box = document.querySelector('[data-tf-previa]'); if (!box) return true;
   const txt = el.value.trim(); if (!txt) { box.innerHTML = ''; return true; }
