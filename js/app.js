@@ -1,28 +1,28 @@
-import * as D from './dados.js?v=1.24.5';
-import * as S from './sync.js?v=1.24.5';
-import * as N from './nativo.js?v=1.24.5';
-import * as A from './atualizador.js?v=1.24.5';
-import * as G from './guia.js?v=1.24.5';
-import * as R from './reserva.js?v=1.24.5';
-import * as F from './fatura.js?v=1.24.5';
-import * as M from './metas.js?v=1.24.5';
-import * as T from './tabela.js?v=1.24.5';
-import * as J from './jornada.js?v=1.24.5';
-import * as I from './icones.js?v=1.24.5';
-import * as V from './vale.js?v=1.24.5';
-import * as VI from './vida.js?v=1.24.5';
-import * as L from './lembretes.js?v=1.24.5';
-import * as NV from './novidades.js?v=1.24.5';
-import * as FX from './efeitos.js?v=1.24.5';
-import * as FE from './festivo.js?v=1.24.5';
-import * as AG from './agenda.js?v=1.24.5';
-import { definirSaldoHoje } from './guia.js?v=1.24.5';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.24.5';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.24.5';
+import * as D from './dados.js?v=1.24.6';
+import * as S from './sync.js?v=1.24.6';
+import * as N from './nativo.js?v=1.24.6';
+import * as A from './atualizador.js?v=1.24.6';
+import * as G from './guia.js?v=1.24.6';
+import * as R from './reserva.js?v=1.24.6';
+import * as F from './fatura.js?v=1.24.6';
+import * as M from './metas.js?v=1.24.6';
+import * as T from './tabela.js?v=1.24.6';
+import * as J from './jornada.js?v=1.24.6';
+import * as I from './icones.js?v=1.24.6';
+import * as V from './vale.js?v=1.24.6';
+import * as VI from './vida.js?v=1.24.6';
+import * as L from './lembretes.js?v=1.24.6';
+import * as NV from './novidades.js?v=1.24.6';
+import * as FX from './efeitos.js?v=1.24.6';
+import * as FE from './festivo.js?v=1.24.6';
+import * as AG from './agenda.js?v=1.24.6';
+import { definirSaldoHoje } from './guia.js?v=1.24.6';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.24.6';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.24.6';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.24.5';
+} from './util.js?v=1.24.6';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -167,7 +167,6 @@ function telaDiario() {
 
   ${R.cartaoReserva()}
 
-  ${V.cartaoVale()}
 
   <section class="cartao">
     <div class="cabeca-lista"><h2>${I.icone('raio', 'tit')} Próximos 30 dias</h2><button class="chip" data-ir="horizonte">ver tudo</button></div>
@@ -583,6 +582,7 @@ function telaCasa() {
     </form>
   </section>`,
     reserva: () => `${R.cartaoAjuste()}`,
+    vale: () => V.cartaoVale() || '<section class="cartao"><p class="sub">O vale alimentação ainda não foi cadastrado.</p></section>',
     metas: () => `${M.cartaoAjuste()}`,
     leitura: () => `<section class="cartao" id="secLeitura">
     <h2>Ler notificações do banco</h2>
@@ -663,6 +663,7 @@ function telaCasa() {
     voces: `${e(D.nomeDe('a'))} e ${e(D.nomeDe('b'))}`,
     saldo: reais(saldo),
     reserva: 'Quanto vocês guardam',
+    vale: V.resumoCasa(),
     metas: 'Dia a dia e objetivos',
     fatura: 'Importar CSV do Nubank',
     categorias: `${cats().length} categorias`,
@@ -671,16 +672,16 @@ function telaCasa() {
     guia: g.feitos === g.total ? 'Tudo feito ✓' : `${g.feitos} de ${g.total} passos`,
     sobre: `Versão ${A.versaoAtual()}`,
   };
-  const dot = { aparencia: NV.bolinha(['temas', 'temas-teste']), lembretes: NV.bolinha('lembretes') };
+  const dot = { aparencia: NV.bolinha(['temas', 'temas-teste']), lembretes: NV.bolinha('lembretes'), vale: NV.bolinha('vale-casa') };
   const grupo = (titulo, ids) => `<p class="grupo-casa">${titulo}</p><div class="grade-casa">${ids.map(id => { const t = TILES_CASA.find(x => x[0] === id);
     const alvo = id === 'guia' ? 'data-acao="abrir-guia"' : id === 'fatura' ? 'data-ir="fatura"' : `data-sec-casa="${id}"`;
     return `<button class="tile-casa t-${id}" ${alvo}>${dot[id] || ''}<span class="ic">${t[1]}</span><b>${t[2]}</b><small>${info[id]}</small></button>`; }).join('')}</div>`;
   return `<div class="topo"><div><h1>Casa</h1></div></div>
-  ${grupo('Dinheiro', ['saldo', 'fatura', 'categorias', 'metas', 'reserva', 'leitura'])}
+  ${grupo('Dinheiro', ['saldo', 'fatura', 'vale', 'categorias', 'metas', 'reserva', 'leitura'])}
   ${grupo('Vocês e o app', ['voces', 'sync', 'lembretes', 'aparencia'])}
   ${grupo('Ajuda', ['guia', 'sobre'])}`;
 }
-const TILES_CASA = [['saldo', '💰', 'Saldo em conta'], ['fatura', '💳', 'Fatura do cartão'], ['categorias', '📊', 'Limites por categoria'], ['metas', '🎯', 'Metas'], ['reserva', '🛟', 'Reserva'], ['leitura', '📲', 'Ler avisos do banco'],
+const TILES_CASA = [['saldo', '💰', 'Saldo em conta'], ['fatura', '💳', 'Fatura do cartão'], ['categorias', '📊', 'Limites por categoria'], ['metas', '🎯', 'Metas'], ['reserva', '🛟', 'Reserva'], ['vale', '🛒', 'Vale alimentação'], ['leitura', '📲', 'Ler avisos do banco'],
   ['voces', '👫', 'Vocês'], ['sync', '🔄', 'Sincronizar'], ['lembretes', '🔔', 'Lembretes'], ['aparencia', '🎨', 'Aparência'], ['guia', '🧭', 'Passo a passo'], ['sobre', 'ℹ️', 'Versão e backup']];
 
 async function atualizarStatusLeitura() {
@@ -889,6 +890,7 @@ function render() {
   const selo = document.getElementById('seloCaixa');
   selo.hidden = !n; selo.textContent = n;
   if (aba === 'ajustes' && secCasa === 'lembretes') NV.marcar('lembretes');
+  if (aba === 'ajustes' && secCasa === 'vale') NV.marcar('vale-casa');
   if (aba === 'ajustes' && secCasa === 'aparencia') { NV.marcar('temas'); NV.marcar('temas-teste'); }
   NV.atualizarFixos();
   clearTimeout(render.wid); render.wid = setTimeout(() => { try { const w = AG.paraWidget(), dw = AG.diasParaWidget(), ex = dadosWidget(); const j = JSON.stringify([w, dw, ex, hojeISO()]); if (j !== render.widUlt) { render.widUlt = j; N.salvarWidget(w, dw, ex); } } catch {} }, 1500);

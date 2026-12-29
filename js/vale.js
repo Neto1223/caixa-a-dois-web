@@ -3,9 +3,9 @@
 // O app mantém um lançamento mensal e recalcula o valor de cada mês pelos dias úteis.
 // Contamos a chegada no último dia do mês (o pior caso) e que o crédito paga os dias úteis
 // do mês seguinte; as duas coisas mudam em "ajustar".
-import * as D from './dados.js?v=1.24.5';
-import { iso, partes, diasNoMes, somaDias, somaMeses, hojeISO, reais, paraCentavos } from './util.js?v=1.24.5';
-import { icone } from './icones.js?v=1.24.5';
+import * as D from './dados.js?v=1.24.6';
+import { iso, partes, diasNoMes, somaDias, somaMeses, hojeISO, reais, paraCentavos } from './util.js?v=1.24.6';
+import { icone } from './icones.js?v=1.24.6';
 
 export const ID = 'vale-alimentacao';
 const PADRAO = { valorDia: 7000, referencia: 'seguinte', facultativos: false, local: 'sp' };
@@ -150,4 +150,13 @@ export function sugestaoPara(item, ocorrenciasPrevistas) {
     if (!melhor || nota < melhor.nota) melhor = { ...o, nota };
   }
   return melhor;
+}
+
+// Texto curto para o quadradinho da Casa: quanto cai no próximo mês
+export function resumoCasa() {
+  const l = lanc();
+  if (!l) return 'Não cadastrado';
+  const { y, m } = partes(hojeISO());
+  const x = doMes(y, m);
+  return x && x.valor ? `${reais(x.valor)} em ${nomeMes(x.data).toLowerCase()}` : 'Quanto cai por mês';
 }

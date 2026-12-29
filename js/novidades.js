@@ -1,5 +1,5 @@
 // Bolinhas de novidade: cada coisa nova fica marcada até ser aberta pela primeira vez (em cada celular).
-import * as D from './dados.js?v=1.24.5';
+import * as D from './dados.js?v=1.24.6';
 
 export const NOVIDADES = {
   'treino-sugestoes': 'Planilhas sugeridas com perguntas',
@@ -16,6 +16,7 @@ export const NOVIDADES = {
   'agenda': 'Agenda do casal',
   'agenda-mapa': 'Endereço abre no Google Maps ou Waze',
   'agenda-tamanho': 'Escolha o tamanho do calendário',
+  'vale-casa': 'Vale alimentação agora fica na Casa',
 };
 const GRUPOS = {
   vida: ['comida-marmitas', 'comida-faixas', 'treino-medidas', 'treino-rpg', 'treino-sugestoes', 'treino-imagens', 'treino-corpo', 'comida-confirmar'],

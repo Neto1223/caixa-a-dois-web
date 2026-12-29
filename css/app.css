@@ -1309,3 +1309,4 @@ input[type=checkbox], input[type=radio] { width: auto; }
 :root[data-anim="on"][data-tema="neon"] .ola h1 { animation: none; }
 :root[data-anim="on"] .faixa-festa .i1 { animation-duration: 3.6s; }
 :root[data-anim="on"] .faixa-festa .i2 { animation-duration: 4.8s; }
+.sec-casa .vale .cabeca-lista { display: none; }

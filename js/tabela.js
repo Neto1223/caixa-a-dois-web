@@ -1,10 +1,10 @@
-import { bolinhaTipo } from './icones.js?v=1.24.5';
+import { bolinhaTipo } from './icones.js?v=1.24.6';
 // Tabela de saldos do mês, dia a dia: o que entrou, o que saiu e como fica o saldo em cada dia.
 // No celular mostra uma coluna por vez (escolhida nos chips); no computador mostra todas.
-import * as D from './dados.js?v=1.24.5';
-import * as M from './metas.js?v=1.24.5';
-import { movimentos, saldoEm } from './previsao.js?v=1.24.5';
-import { hojeISO, somaDias, somaMeses, fimDoMes, partes, iso, reais, escapar as e } from './util.js?v=1.24.5';
+import * as D from './dados.js?v=1.24.6';
+import * as M from './metas.js?v=1.24.6';
+import { movimentos, saldoEm } from './previsao.js?v=1.24.6';
+import { hojeISO, somaDias, somaMeses, fimDoMes, partes, iso, reais, escapar as e } from './util.js?v=1.24.6';
 
 export const COLUNAS = [
   { id: 'entradas', nome: 'Entradas', curto: 'Entrou' },
