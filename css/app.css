@@ -1173,3 +1173,36 @@ details.ag-pend .btn { width: 100%; margin-top: 4px; }
 @keyframes giraMais { from { transform: rotate(0); } to { transform: rotate(90deg); } }
 .fx-gira-mais svg path { animation: giraMais .45s var(--mola); transform-origin: 12px 12px; transform-box: view-box; }
 @media (prefers-reduced-motion: reduce) { .particula { display: none; } }
+
+/* Agenda mais compacta em cima, para o calendário caber inteiro na tela */
+.ag-topo { margin: 0 0 6px; }
+.ag-tit { font-size: 20px; }
+.ag-seta { width: 34px; height: 34px; font-size: 20px; }
+.ag-hoje { padding: 6px 10px; font-size: 13px; }
+.ag-vistas { padding: 3px; margin-bottom: 6px; }
+.ag-vistas button { padding: 5px 0; font-size: 13px; }
+.ag-filtros { padding: 0 0 6px; gap: 5px; }
+.ag-filtro { padding: 4px 9px; font-size: 12px; gap: 5px; }
+.ag-filtro i { width: 8px; height: 8px; }
+.ag-filtro.cores { position: relative; }
+.ag-filtro.cores .novo-dot { position: absolute; top: -2px; right: -2px; }
+details.ag-pend { margin-bottom: 6px; padding: 7px 12px; border-radius: 12px; }
+details.ag-pend summary small { display: none; }
+details.ag-pend[open] summary small { display: block; }
+.ag-sem { padding: 2px 0; }
+.ag-mes { padding: 2px 4px; }
+.ag-ano-info { margin: 0 4px 4px; font-size: 12px; }
+.ag-ano.tam-auto { grid-auto-rows: var(--alt, auto); gap: 6px; }
+.ag-ano.tam-auto .ag-mini { overflow: hidden; padding: 5px 5px; display: flex; flex-direction: column; }
+.ag-ano.tam-auto .ag-mini-g { flex: 1; align-content: space-evenly; }
+.ag-ano.tam-p { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.ag-ano.tam-p .ag-mini { padding: 4px; } .ag-ano.tam-p .ag-mini-g i { font-size: 7px; line-height: 10px; }
+.ag-ano.tam-g { grid-template-columns: repeat(2, 1fr); }
+.ag-ano.tam-g .ag-mini-g i { font-size: 11px; line-height: 19px; } .ag-ano.tam-g .ag-mini-g u { font-size: 10px; }
+.ag-tam .ag-vistas { margin: 6px 0 4px; }
+.ag-tam .ag-vistas button { font-size: 12px; }
+.ag-dia-lista h3, .ag-grupo h3, .ag-cab-dia { text-transform: none; }
+.ag-ano.tam-auto .ag-mini > b { margin-bottom: 2px; font-size: 12px; }
+.ag-ano.tam-auto .ag-mini-g { gap: 0; }
+.ag-ano.tam-auto .ag-mini-g i { line-height: 11.5px; font-size: 8px; }
+.ag-ano.tam-auto .ag-mini-g u { line-height: 10px; }
