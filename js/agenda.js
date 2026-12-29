@@ -1,12 +1,12 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.21.2';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.21.2';
-import { pascoaDe } from './festivo.js?v=1.21.2';
-import { movimentos } from './previsao.js?v=1.21.2';
-import * as VI from './vida.js?v=1.21.2';
-import * as NV from './novidades.js?v=1.21.2';
+import * as D from './dados.js?v=1.22.0';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.22.0';
+import { pascoaDe } from './festivo.js?v=1.22.0';
+import { movimentos } from './previsao.js?v=1.22.0';
+import * as VI from './vida.js?v=1.22.0';
+import * as NV from './novidades.js?v=1.22.0';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -87,6 +87,8 @@ let vista = null;          // 'dia' | 'semana' | 'mes' | 'ano' | 'lista'
 let foco = hojeISO();      // dia selecionado
 let editando = null;       // null | 'novo' | id do evento
 let novoEm = null;         // { data, ini } ao criar
+let entrada = null;         // 'dir' ou 'esq': de que lado o calendário novo entra
+let diaNovo = false;         // trocou o dia escolhido no mês: a lista do dia entra suave
 let detalhe = null;        // { id, data } do evento aberto
 let escolhendoMapa = false;
 let apagando = false;
@@ -232,7 +234,9 @@ export function tela() {
   const aviso = pend.length ? `<details class="ag-pend"><summary>❓ <b>${pend.length} ${pend.length === 1 ? 'evento' : 'eventos'} para confirmar</b><small>Vieram do print da Samsung. Toque para ver quais são.</small></summary>
     ${pend.map(ev => cartaoEv({ id: ev.id, ev, data: ev.data, fim: ev.dataFim || ev.data, cor: corDe(ev.quem || 'familia') }, { comData: true })).join('')}
     <button class="btn pequeno" data-ag-confirmar-todos>✅ Está tudo certo, confirmar todos</button></details>` : '';
-  return `${topo(v)}${aviso}${filtros()}${mostrandoCores ? painelCores() : ''}<div class="ag-swipe" data-ag-swipe>${corpo()}</div>${detalhe ? folhaDetalhe() : ''}
+  const ent = entrada; entrada = null;
+  const dn = diaNovo; diaNovo = false;
+  return `${topo(v, ent)}${aviso}${filtros()}${mostrandoCores ? painelCores() : ''}<div class="ag-swipe ${ent ? 'vem-' + ent : ''} ${dn ? 'dia-novo' : ''}" data-ag-swipe>${corpo()}</div>${detalhe ? folhaDetalhe() : ''}
   <button class="ag-fab" data-ag-novo="${foco}" aria-label="Novo evento">＋</button>`;
 }
 
@@ -247,11 +251,11 @@ function titulo(v) {
   if (v === 'lista') return 'Próximos eventos';
   return `${MESES[m - 1].toLowerCase()}${y !== partes(hojeISO()).y ? ` ${y}` : ''}`;
 }
-function topo(v) {
+function topo(v, ent) {
   const seg = [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano'], ['lista', 'Lista']];
   return `<div class="ag-topo">
     ${v !== 'lista' ? '<button class="ag-seta" data-ag-nav="-1" aria-label="Anterior">‹</button>' : ''}
-    <h1 class="ag-tit">${titulo(v)}</h1>
+    <h1 class="ag-tit ${ent ? 'vem-' + ent : ''}">${titulo(v)}</h1>
     ${v !== 'lista' ? '<button class="ag-seta" data-ag-nav="1" aria-label="Próximo">›</button>' : ''}
     <button class="chip ag-hoje" data-ag-hoje>Hoje</button>
   </div>
@@ -588,10 +592,10 @@ function mover(n) {
 
 export function aoClicar(t, { render, aviso, irVirtual }) {
   const ds = t.dataset;
-  if (ds.agNav !== undefined) { mover(Number(ds.agNav)); render(); return true; }
-  if (ds.agHoje !== undefined) { foco = hojeISO(); render(); requestAnimationFrame(rolarParaAgora); return true; }
+  if (ds.agNav !== undefined) { entrada = Number(ds.agNav) > 0 ? 'dir' : 'esq'; mover(Number(ds.agNav)); render(); return true; }
+  if (ds.agHoje !== undefined) { if (foco !== hojeISO()) entrada = foco > hojeISO() ? 'esq' : 'dir'; foco = hojeISO(); render(); requestAnimationFrame(rolarParaAgora); return true; }
   if (ds.agVista) { setVista(ds.agVista); render(); requestAnimationFrame(rolarParaAgora); return true; }
-  if (ds.agDia) { if (foco === ds.agDia) { editando = 'novo'; novoEm = { data: foco }; window.scrollTo(0, 0); } foco = ds.agDia; render(); return true; } // tocar de novo no dia já escolhido cria um evento nele
+  if (ds.agDia) { if (foco === ds.agDia) { editando = 'novo'; novoEm = { data: foco }; window.scrollTo(0, 0); } if (foco !== ds.agDia && partes(foco).m === partes(ds.agDia).m) diaNovo = true; else if (foco !== ds.agDia && vistaAtual() === 'mes') entrada = ds.agDia > foco ? 'dir' : 'esq'; foco = ds.agDia; render(); return true; } // tocar de novo no dia já escolhido cria um evento nele
   if (ds.agAbrirDia) { foco = ds.agAbrirDia; setVista('dia'); render(); requestAnimationFrame(rolarParaAgora); return true; }
   if (ds.agMes) { foco = ds.agMes; setVista('mes'); render(); return true; }
   if (ds.agVer) { detalhe = { id: ds.agVer, data: ds.agData }; escolhendoMapa = false; apagando = false; render(); return true; }
@@ -709,15 +713,38 @@ export function rolarParaAgora() {
   el.scrollTop = alvo; el.dataset.rolado = '1';
 }
 
-// Arrastar para os lados troca de mês, semana, dia ou ano
-let sx = null, sy = 0;
+// Arrastar para os lados troca de mês, semana, dia ou ano. O calendário e o título acompanham o dedo.
+let sx = null, sy = 0, eixo = null, alvoSw = null, titSw = null;
 if (typeof document !== 'undefined') {
-  document.addEventListener('touchstart', ev => { sx = ev.target.closest?.('[data-ag-swipe]') && !ev.target.closest('[data-ag-rolar] .ag-cols') ? ev.touches[0].clientX : null; sy = ev.touches[0].clientY; }, { passive: true });
-  document.addEventListener('touchend', ev => {
-    if (sx === null) return;
-    const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy; sx = null;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && vistaAtual() !== 'lista') { mover(dx < 0 ? 1 : -1); document.dispatchEvent(new Event('agenda:mudou')); }
+  const solta = (el, t) => { if (el) { el.style.transition = t; el.style.transform = ''; el.style.opacity = ''; } };
+  document.addEventListener('touchstart', ev => {
+    const ok = ev.target.closest?.('[data-ag-swipe]') && !ev.target.closest('[data-ag-rolar] .ag-cols') && vistaAtual() !== 'lista' && ev.touches.length === 1;
+    sx = ok ? ev.touches[0].clientX : null; sy = ev.touches[0].clientY; eixo = null;
+    alvoSw = ok ? document.querySelector('[data-ag-swipe]') : null; titSw = ok ? document.querySelector('.ag-tit') : null;
   }, { passive: true });
+  document.addEventListener('touchmove', ev => {
+    if (sx === null || !alvoSw) return;
+    const dx = ev.touches[0].clientX - sx, dy = ev.touches[0].clientY - sy;
+    if (!eixo && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) eixo = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+    if (eixo !== 'x') return;
+    const w = alvoSw.offsetWidth || 360;
+    alvoSw.style.transition = 'none'; alvoSw.style.transform = `translateX(${dx}px)`; alvoSw.style.opacity = String(1 - Math.min(.5, Math.abs(dx) / w));
+    if (titSw) { titSw.style.transition = 'none'; titSw.style.transform = `translateX(${dx * 0.35}px)`; titSw.style.opacity = String(1 - Math.min(.8, Math.abs(dx) / (w * .6))); }
+  }, { passive: true });
+  const fim = ev => {
+    if (sx === null) return;
+    const dx = (ev.changedTouches?.[0]?.clientX ?? sx) - sx; sx = null;
+    const el = alvoSw, tit = titSw; alvoSw = titSw = null;
+    if (eixo !== 'x' || !el) return;
+    const w = el.offsetWidth || 360;
+    if (Math.abs(dx) < Math.min(90, w * .22)) { solta(el, 'transform .45s var(--mola), opacity .3s'); solta(tit, 'transform .45s var(--mola), opacity .3s'); return; }
+    const dir = dx < 0 ? 1 : -1;
+    el.style.transition = 'transform .18s ease-in, opacity .18s'; el.style.transform = `translateX(${-dir * w}px)`; el.style.opacity = '0';
+    if (tit) { tit.style.transition = 'transform .18s ease-in, opacity .18s'; tit.style.transform = `translateX(${-dir * 40}px)`; tit.style.opacity = '0'; }
+    setTimeout(() => { entrada = dir > 0 ? 'dir' : 'esq'; mover(dir); document.dispatchEvent(new Event('agenda:mudou')); }, 170);
+  };
+  document.addEventListener('touchend', fim, { passive: true });
+  document.addEventListener('touchcancel', fim, { passive: true });
 }
 
 // ---------- Para os lembretes e para a tela Hoje ----------

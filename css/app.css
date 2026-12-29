@@ -1136,3 +1136,40 @@ details.ag-pend summary::-webkit-details-marker { display: none; }
 details.ag-pend[open] summary { margin-bottom: 8px; }
 details.ag-pend .ag-ev { margin-bottom: 6px; }
 details.ag-pend .btn { width: 100%; margin-top: 4px; }
+
+/* Agenda: trocar de mês/semana/dia desliza, com o título acompanhando */
+.ag-swipe { touch-action: pan-y; will-change: transform; }
+@keyframes vemDaDireita { from { transform: translateX(42%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes vemDaEsquerda { from { transform: translateX(-42%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes titDaDireita { from { transform: translateX(36px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes titDaEsquerda { from { transform: translateX(-36px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ag-swipe.vem-dir { animation: vemDaDireita .42s var(--mola) both; }
+.ag-swipe.vem-esq { animation: vemDaEsquerda .42s var(--mola) both; }
+.ag-tit.vem-dir { animation: titDaDireita .45s var(--mola) both; }
+.ag-tit.vem-esq { animation: titDaEsquerda .45s var(--mola) both; }
+#tela.entra .ag-swipe.vem-dir, #tela.entra .ag-swipe.vem-esq { animation-delay: 0s; }
+/* Tocar em outro dia: a lista do dia entra suave e o dia escolhido "acende" */
+.ag-swipe.dia-novo .ag-dia-lista { animation: entraSuave .4s var(--mola) both; }
+.ag-swipe.dia-novo .ag-cel.sel { animation: pulinho .35s var(--mola); }
+.ag-linha .ag-cel { transition: background-color .25s, outline-color .25s; }
+/* Semana e dia: os eventos aparecem em sequência */
+.ag-swipe.vem-dir .ag-bloco, .ag-swipe.vem-esq .ag-bloco { animation: entraSuave .45s var(--mola) .08s both; }
+
+/* =================== Animações com significado =================== */
+.particula { position: fixed; z-index: 60; pointer-events: none; line-height: 1; will-change: transform, opacity; }
+/* Vida: o coração bate (tum-tum) */
+@keyframes batida { 0% { transform: scale(1); } 14% { transform: scale(1.32); } 28% { transform: scale(1); } 42% { transform: scale(1.22); } 70% { transform: scale(1); } }
+.fx-bate svg { animation: batida .9s ease-in-out; transform-origin: center; fill: currentColor; }
+/* Finanças: o cartão dá um "tilintar" */
+@keyframes tilinta { 0%, 100% { transform: none; } 20% { transform: rotate(-12deg) translateY(-2px); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
+.fx-moeda svg { animation: tilinta .7s ease-in-out; transform-origin: 50% 80%; }
+/* Agenda: a folha do calendário vira */
+@keyframes viraFolha { 0% { transform: perspective(80px) rotateX(0); } 45% { transform: perspective(80px) rotateX(-75deg); } 55% { transform: perspective(80px) rotateX(-75deg); } 100% { transform: perspective(80px) rotateX(0); } }
+.fx-folha svg { animation: viraFolha .7s var(--mola); transform-origin: 50% 20%; }
+/* Casa: a engrenagem gira */
+@keyframes gira { from { transform: rotate(0); } to { transform: rotate(180deg); } }
+.fx-gira svg { animation: gira .8s var(--mola); }
+/* Botão de mais: o + gira um quarto de volta */
+@keyframes giraMais { from { transform: rotate(0); } to { transform: rotate(90deg); } }
+.fx-gira-mais svg path { animation: giraMais .45s var(--mola); transform-origin: 12px 12px; transform-box: view-box; }
+@media (prefers-reduced-motion: reduce) { .particula { display: none; } }
