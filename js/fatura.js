@@ -1,9 +1,9 @@
 // Importar a fatura do cartão (CSV exportado do Nubank: date,title,amount).
 // Atualiza o valor real da fatura no app e prevê as próximas com as parcelas já assumidas.
-import * as D from './dados.js?v=1.30.0';
-import { ocorrencias } from './previsao.js?v=1.30.0';
-import { sugereCategoria } from './leitor.js?v=1.30.0';
-import { reais, somaMeses, fimDoMes, partes, iso, escapar as e } from './util.js?v=1.30.0';
+import * as D from './dados.js?v=1.31.0';
+import { ocorrencias } from './previsao.js?v=1.31.0';
+import { sugereCategoria } from './leitor.js?v=1.31.0';
+import { reais, somaMeses, fimDoMes, partes, iso, escapar as e } from './util.js?v=1.31.0';
 
 // ---------- leitura (funções puras, testadas) ----------
 function linhasCsv(texto) {
