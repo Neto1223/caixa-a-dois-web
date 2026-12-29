@@ -1,12 +1,13 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.23.0';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.23.0';
-import { pascoaDe } from './festivo.js?v=1.23.0';
-import { movimentos } from './previsao.js?v=1.23.0';
-import * as VI from './vida.js?v=1.23.0';
-import * as NV from './novidades.js?v=1.23.0';
+import * as D from './dados.js?v=1.23.1';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.23.1';
+import { pascoaDe } from './festivo.js?v=1.23.1';
+import { movimentos } from './previsao.js?v=1.23.1';
+import * as VI from './vida.js?v=1.23.1';
+import * as EM from './emojis.js?v=1.23.1';
+import * as NV from './novidades.js?v=1.23.1';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -134,6 +135,7 @@ export function diasParaWidget() {
   return out;
 }
 export function abrirDia(d) { editando = null; detalhe = null; escolhendoMapa = false; apagando = false; if (d) foco = d; setVista('mes'); }
+export const editandoAgora = () => !!editando;
 export const estadoNav = () => `${vistaAtual()}|${editando || ''}|${detalhe ? detalhe.id + '@' + detalhe.data : ''}`;
 export function restaurarNav(s) {
   const [v, ed, det] = String(s || '').split('|');
@@ -449,10 +451,17 @@ function colunasDoTempo(dias, occ, largo) {
   return `<div class="ag-tempo" data-ag-rolar style="max-height:none;height:${alturaLivre()}px"><div class="ag-horas" style="height:${24 * HORA_PX}px">${horas}</div><div class="ag-cols" style="height:${24 * HORA_PX}px;--n:${dias.length}">${cols}</div></div>`;
 }
 function linhaDiaTodo(dias, occ) {
-  const tem = dias.some(d => doDia(occ, d).some(o => o.ev.diaTodo || o.virtual));
-  if (!tem) return '';
-  return `<div class="ag-diatodo" style="--n:${dias.length}"><span class="rot">dia<br>todo</span>${dias.map(d => `<div>${doDia(occ, d).filter(o => o.ev.diaTodo || o.virtual).map(o =>
-    `<button class="ag-chip cheio" style="--c:${o.cor}" ${o.virtual ? `data-ag-virtual="${o.virtual}"` : `data-ag-ver="${o.id}" data-ag-data="${o.data}"`}>${e(o.ev.emoji || '')}${e(o.ev.titulo || '')}</button>`).join('')}</div>`).join('')}</div>`;
+  const d0 = dias[0], dN = dias[dias.length - 1];
+  const lista = occ.filter(o => (o.ev.diaTodo || o.virtual) && o.data <= dN && o.fim >= d0)
+    .sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : diffDias(b.data, b.fim) - diffDias(a.data, a.fim)));
+  if (!lista.length) return '';
+  // Eventos de vários dias viram uma faixa só, atravessando os dias
+  const chips = lista.map(o => {
+    const c1 = Math.max(0, diffDias(d0, o.data)), c2 = Math.min(dias.length - 1, diffDias(d0, o.fim));
+    const alvo = o.virtual ? `data-ag-virtual="${o.virtual}"` : `data-ag-ver="${o.id}" data-ag-data="${o.data}"`;
+    return `<button class="ag-dt ${c2 > c1 ? 'longo' : ''}" style="--c:${o.cor};grid-column:${c1 + 2}/${c2 + 3}" ${alvo} title="${e(o.ev.titulo || '')}">${o.ev.emoji ? `<span class="em">${e(o.ev.emoji)}</span>` : ''}<span class="tx">${e(o.ev.titulo || '')}</span></button>`;
+  }).join('');
+  return `<div class="ag-diatodo ag-dt-grade" style="--n:${dias.length}"><span class="rot" style="grid-row:1;grid-column:1">dia<br>todo</span>${chips}</div>`;
 }
 function vistaSemana() {
   const ini = somaDias(foco, -dow(foco)); const dias = Array.from({ length: 7 }, (_, i) => somaDias(ini, i));
@@ -567,44 +576,54 @@ function formEvento() {
   const c = cores();
   const sugestoesLocais = [...new Set(eventos().map(x => x.local).filter(Boolean))].slice(0, 30);
   return `<div class="ag-form-topo"><button class="chip" data-ag-cancelar>‹ Voltar</button><h1>${ev ? 'Editar evento' : 'Novo evento'}</h1></div>
-  <form id="formEvento" class="ag-form cartao" data-id="${ev ? ev.id : ''}" ${ev ? 'data-emoji-manual="1" data-quem-manual="1" data-cat-manual="1"' : ''} autocomplete="off">
-    <div class="ag-titulo-linha">
-      <button type="button" class="ag-emoji-btn" data-ag-emoji-abrir aria-label="Escolher emoji"><span id="agEmojiVer">${e(v.emoji)}</span></button>
-      <input name="titulo" placeholder="Título do evento" value="${e(v.titulo)}" required maxlength="80" aria-label="Título">
-      <input type="hidden" name="emoji" value="${e(v.emoji)}">
-    </div>
-    <div class="ag-sug" id="agSug"></div>
-    <div class="ag-emojis" hidden>${EMOJIS.map(x => `<button type="button" data-ag-emoji="${x}">${x}</button>`).join('')}<input class="ag-emoji-livre" maxlength="4" placeholder="outro" aria-label="Outro emoji" data-ag-emoji-livre></div>
+  <form id="formEvento" class="ag-form" data-id="${ev ? ev.id : ''}" ${ev ? 'data-emoji-manual="1" data-quem-manual="1" data-cat-manual="1"' : ''} autocomplete="off">
+    <section class="ag-sec">
+      <div class="ag-titulo-linha">
+        <button type="button" class="ag-emoji-btn" data-ag-emoji-abrir aria-label="Escolher emoji"><span id="agEmojiVer">${e(v.emoji)}</span></button>
+        <input name="titulo" placeholder="Nome do evento" value="${e(v.titulo)}" required maxlength="80" aria-label="Título">
+        <input type="hidden" name="emoji" value="${e(v.emoji)}">
+      </div>
+      <div class="ag-emojis-caixa" hidden>
+        <input type="search" class="ag-emoji-busca" placeholder="🔍 Buscar emoji: bolo, avião, igreja…" aria-label="Buscar emoji" data-ag-emoji-busca autocomplete="off" enterkeyhint="search">
+        <div class="ag-emojis">${EM.buscar('').map(x => `<button type="button" data-ag-emoji="${x}">${x}</button>`).join('')}</div>
+        <p class="dica ag-emoji-vazio" hidden>Nada com essa palavra. Também dá para abrir o teclado de emojis do celular e tocar no que quiser aqui na busca.</p>
+      </div>
+      <div class="ag-sug" id="agSug"></div>
+    </section>
 
-    <p class="rot">De quem é?</p>
-    <div class="ag-quem-esc">${[['familia', 'Família', '👨‍👩‍👧'], ['a', D.nomeDe('a'), '🙋‍♂️'], ['b', D.nomeDe('b'), '🙋‍♀️']].map(([k, t, em]) => `<label style="--c:${c[k]}"><input type="radio" name="quem" value="${k}" ${v.quem === k ? 'checked' : ''}><span>${em} ${e(t)}</span></label>`).join('')}</div>
+    <section class="ag-sec">
+      <h3 class="ag-sec-tit">👥 De quem é</h3>
+      <div class="ag-quem-esc">${[['familia', 'Família'], ['a', D.nomeDe('a')], ['b', D.nomeDe('b')]].map(([k, t]) => `<label style="--c:${c[k]}"><input type="radio" name="quem" value="${k}" ${v.quem === k ? 'checked' : ''}><span><i></i>${e(t)}</span></label>`).join('')}</div>
+      <label class="ag-campo" for="agCat"><span>Categoria</span><select id="agCat" name="categoria"><option value="">Escolher…</option>${CATEGORIAS.map(([k, em, t]) => `<option value="${k}" ${v.categoria === k ? 'selected' : ''}>${em} ${t}</option>`).join('')}</select></label>
+    </section>
 
-    <div class="linha"><div><label for="agCat">Categoria</label><select id="agCat" name="categoria"><option value="">Escolher…</option>${CATEGORIAS.map(([k, em, t]) => `<option value="${k}" ${v.categoria === k ? 'selected' : ''}>${em} ${t}</option>`).join('')}</select></div></div>
+    <section class="ag-sec">
+      <h3 class="ag-sec-tit">🕒 Quando</h3>
+      <label class="ag-interruptor"><span>Dia inteiro</span><input type="checkbox" name="diaTodo" ${v.diaTodo ? 'checked' : ''}><i></i></label>
+      <div class="ag-quando"><span class="ag-q-rot">Começa</span><input type="date" name="data" value="${v.data}" required aria-label="Data de início"><input class="so-hora" type="time" name="ini" value="${v.ini}" aria-label="Hora de início"></div>
+      <div class="ag-quando"><span class="ag-q-rot">Termina</span><input type="date" name="dataFim" value="${v.dataFim}" aria-label="Data do fim (se for mais de um dia)"><input class="so-hora" type="time" name="fim" value="${v.fim}" aria-label="Hora do fim"></div>
+      <p class="dica ag-dica-fim">A data do fim só precisa quando o evento dura mais de um dia.</p>
+      <div class="ag-quando ag-rep"><span class="ag-q-rot">Repetir</span><select name="repetir" aria-label="Repetir">${REPETIR.map(([k, t]) => `<option value="${k}" ${v.repetir === k ? 'selected' : ''}>${t}</option>`).join('')}</select><input class="ag-ate" type="date" name="repetirAte" value="${v.repetirAte}" aria-label="Repetir até (opcional)" title="Até quando (opcional)"></div>
+    </section>
 
-    <label class="lemb ag-diatodo-sw"><input type="checkbox" name="diaTodo" ${v.diaTodo ? 'checked' : ''}><span><b>Dia inteiro</b></span></label>
-    <div class="linha l-2">
-      <div><label for="agData">Começa</label><input id="agData" type="date" name="data" value="${v.data}" required></div>
-      <div class="so-hora"><label for="agIni">Hora</label><input id="agIni" type="time" name="ini" value="${v.ini}"></div>
-    </div>
-    <div class="linha l-2">
-      <div><label for="agDataFim">Termina <small>(se for mais de um dia)</small></label><input id="agDataFim" type="date" name="dataFim" value="${v.dataFim}"></div>
-      <div class="so-hora"><label for="agFim">Hora</label><input id="agFim" type="time" name="fim" value="${v.fim}"></div>
-    </div>
+    <section class="ag-sec">
+      <h3 class="ag-sec-tit">📍 Onde</h3>
+      <label class="ag-campo"><span>Local</span><input name="local" placeholder="Ex.: Casa da mãe, Clínica, Igreja" value="${e(v.local)}" list="agLocais"></label><datalist id="agLocais">${sugestoesLocais.map(x => `<option value="${e(x)}">`).join('')}</datalist>
+      <label class="ag-campo"><span>Endereço <small>abre no Google Maps ou Waze</small></span><input name="endereco" placeholder="Rua, número, bairro, cidade" value="${e(v.endereco)}"></label>
+    </section>
 
-    <div class="linha"><div><label for="agLocal">Local</label><input id="agLocal" name="local" placeholder="Ex.: Casa da mãe, Clínica, Igreja" value="${e(v.local)}" list="agLocais"><datalist id="agLocais">${sugestoesLocais.map(x => `<option value="${e(x)}">`).join('')}</datalist></div></div>
-    <div class="linha"><div><label for="agEnd">Endereço <small>(abre no Google Maps ou Waze)</small></label><input id="agEnd" name="endereco" placeholder="Rua, número, bairro, cidade" value="${e(v.endereco)}"></div></div>
+    <section class="ag-sec">
+      <h3 class="ag-sec-tit">🔔 Lembrar</h3>
+      <div class="ag-lembs">${LEMBRETES.map(([n, t]) => `<label><input type="checkbox" name="lemb" value="${n}" ${v.lembretes.includes(n) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      <p class="dica ag-dica-diatodo">Em eventos de dia inteiro, o aviso chega às 9h.</p>
+    </section>
 
-    <p class="rot">🔔 Lembrar</p>
-    <div class="ag-lembs">${LEMBRETES.map(([n, t]) => `<label><input type="checkbox" name="lemb" value="${n}" ${v.lembretes.includes(n) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
-    <p class="dica ag-dica-diatodo">Em eventos de dia inteiro, o aviso chega às 9h.</p>
+    <section class="ag-sec">
+      <h3 class="ag-sec-tit">📝 Notas</h3>
+      <textarea name="notas" rows="3" placeholder="O que levar, quem vai, telefone…" aria-label="Notas">${e(v.notas)}</textarea>
+    </section>
 
-    <div class="linha l-2">
-      <div><label for="agRep">🔁 Repetir</label><select id="agRep" name="repetir">${REPETIR.map(([k, t]) => `<option value="${k}" ${v.repetir === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-      <div class="ag-ate"><label for="agAte">Até <small>(opcional)</small></label><input id="agAte" type="date" name="repetirAte" value="${v.repetirAte}"></div>
-    </div>
-
-    <div class="linha"><div><label for="agNotas">📝 Notas</label><textarea id="agNotas" name="notas" rows="3" placeholder="O que levar, quem vai, telefone…">${e(v.notas)}</textarea></div></div>
-    <button class="btn" style="width:100%">${ev ? 'Salvar alterações' : 'Criar evento'}</button>
+    <div class="ag-salvar"><button class="btn">${ev ? 'Salvar alterações' : 'Criar evento'}</button></div>
   </form>`;
 }
 
@@ -661,16 +680,26 @@ export function aoClicar(t, { render, aviso, irVirtual }) {
   if (ds.agTam) { D.salvarLocal({ agendaTam: ds.agTam }); NV.marcar('agenda-tamanho'); render(); return true; }
   if (ds.agConfirmarTodos !== undefined) { eventos().filter(x => x.confirmar).forEach(x => D.salvarVida({ id: x.id, confirmar: false })); render(); aviso('Tudo confirmado ✅'); return true; }
   if (ds.agConfirmar) { D.salvarVida({ id: ds.agConfirmar, confirmar: false }); render(); aviso('Confirmado ✅'); return true; }
-  if (ds.agEmojiAbrir !== undefined) { t.closest('form').dataset.emojiManual = '1'; const g = t.closest('form').querySelector('.ag-emojis'); g.hidden = !g.hidden; return true; }
-  if (ds.agEmoji) { escolherEmoji(t.closest('form'), ds.agEmoji); t.closest('form').dataset.emojiManual = '1'; return true; }
+  if (ds.agEmojiAbrir !== undefined) { t.closest('form').dataset.emojiManual = '1'; const g = t.closest('form').querySelector('.ag-emojis-caixa'); g.hidden = !g.hidden; if (!g.hidden) setTimeout(() => g.querySelector('input').focus(), 50); return true; }
+  if (ds.agEmoji) { const f = t.closest('form'); f.dataset.emojiManual = '1'; escolherEmoji(f, ds.agEmoji); return true; }
   return false;
+}
+function filtrarEmojis(cx, termo) {
+  const lista = EM.buscar(termo);
+  cx.querySelector('.ag-emojis').innerHTML = lista.map(x => `<button type="button" data-ag-emoji="${x}">${x}</button>`).join('');
+  cx.querySelector('.ag-emoji-vazio').hidden = lista.length > 0;
 }
 function escolherEmoji(f, x) {
   f.emoji.value = x; f.querySelector('#agEmojiVer').textContent = x;
-  f.querySelector('.ag-emojis').hidden = true; f.dataset.mexido = '1';
+  const cx = f.querySelector('.ag-emojis-caixa'); if (cx) { cx.hidden = true; const b = cx.querySelector('input'); b.value = ''; filtrarEmojis(cx, ''); } f.dataset.mexido = '1';
 }
 export function aoDigitar(alvo) {
-  if (alvo.matches?.('[data-ag-emoji-livre]') && alvo.value.trim()) { escolherEmoji(alvo.closest('form'), alvo.value.trim()); alvo.closest('form').dataset.emojiManual = '1'; return true; }
+  if (alvo.matches?.('[data-ag-emoji-busca]')) {
+    const v = alvo.value.trim();
+    // Colou ou digitou um emoji do teclado: usa ele direto
+    if (EM.ehEmoji(v) && [...v].length <= 4 && !/[a-z]/i.test(v)) { escolherEmoji(alvo.closest('form'), v); alvo.closest('form').dataset.emojiManual = '1'; return true; }
+    filtrarEmojis(alvo.closest('.ag-emojis-caixa'), v); return true;
+  }
   if (alvo.name === 'titulo' && alvo.form?.id === 'formEvento') { sugerirNoForm(alvo.form); return true; }
   return false;
 }
@@ -681,6 +710,7 @@ export function aoMudar(alvo, { aposSalvar, aviso } = {}) {
     importarArquivo(alvo.files[0], quem).then(r => { mostrandoCores = false; aposSalvar?.(r.novos ? `📥 ${r.novos} ${r.novos === 1 ? 'evento importado' : 'eventos importados'}` : 'Nenhum evento novo no arquivo'); }).catch(() => aviso?.('Não consegui ler esse arquivo'));
     return true;
   }
+  if (alvo.matches?.('[data-ag-emoji-busca]')) return true;
   const f = alvo.form; if (!f || f.id !== 'formEvento') return false;
   if (alvo.name === 'quem') f.dataset.quemManual = '1';
   if (alvo.name === 'categoria') f.dataset.catManual = '1';

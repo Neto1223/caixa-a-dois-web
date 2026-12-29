@@ -1206,3 +1206,72 @@ details.ag-pend[open] summary small { display: block; }
 .ag-ano.tam-auto .ag-mini-g { gap: 0; }
 .ag-ano.tam-auto .ag-mini-g i { line-height: 11.5px; font-size: 8px; }
 .ag-ano.tam-auto .ag-mini-g u { line-height: 10px; }
+.ag-emojis-caixa { margin-top: 8px; padding: 8px; border-radius: 16px; background: var(--cartao2); }
+.ag-emojis-caixa .ag-emojis { margin-top: 6px; padding: 0; background: none; max-height: 210px; overflow-y: auto; }
+.ag-emoji-busca { width: 100%; }
+.ag-emoji-vazio { margin: 6px 2px 0; }
+
+/* Nada pode passar da largura da tela (evita a página "deslizar" para o lado) */
+.linha > div, .ag-form .linha > * { min-width: 0; }
+.ag-form input, .ag-form select, .ag-form textarea, dialog input, dialog select { min-width: 0; max-width: 100%; }
+input[type=date], input[type=time], input[type=datetime-local], input[type=month] { min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; }
+html, body { overflow-x: hidden; }
+#tela { overflow-x: clip; max-width: 100%; }
+body { position: relative; touch-action: pan-y pinch-zoom; }
+
+/* Grades de 2 colunas nunca estouram */
+.l-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+/* =================== Formulário de evento organizado em blocos =================== */
+.ag-form { display: grid; gap: 12px; padding-bottom: 90px; }
+.ag-sec { background: var(--cartao); border: 1px solid var(--borda); border-radius: 20px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+.ag-sec-tit { margin: 0; font-size: 14px; font-weight: 800; color: var(--suave); letter-spacing: .2px; }
+.ag-titulo-linha { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; }
+.ag-emoji-btn { width: 52px; height: 52px; border-radius: 16px; font-size: 26px; display: grid; place-items: center; padding: 0; }
+.ag-titulo-linha input[name=titulo] { font-size: 18px; font-weight: 700; min-height: 52px; border-radius: 16px; }
+.ag-emojis-caixa { margin: 0; }
+.ag-quem-esc { gap: 8px; }
+.ag-quem-esc span { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-quem-esc span i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.ag-quem-esc input:checked + span i { background: #fff; }
+.ag-campo { display: grid; gap: 6px; margin: 0; min-width: 0; }
+.ag-campo > span { font-size: 13px; font-weight: 700; }
+.ag-campo > span small { font-weight: 500; color: var(--suave); margin-left: 4px; }
+.ag-campo input, .ag-campo select, .ag-sec textarea { width: 100%; min-width: 0; }
+.ag-interruptor { display: flex; align-items: center; justify-content: space-between; margin: 0; cursor: pointer; font-weight: 700; font-size: 15px; }
+.ag-interruptor input { position: absolute; opacity: 0; pointer-events: none; }
+.ag-interruptor i { width: 46px; height: 28px; border-radius: 99px; background: var(--borda); position: relative; transition: background .25s; flex: none; }
+.ag-interruptor i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: transform .35s var(--mola); }
+.ag-interruptor input:checked + i { background: var(--verde); }
+.ag-interruptor input:checked + i::after { transform: translateX(18px); }
+.ag-quando { display: grid; grid-template-columns: 64px minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.ag-q-rot { font-size: 13px; font-weight: 700; color: var(--suave); }
+.ag-quando input, .ag-quando select { width: 100%; min-width: 0; padding-left: 10px; padding-right: 8px; }
+.ag-form:has(input[name=diaTodo]:checked) .ag-quando .so-hora { display: none; }
+.ag-form:has(input[name=diaTodo]:checked) .ag-quando:not(.ag-rep) { grid-template-columns: 64px minmax(0, 1fr); }
+.ag-rep { grid-template-columns: 64px minmax(0, 1.35fr) minmax(0, 1fr); }
+.ag-form:has(select[name=repetir] option[value=nao]:checked) .ag-ate { visibility: hidden; }
+.ag-dica-fim { margin: -4px 0 0; font-size: 12px; }
+.ag-dica-diatodo { margin: 0; }
+.ag-salvar { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 3; }
+.ag-salvar .btn { width: 100%; min-height: 50px; font-size: 16px; box-shadow: 0 8px 20px rgba(60,90,10,.25); }
+.ag-sug { gap: 8px; }
+/* Caixinhas e bolinhas escondidas (usadas como botões bonitos) não ocupam largura nenhuma */
+input[type=checkbox], input[type=radio] { width: auto; }
+.ag-quem-esc input, .ag-lembs input, .ag-interruptor input, label > input[type=radio][hidden], label > input[type=checkbox][hidden] { width: 1px; height: 1px; padding: 0; margin: 0; }
+/* Linha "dia todo" da semana/dia: faixas que atravessam os dias, emoji nunca em cima do texto */
+.ag-dt-grade { grid-auto-flow: row dense; grid-auto-rows: 20px; align-items: stretch; }
+.ag-dt { display: flex; align-items: center; gap: 3px; min-width: 0; overflow: hidden; padding: 0 5px; border: none; border-radius: 6px; background: var(--c); color: #fff; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.ag-dt .em { flex: none; font-size: 11px; line-height: 1; }
+.ag-dt .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-dt.longo { justify-content: center; }
+@container (max-width: 1px) { .ag-dt .tx { display: none; } }
+/* Qualquer chip com emoji e texto: lado a lado, sem sobrepor */
+.ag-chip, .ag-faixa { display: flex; align-items: center; justify-content: flex-start; gap: 3px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ag-faixa { justify-content: center; }
+/* Formulário: o rótulo vai em cima e a data/hora ganham a largura toda */
+.ag-quando { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); row-gap: 6px; }
+.ag-quando .ag-q-rot { grid-column: 1 / -1; }
+.ag-form:has(input[name=diaTodo]:checked) .ag-quando:not(.ag-rep) { grid-template-columns: minmax(0, 1fr); }
+.ag-rep { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.ag-quando input[type=date], .ag-quando input[type=time] { font-size: 15px; padding-left: 10px; padding-right: 6px; }
