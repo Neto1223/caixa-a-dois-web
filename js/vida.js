@@ -1,17 +1,17 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.29.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.29.0';
-import { icone } from './icones.js?v=1.29.0';
-import * as EX from './exercicios.js?v=1.29.0';
-import * as PL from './planos.js?v=1.29.0';
-import * as NV from './novidades.js?v=1.29.0';
-import * as RPG from './rpg.js?v=1.29.0';
-import * as CA from './cardapios.js?v=1.29.0';
-import * as FE from './festivo.js?v=1.29.0';
-import * as AG from './agenda.js?v=1.29.0';
-import * as KC from './calorias.js?v=1.29.0';
-import * as PR from './precos.js?v=1.29.0';
+import * as D from './dados.js?v=1.29.1';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.29.1';
+import { icone } from './icones.js?v=1.29.1';
+import * as EX from './exercicios.js?v=1.29.1';
+import * as PL from './planos.js?v=1.29.1';
+import * as NV from './novidades.js?v=1.29.1';
+import * as RPG from './rpg.js?v=1.29.1';
+import * as CA from './cardapios.js?v=1.29.1';
+import * as FE from './festivo.js?v=1.29.1';
+import * as AG from './agenda.js?v=1.29.1';
+import * as KC from './calorias.js?v=1.29.1';
+import * as PR from './precos.js?v=1.29.1';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -1298,7 +1298,7 @@ export function aoMudar(alvo, { render = () => {} } = {}) {
   if (alvo.dataset?.aguaMeta) {
     const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const mt = metaAgua(q);
     D.salvarVida({ ...(D.vidaItem(`v-agua-meta-${q}`) || {}), id: `v-agua-meta-${q}`, tipo: 'aguameta', quem: q, litros: mt.litros, garrafa: mt.garrafa, [alvo.dataset.aguaMeta]: Number(alvo.value) });
-    import('./lembretes.js?v=1.29.0').then(L => L.agendar?.({ forcar: true })).catch(() => {});
+    import('./lembretes.js?v=1.29.1').then(L => L.agendar?.({ forcar: true })).catch(() => {});
     render(); return true;
   }
   if (alvo.hasAttribute?.('data-ex-grupo')) {

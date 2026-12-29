@@ -6,15 +6,15 @@
 //  Super Productivity: matriz de Eisenhower (urgente x importante) e a visão de "Hoje".
 //  Vikunja: listas por etiqueta e prioridades.
 //  Tasks.org: lembrete no horário e tarefas recorrentes simples.
-import * as D from './dados.js?v=1.29.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.29.0';
-import * as NV from './novidades.js?v=1.29.0';
+import * as D from './dados.js?v=1.29.1';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.29.1';
+import * as NV from './novidades.js?v=1.29.1';
 
 const tarefas = () => D.vidaItens().filter(v => v.tipo === 'tarefa');
 const eu = () => D.get().local.eu || 'a';
 const NOMES_DIA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const CURTO_DIA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const PRIO = { 1: ['Urgente', '#e03131'], 2: ['Alta', '#f08c00'], 3: ['Média', '#1c7ed6'], 4: ['Sem prioridade', '#adb5bd'] };
+const PRIO = { 1: ['Urgente', '#e03131'], 2: ['Alta', '#f08c00'], 3: ['Média', '#1c7ed6'], 4: ['Baixa', '#adb5bd'] };
 const diaSem = d => new Date(`${d}T12:00:00`).getDay();
 const sem = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -30,13 +30,40 @@ export function voltar() { if (editando) { editando = null; return true; } retur
 // ---------- Frase → tarefa (estilo Planify/Todoist, em português) ----------
 // "lavar o carro sábado 10h #casa !2 @lucas toda semana revezando"
 export function lerFrase(txt, hoje = hojeISO()) {
-  let t = ` ${txt} `; const r = { data: '', hora: '', etiquetas: [], p: 4, quem: '', rep: null, rodizio: false };
+  let t = ` ${txt} `; const r = { data: '', hora: '', etiquetas: [], p: 4, quem: '', rep: null, rodizio: false, esperando: '', sub: [], auto: [] };
   const tira = re => { const m = t.match(re); if (m) t = t.replace(m[0], ' '); return m; };
   let m;
   while ((m = tira(/\s#([\p{L}\d_-]+)/u))) r.etiquetas.push(m[1].toLowerCase());
+  // Prioridade escrita por extenso: "prioridade alta", "urgente", "sem pressa"...
+  const PRI = [[/\s,?\s*(?:com |de )?(?:prioridade|prio)\s*(?:é\s*|:\s*)?(urgente|m[aá]xima|alt[ií]ssima)(?=[\s,.!]|$)/i, 1], [/\s,?\s*(?:é\s*)?(?:muito urgente|urgente|urgência|pra ontem)(?=[\s,.!]|$)/i, 1],
+    [/\s,?\s*(?:com |de )?(?:prioridade|prio)\s*(?:é\s*|:\s*)?alta(?=[\s,.!]|$)/i, 2], [/\s,?\s*(?:alta prioridade|importante|é importante)(?=[\s,.!]|$)/i, 2],
+    [/\s,?\s*(?:com |de )?(?:prioridade|prio)\s*(?:é\s*|:\s*)?(?:m[eé]dia|normal)(?=[\s,.!]|$)/i, 3], [/\s,?\s*m[eé]dia prioridade(?=[\s,.!]|$)/i, 3],
+    [/\s,?\s*(?:com |de )?(?:prioridade|prio)\s*(?:é\s*|:\s*)?baixa(?=[\s,.!]|$)/i, 4], [/\s,?\s*(?:baixa prioridade|sem pressa|quando der|sem urg[eê]ncia)(?=[\s,.!]|$)/i, 4]];
+  for (const [re, n] of PRI) if (tira(re)) { r.p = n; r.auto.push('prioridade'); break; }
   if ((m = tira(/\s!([1-4])\b/))) r.p = Number(m[1]);
   else if (tira(/\s(urgente|!urgente)\b/i)) r.p = 1;
   else if (tira(/\s!(alta|importante)\b/i)) r.p = 2;
+  // Quem faz, pelo texto: nome no começo ("Lucas limpar..."), "pro Lucas fazer", "eu", "a gente"
+  const quemDe = n => { n = sem(n); const a = sem(D.nomeDe('a') || 'lucas'), b = sem(D.nomeDe('b') || 'kamila');
+    if (n === a || n === 'lucas' || n === 'luquinhas') return 'a';
+    if (n === b || /^(kamila|camila|camilo|kami|kamy|mila)$/.test(n)) return 'b';
+    if (/^(eu|mim)$/.test(n)) return eu();
+    if (/^(nos|nós|a gente|nos dois|nós dois|os dois|juntos|casal|ambos|todos)$/.test(n)) return 'casal';
+    return ''; };
+  const NOME = '(lucas|luquinhas|kamila|camila|camilo|kami|kamy|mila|' + sem(D.nomeDe('a') || 'lucas') + '|' + sem(D.nomeDe('b') || 'kamila') + ')';
+  {
+    const ini = sem(t).match(new RegExp('^\\s(' + NOME + '(?:\\s+e\\s+' + NOME + ')?|eu|a gente|nos dois|nos)(?=[\\s,:-])(?:\\s*[,:-]\\s*|\\s+(?:tem que|tenho que|temos que|precisa|preciso|precisamos|precisam|vai|vou|vamos|deve|devo|devemos|pode|podemos)\\s+|\\s+)'));
+    if (ini && ini[0].trim()) {
+      const quem = / e /.test(ini[1]) ? 'casal' : quemDe(ini[1]);
+      if (quem) { r.quem = quem; r.auto.push('quem'); t = ' ' + t.slice(ini[0].length); }
+    }
+    const fim = sem(t).match(new RegExp('\\s(?:pr[oa]|para o|para a|para)\\s+' + NOME + '\\s+(?:fazer|resolver|ver|cuidar)(?=[\\s,.]|$)'));
+    if (!r.quem && fim) { r.quem = quemDe(fim[1]); r.auto.push('quem'); t = t.slice(0, fim.index) + ' ' + t.slice(fim.index + fim[0].length); }
+  }
+  // "quando o desumidificador chegar", "depois que pagar" → fica como condição, sem data
+  if ((m = t.match(/\s,?\s*((?:quando|assim que|depois que|depois de|logo que)\s+[^,.!]+?)(?=\s*[,.!]|\s*$)/i)) && !/\b(hoje|amanh|dia \d|\d{1,2}h)\b/i.test(m[1])) {
+    r.esperando = m[1].trim().replace(/^./, c => c.toUpperCase()); t = t.replace(m[0], ' ');
+  }
   if ((m = tira(/\s@([\p{L}]+)/u))) {
     const n = sem(m[1]);
     r.quem = n === sem(D.nomeDe('a')) || n === 'eu' && eu() === 'a' ? 'a' : n === sem(D.nomeDe('b')) || n === 'eu' && eu() === 'b' ? 'b' : /^(nos|casal|dois|ambos|todos)$/.test(n) ? 'casal' : '';
@@ -67,7 +94,21 @@ export function lerFrase(txt, hoje = hojeISO()) {
   }
   if (r.rep && !r.data) r.data = r.rep.tipo === 'semana' || r.rep.dia ? proxima({ rep: r.rep }, somaDias(hoje, -1)) : hoje;
   if (r.hora && !r.data) r.data = hoje;
-  r.titulo = t.replace(/\s+/g, ' ').trim().replace(/^./, c => c.toUpperCase());
+  let tit = t.replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, '').trim();
+  // Várias ações na mesma frase viram passos: "limpar o armário, limpar o guarda-roupa"
+  const pedacos = tit.split(/\s*,\s*|\s+e depois\s+|\s+e também\s+/).map(x => x.trim()).filter(Boolean);
+  const verbo = x => /^(\p{L}+(ar|er|ir|or)|pôr|por)\b/iu.test(sem(x));
+  if (pedacos.length >= 2 && pedacos.every(verbo)) r.sub = pedacos.map(x => ({ t: x.replace(/^./, c => c.toUpperCase()), f: false }));
+  r.titulo = tit.replace(/^./, c => c.toUpperCase());
+  if (r.sub.length) r.titulo = r.sub.map((x, i) => i ? x.t.replace(/^./, c => c.toLowerCase()) : x.t).join(', ').replace(/, ([^,]+)$/, ' e $1');
+  if (!r.etiquetas.length) {
+    const n = sem(r.titulo + ' ' + r.esperando);
+    const TAGS = [['carro', /\b(carro|jack|gasolina|oficina|pneu|revisao|seguro)\b/], ['casa', /\b(limp|lav|arrum|faxin|varr|passar roupa|roupa|louca|banheiro|cozinha|quarto|armario|guarda.roupa|geladeira|lixo|plantas?|regar|desumidificador|aspirador|cama|lencol|toalha|consert|trocar (a )?lampada|tomada)/],
+      ['mercado', /\b(mercado|feira|acougue|padaria|hortifruti)\b/], ['compras', /\b(comprar|compra|encomendar|pedir)\b/], ['contas', /\b(pagar|boleto|fatura|conta de|imposto|ipva|aluguel|condominio|transferir|pix)\b/],
+      ['saúde', /\b(medic|consulta|exame|remedio|dentista|nutri|endocrino|vacina|farmacia|academia|treino)/],
+      ['trabalho', /\b(trabalho|cliente|reuniao|contador|mei|nota fiscal|e-?mail|planilha)\b/], ['pet', /\b(cachorro|gato|pet|racao|veterinario|banho e tosa)\b/]];
+    for (const [tag, re] of TAGS) if (re.test(n)) { r.etiquetas.push(tag); r.auto.push('etiqueta'); break; }
+  }
   return r;
 }
 
@@ -140,7 +181,7 @@ function linha(t) {
     <button class="tf-check" data-tf-feito="${e(t.id)}" aria-label="${t.feito ? 'Desmarcar' : 'Concluir'}"><span>✓</span></button>
     <button class="tf-corpo" data-tf-abrir="${e(t.id)}">
       <b>${e(t.titulo)}</b>
-      <span class="tf-meta">${quando(t)}${t.rep ? `<span>🔁 ${e(textoRep(t.rep))}</span>` : ''}<span class="tf-quem"><i style="background:${corQuem(t.quem)}"></i>${e(nomeQuem(t.quem))}${t.rodizio ? ' · rodízio' : ''}</span>${subs.length ? `<span>☑ ${feitas}/${subs.length}</span>` : ''}${(t.etiquetas || []).map(x => `<span class="tf-tag">#${e(x)}</span>`).join('')}${t.notas ? '<span>📝</span>' : ''}</span>
+      <span class="tf-meta">${quando(t)}${t.rep ? `<span>🔁 ${e(textoRep(t.rep))}</span>` : ''}${t.esperando ? `<span class="tf-esp">⏳ ${e(t.esperando.toLowerCase())}</span>` : ''}<span class="tf-quem"><i style="background:${corQuem(t.quem)}"></i>${e(nomeQuem(t.quem))}${t.rodizio ? ' · rodízio' : ''}</span>${subs.length ? `<span>☑ ${feitas}/${subs.length}</span>` : ''}${(t.etiquetas || []).map(x => `<span class="tf-tag">#${e(x)}</span>`).join('')}${t.notas ? '<span>📝</span>' : ''}</span>
     </button></li>`;
 }
 const bloco = (titulo, l, extra = '') => l.length ? `<section class="cartao tf-grupo"><h3>${titulo} <small>${l.length}</small>${extra}</h3><ul class="tf-lista">${l.map(linha).join('')}</ul></section>` : '';
@@ -202,6 +243,7 @@ function formulario(t) {
       <div class="tf-rep-op" data-tf-op="cada" ${tipoRep === 'cada' ? '' : 'hidden'}><label>A cada quantos dias</label><input type="number" name="cadaN" min="2" max="365" value="${rep?.tipo === 'cada' && rep.n >= 2 ? rep.n : 3}" inputmode="numeric"></div>
       <div class="tf-rep-op" data-tf-op="mesdia" ${tipoRep === 'mesdia' ? '' : 'hidden'}><label>Dia do mês</label><input type="number" name="mesDia" min="1" max="31" value="${rep?.dia || 10}" inputmode="numeric"></div>
       <div class="tf-rep-op" data-tf-op="base" ${tipoRep ? '' : 'hidden'}><label>A próxima conta a partir</label><select name="base"><option value="data" ${t.base !== 'feito' ? 'selected' : ''}>da data marcada (ritmo fixo)</option><option value="feito" ${t.base === 'feito' ? 'selected' : ''}>do dia em que foi feita</option></select></div>
+      <label>Esperando acontecer (opcional)</label><input name="esperando" value="${e(t.esperando || '')}" placeholder="Ex.: quando o desumidificador chegar">
       <label class="tf-sw"><input type="checkbox" name="lembrar" ${t.lembrar !== false ? 'checked' : ''}><span>🔔 Avisar no celular de quem faz</span></label></section>
     <section class="cartao"><h3>🚩 Prioridade</h3>
       <div class="tf-esc tf-prio">${[1, 2, 3, 4].map(p => `<label><input type="radio" name="p" value="${p}" ${(t.p || 4) === p ? 'checked' : ''}><span><i style="background:${PRIO[p][1]}"></i>${PRIO[p][0]}</span></label>`).join('')}</div>
@@ -222,13 +264,16 @@ export function tela() {
   const corpo = { hoje: vistaHoje, proximas: vistaProximas, listas: vistaListas, matriz: vistaMatriz, feitas: vistaFeitas }[vista] || vistaHoje;
   return `<div class="topo"><div><h1>Tarefas ${NV.bolinha('tarefas')}</h1></div></div>
   <form data-tf-rapida class="cartao tf-rapida" autocomplete="off">
-    <div class="tf-rapida-l"><input name="frase" placeholder='Ex.: lavar roupa sábado 10h #casa @${e(D.nomeDe('b'))}' data-tf-frase><button class="btn" aria-label="Adicionar">＋</button></div>
+    <div class="tf-rapida-l"><input name="frase" placeholder='Ex.: ${e(D.nomeDe('b'))} lavar roupa sábado 10h urgente' data-tf-frase><button class="btn" aria-label="Adicionar">＋</button></div>
     <div class="tf-previa" data-tf-previa></div>
     <details class="tf-ajuda"><summary>Como escrever</summary><ul>
       <li><b>Quando:</b> hoje, amanhã, sexta, dia 15, 20/01, 18h, 9h30</li>
       <li><b>Repetir:</b> todo dia, toda segunda e quinta, a cada 3 dias, todo dia 10, todo mês</li>
-      <li><b>Quem:</b> @${e(D.nomeDe('a'))}, @${e(D.nomeDe('b'))}, @nós. Com "revezando", alterna entre vocês a cada vez</li>
-      <li><b>Prioridade:</b> !1 urgente, !2 alta, !3 média</li><li><b>Etiqueta:</b> #casa, #mercado, #trabalho</li></ul></details>
+      <li><b>Quem:</b> comece com o nome ("${e(D.nomeDe('a'))} limpar o armário"), "eu" ou "a gente". Com "revezando", alterna entre vocês</li>
+      <li><b>Prioridade:</b> "urgente", "prioridade alta", "prioridade média", "sem pressa"</li>
+      <li><b>Esperar algo:</b> "quando o desumidificador chegar" fica guardado como condição</li>
+      <li><b>Vários passos:</b> separe por vírgula: "limpar o armário, limpar o guarda-roupa"</li>
+      <li><b>Etiqueta:</b> o app escolhe sozinho (casa, contas, saúde, carro...), ou use #casa</li></ul></details>
   </form>
   <div class="sub-abas tf-vistas">${VISTAS.map(([k, n]) => `<button class="${k === vista ? 'ativa' : ''}" data-tf-vista="${k}">${n}${k === 'hoje' && paraHoje().length ? ` <b class="tf-num">${paraHoje().length}</b>` : ''}</button>`).join('')}</div>
   <div class="tf-filtros"><button class="chip ${!filtroQuem ? 'ativo' : ''}" data-tf-quem="">Todos</button>${['a', 'b'].map(q => `<button class="chip ${filtroQuem === q ? 'ativo' : ''}" data-tf-quem="${q}"><i style="background:${corQuem(q)}"></i>${e(D.nomeDe(q))}</button>`).join('')}${tags.map(x => `<button class="chip ${filtroTag === x ? 'ativo' : ''}" data-tf-tag="${e(x)}">#${e(x)}</button>`).join('')}</div>
@@ -272,13 +317,13 @@ function lerForm(f) {
   else if (tipo === 'mes') rep = { tipo: 'mes', n: 1 };
   else if (tipo === 'mesdia') rep = { tipo: 'mes', n: 1, dia: Math.min(31, Math.max(1, Number(v.mesDia) || 1)) };
   const sub = []; for (let i = 0; i < 50; i++) if (v[`st${i}`] !== undefined) { if (v[`st${i}`].trim()) sub.push({ t: v[`st${i}`].trim(), f: !!v[`sf${i}`] }); }
-  return { titulo: (v.titulo || '').trim(), notas: (v.notas || '').trim(), quem: v.quem || 'casal', rodizio: !!v.rodizio, data: v.data || (rep ? (rep.tipo === 'semana' || rep.dia ? proxima({ rep }, somaDias(hojeISO(), -1)) : hojeISO()) : ''), hora: v.hora || '', rep, base: v.base || 'data', lembrar: !!v.lembrar, p: Number(v.p) || 4, etiquetas: String(v.etiquetas || '').split(/[\s,#]+/).map(x => x.trim().toLowerCase()).filter(Boolean), sub };
+  return { titulo: (v.titulo || '').trim(), notas: (v.notas || '').trim(), esperando: (v.esperando || '').trim(), quem: v.quem || 'casal', rodizio: !!v.rodizio, data: v.data || (rep ? (rep.tipo === 'semana' || rep.dia ? proxima({ rep }, somaDias(hojeISO(), -1)) : hojeISO()) : ''), hora: v.hora || '', rep, base: v.base || 'data', lembrar: !!v.lembrar, p: Number(v.p) || 4, etiquetas: String(v.etiquetas || '').split(/[\s,#]+/).map(x => x.trim().toLowerCase()).filter(Boolean), sub };
 }
 export function aoEnviar(f, v, { aposSalvar, render, aviso }) {
   if (f.dataset.tfRapida !== undefined) {
     const txt = (v.frase || '').trim(); if (!txt) return true;
     const r = lerFrase(txt); if (!r.titulo) { aviso('Escreva o que precisa ser feito'); return true; }
-    criar({ ...r, quem: r.quem || (r.rodizio ? eu() : 'casal') });
+    const { auto, ...dados } = r; criar({ ...dados, quem: r.quem || (r.rodizio ? eu() : 'casal') });
     NV.marcar('tarefas'); aposSalvar(`Tarefa criada${r.data ? ` para ${diffDias(hojeISO(), r.data) === 0 ? 'hoje' : dataCurta(r.data)}` : ''} ✅`);
     setTimeout(() => document.querySelector('[data-tf-frase]')?.focus(), 60); return true;
   }
@@ -307,7 +352,9 @@ export function aoDigitar(el) {
   if (r.rep) c.push(`🔁 ${textoRep(r.rep)}`);
   if (r.quem) c.push(`👤 ${nomeQuem(r.quem)}`);
   if (r.rodizio) c.push('🔄 rodízio');
-  if (r.p < 4) c.push(`🚩 ${PRIO[r.p][0]}`);
+  if (r.p < 4 || r.auto.includes('prioridade')) c.push(`🚩 ${PRIO[r.p][0]}`);
+  if (r.esperando) c.push(`⏳ ${r.esperando.toLowerCase()}`);
+  if (r.sub.length) c.push(`☑ ${r.sub.length} passos`);
   r.etiquetas.forEach(x => c.push(`#${x}`));
   box.innerHTML = c.length ? `<span class="tf-prev-tit">${e(r.titulo || '…')}</span>${c.map(x => `<span>${e(x)}</span>`).join('')}` : '';
   return true;

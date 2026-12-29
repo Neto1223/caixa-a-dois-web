@@ -1452,3 +1452,4 @@ input[type=checkbox], input[type=radio] { width: auto; }
 @media (max-width: 460px) { .seg-area svg { display: none; } .seg-area button { font-size: 13.5px; padding: 8px 2px; letter-spacing: -.1px; } .seg-area { gap: 2px; } }
 .tf-filtros .chip.ativo, .tf-grupo .chip.ativo { background: var(--texto); color: var(--fundo); border-color: var(--texto); }
 .tf-vistas button { padding-left: 13px; padding-right: 13px; }
+.tf-esp { color: #ae3ec9; white-space: normal !important; }
