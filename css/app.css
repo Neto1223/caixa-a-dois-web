@@ -1498,3 +1498,19 @@ input[type=checkbox], input[type=radio] { width: auto; }
 .tf-sug-aberta > b { display: block; font-size: 16px; margin-bottom: 6px; }
 .tf-criar > label:not(.tf-sw) { display: block; margin: 10px 0 6px; font-size: 13px; font-weight: 700; color: var(--suave); }
 .tf-freq span { padding: 7px 11px; font-size: 13px; }
+/* Tarefas: conversa do casal */
+.tf-chat h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; }
+.tf-chat > .chip { display: block; margin: 0 auto 8px; }
+.tf-msgs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
+.tf-msgs li { display: flex; align-items: flex-end; gap: 6px; }
+.tf-msgs li.minha { flex-direction: row-reverse; }
+.tf-msgs .bal { max-width: 80%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--cartao2); border-left: 3px solid var(--c); }
+.tf-msgs li.minha .bal { border-radius: 16px 16px 4px 16px; border-left: 0; border-right: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, var(--cartao)); }
+.tf-msgs li.nova .bal { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent); }
+.tf-msgs .bal small { display: block; color: var(--suave); font-size: 11.5px; font-weight: 600; }
+.tf-msgs .bal p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
+.tf-msgs li.vazio { display: block; color: var(--suave); font-size: 13.5px; text-align: center; padding: 8px; }
+.tf-msg-x { background: none; border: 0; color: var(--suave); font-size: 12px; padding: 4px; cursor: pointer; opacity: .6; }
+.tf-msg-form { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.tf-msg-form textarea { flex: 1; min-width: 0; resize: none; min-height: 44px; max-height: 140px; line-height: 1.4; }
+.tf-msg-form .btn { width: 46px; height: 44px; padding: 0; flex: none; font-size: 18px; }

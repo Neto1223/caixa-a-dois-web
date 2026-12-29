@@ -3,9 +3,9 @@
 // O app mantém um lançamento mensal e recalcula o valor de cada mês pelos dias úteis.
 // Contamos a chegada no último dia do mês (o pior caso) e que o crédito paga os dias úteis
 // do mês seguinte; as duas coisas mudam em "ajustar".
-import * as D from './dados.js?v=1.31.1';
-import { iso, partes, diasNoMes, somaDias, somaMeses, hojeISO, reais, paraCentavos } from './util.js?v=1.31.1';
-import { icone } from './icones.js?v=1.31.1';
+import * as D from './dados.js?v=1.32.0';
+import { iso, partes, diasNoMes, somaDias, somaMeses, hojeISO, reais, paraCentavos } from './util.js?v=1.32.0';
+import { icone } from './icones.js?v=1.32.0';
 
 export const ID = 'vale-alimentacao';
 const PADRAO = { valorDia: 7000, referencia: 'seguinte', facultativos: false, local: 'sp' };

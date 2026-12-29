@@ -6,9 +6,9 @@
 //  Super Productivity: matriz de Eisenhower (urgente x importante) e a visão de "Hoje".
 //  Vikunja: listas por etiqueta e prioridades.
 //  Tasks.org: lembrete no horário e tarefas recorrentes simples.
-import * as D from './dados.js?v=1.31.1';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.31.1';
-import * as NV from './novidades.js?v=1.31.1';
+import * as D from './dados.js?v=1.32.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.32.0';
+import * as NV from './novidades.js?v=1.32.0';
 
 const tarefas = () => D.vidaItens().filter(v => v.tipo === 'tarefa');
 const eu = () => D.get().local.eu || 'a';
@@ -267,6 +267,29 @@ function telaComodo(id) {
 
 const PISTAS = [['cozinha', /louca|fogao|geladeira|micro|forno|pia da cozinha|cozinha|panela|armario da cozinha/], ['banheiro', /banheiro|vaso|box|privada|toalha|ralo|chuveiro/], ['quarto', /cama|lencol|guarda.roupa|colchao|travesseiro|quarto/], ['sala', /sala|sofa|tv\b|televis|almofada|cortina/], ['escritorio', /escritorio|mesa de trabalho|computador|teclado|impressora/], ['lavanderia', /roupa|maquina de lavar|varal|passar|tanque/], ['geral', /planta|regar|desumidificador|ventilador|filtro|faxina|dedetiz/]];
 export function adivinharComodo(titulo) { const n = sem(titulo); const ids = new Set(comodos().map(c => c[0])); return PISTAS.find(([id, re]) => ids.has(id) && re.test(n))?.[0] || ''; }
+// ---------- Chat geral do casal (fica no fim da aba) ----------
+// Cada mensagem é um registro próprio: assim, se os dois escreverem ao mesmo tempo, nenhuma se perde.
+export const mensagens = () => D.vidaItens().filter(v => v.tipo === 'tf-msg').sort((a, b) => a.em - b.em);
+let verTodas = false;
+export function novasDoOutro(desde) { const q = eu(); return mensagens().filter(m => m.por !== q && m.em > desde).reverse(); }
+function horaMsg(em) {
+  const d = new Date(em); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const dd = diffDias(iso, hojeISO()); const hh = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return dd === 0 ? hh : dd === 1 ? `ontem ${hh}` : `${dataCurta(iso)} ${hh}`;
+}
+function chat() {
+  const todas = mensagens(); const q = eu(); const visto = D.get().local.chatVistoEm || 0;
+  const novas = todas.filter(m => m.por !== q && m.em > visto).length;
+  const lista = verTodas ? todas : todas.slice(-30);
+  if (novas) setTimeout(() => D.salvarLocal({ chatVistoEm: Date.now() }), 1500);
+  return `<section class="cartao tf-chat" id="tf-chat"><h3>💬 Conversa de vocês ${novas ? `<b class="tf-num">${novas} ${novas === 1 ? 'nova' : 'novas'}</b>` : ''}</h3>
+    ${todas.length > lista.length ? `<button class="chip" data-tf-chat-mais>Ver mensagens antigas (${todas.length - lista.length})</button>` : ''}
+    <ul class="tf-msgs">${lista.length ? lista.map(m => `<li class="${m.por === q ? 'minha' : 'dele'} ${m.por !== q && m.em > visto ? 'nova' : ''}" style="--c:${corQuem(m.por)}">
+      <div class="bal"><small>${e(D.nomeDe(m.por))} · ${horaMsg(m.em)}</small><p>${e(m.txt)}</p></div>
+      ${m.por === q ? `<button class="tf-msg-x" data-tf-msg-apagar="${e(m.id)}" aria-label="Apagar mensagem">✕</button>` : ''}</li>`).join('') : '<li class="vazio">Deixe um recado, combine uma faxina, avise o que falta. Os dois veem aqui.</li>'}</ul>
+    <form data-tf-msg class="tf-msg-form" autocomplete="off"><textarea name="txt" rows="1" placeholder="Escreva um recado..." data-tf-msg-campo></textarea><button class="btn" aria-label="Enviar">➤</button></form>
+  </section>`;
+}
 // ---------- Tela ----------
 const corQuem = q => q === 'a' ? '#1c7ed6' : q === 'b' ? '#e0457b' : '#f59f00';
 const nomeQuem = q => q === 'casal' ? 'Os dois' : D.nomeDe(q);
@@ -375,14 +398,17 @@ export function tela() {
   </form>` : ''}
   <div class="tf-pessoas">${[['', 'Todos', '#868e96', tarefas().filter(t => !t.feito).length], ['b', D.nomeDe('b'), corQuem('b'), contaQ('b')], ['a', D.nomeDe('a'), corQuem('a'), contaQ('a')], ['casal', 'Os dois', corQuem('casal'), contaQ('casal')]].map(([q, n, c, k]) => `<button class="${filtroQuem === q ? 'ativo' : ''}" data-tf-quem="${q}" style="--c:${c}"><i></i><span>${e(n)}</span><b>${k}</b></button>`).join('')}</div>
   <div class="sub-abas tf-vistas">${VISTAS.map(([k, n]) => `<button class="${k === vista ? 'ativa' : ''}" data-tf-vista="${k}">${n}${k === 'hoje' && paraHoje().length ? ` <b class="tf-num">${paraHoje().length}</b>` : ''}</button>`).join('')}</div>
-  ${corpo()}`;
+  ${corpo()}
+  ${chat()}`;
 }
 let rascunho = null;
 
 // ---------- Eventos ----------
-export const SELETOR = '[data-tf-comodo],[data-tf-sug],[data-tf-criar-cancelar],[data-tf-novo-comodo],[data-tf-tirar-comodo],[data-tf-escrever],[data-tf-evento],[data-tf-feito],[data-tf-abrir],[data-tf-fechar],[data-tf-vista],[data-tf-quem],[data-tf-tag],[data-tf-sub-mais],[data-tf-sub-tira],[data-tf-apagar],[data-tf-duplicar]';
+export const SELETOR = '[data-tf-chat-mais],[data-tf-msg-apagar],[data-tf-comodo],[data-tf-sug],[data-tf-criar-cancelar],[data-tf-novo-comodo],[data-tf-tirar-comodo],[data-tf-escrever],[data-tf-evento],[data-tf-feito],[data-tf-abrir],[data-tf-fechar],[data-tf-vista],[data-tf-quem],[data-tf-tag],[data-tf-sub-mais],[data-tf-sub-tira],[data-tf-apagar],[data-tf-duplicar]';
 export function aoClicar(b, { render, aviso, irEvento }) {
   const ds = b.dataset;
+  if (ds.tfChatMais !== undefined) { verTodas = true; render(); return true; }
+  if (ds.tfMsgApagar) { if (confirm('Apagar esta mensagem?')) { D.removerVida(ds.tfMsgApagar); render(); } return true; }
   if (ds.tfComodo !== undefined) { comodoAberto = ds.tfComodo; criando = ''; vista = 'casa'; render(); window.scrollTo(0, 0); return true; }
   if (ds.tfSug !== undefined) { criando = ds.tfSug; render(); setTimeout(() => { const f = document.querySelector('.tf-sug-aberta'); f?.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (ds.tfSug === '__nova') f?.querySelector('[name=titulo]')?.focus(); }, 40); return true; }
   if (ds.tfCriarCancelar !== undefined) { criando = ''; render(); return true; }
@@ -444,6 +470,14 @@ function lerForm(f) {
   return { titulo: (v.titulo || '').trim(), comodo: v.comodo || '', notas: (v.notas || '').trim(), esperando: (v.esperando || '').trim(), quem: v.quem || 'casal', rodizio: !!v.rodizio, data: v.data || (rep ? (rep.tipo === 'semana' || rep.dia ? proxima({ rep }, somaDias(hojeISO(), -1)) : hojeISO()) : ''), hora: v.hora || '', rep, base: v.base || 'data', lembrar: !!v.lembrar, p: Number(v.p) || 4, etiquetas: String(v.etiquetas || '').split(/[\s,#]+/).map(x => x.trim().toLowerCase()).filter(Boolean), sub };
 }
 export function aoEnviar(f, v, { aposSalvar, render, aviso }) {
+  if (f.dataset.tfMsg !== undefined) {
+    const txt = (v.txt || '').trim(); if (!txt) return true;
+    D.salvarVida({ tipo: 'tf-msg', txt: txt.slice(0, 2000), por: eu(), em: Date.now() });
+    D.salvarLocal({ chatVistoEm: Date.now() });
+    aposSalvar();
+    setTimeout(() => { const c = document.querySelector('[data-tf-msg-campo]'); c?.focus(); document.querySelector('.tf-msgs li:last-child')?.scrollIntoView({ block: 'nearest' }); }, 60);
+    return true;
+  }
   if (f.dataset.tfCriar !== undefined) {
     const titulo = (v.titulo || '').trim(); if (!titulo) { aviso('Escreva qual é a tarefa'); return true; }
     const rep = repDe(v.freq, Number(v.diaSem));
@@ -480,6 +514,7 @@ export function aoMudar(el) {
 }
 // Prévia ao vivo do que a frase vai virar
 export function aoDigitar(el) {
+  if (el.dataset?.tfMsgCampo !== undefined) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 140)}px`; return true; }
   if (el.dataset?.tfFrase === undefined) return false;
   const box = document.querySelector('[data-tf-previa]'); if (!box) return true;
   const txt = el.value.trim(); if (!txt) { box.innerHTML = ''; return true; }

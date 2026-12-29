@@ -1,30 +1,30 @@
-import * as D from './dados.js?v=1.31.1';
-import * as S from './sync.js?v=1.31.1';
-import * as N from './nativo.js?v=1.31.1';
-import * as A from './atualizador.js?v=1.31.1';
-import * as G from './guia.js?v=1.31.1';
-import * as R from './reserva.js?v=1.31.1';
-import * as F from './fatura.js?v=1.31.1';
-import * as M from './metas.js?v=1.31.1';
-import * as T from './tabela.js?v=1.31.1';
-import * as J from './jornada.js?v=1.31.1';
-import * as I from './icones.js?v=1.31.1';
-import * as V from './vale.js?v=1.31.1';
-import * as VI from './vida.js?v=1.31.1';
-import * as L from './lembretes.js?v=1.31.1';
-import * as NV from './novidades.js?v=1.31.1';
-import * as FX from './efeitos.js?v=1.31.1';
-import * as FE from './festivo.js?v=1.31.1';
-import * as AG from './agenda.js?v=1.31.1';
-import * as TF from './tarefas.js?v=1.31.1';
+import * as D from './dados.js?v=1.32.0';
+import * as S from './sync.js?v=1.32.0';
+import * as N from './nativo.js?v=1.32.0';
+import * as A from './atualizador.js?v=1.32.0';
+import * as G from './guia.js?v=1.32.0';
+import * as R from './reserva.js?v=1.32.0';
+import * as F from './fatura.js?v=1.32.0';
+import * as M from './metas.js?v=1.32.0';
+import * as T from './tabela.js?v=1.32.0';
+import * as J from './jornada.js?v=1.32.0';
+import * as I from './icones.js?v=1.32.0';
+import * as V from './vale.js?v=1.32.0';
+import * as VI from './vida.js?v=1.32.0';
+import * as L from './lembretes.js?v=1.32.0';
+import * as NV from './novidades.js?v=1.32.0';
+import * as FX from './efeitos.js?v=1.32.0';
+import * as FE from './festivo.js?v=1.32.0';
+import * as AG from './agenda.js?v=1.32.0';
+import * as TF from './tarefas.js?v=1.32.0';
 TF.definirAgenda(d => AG.ocorrencias(d, d));
-import { definirSaldoHoje } from './guia.js?v=1.31.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.31.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.31.1';
+import { definirSaldoHoje } from './guia.js?v=1.32.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.32.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.32.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.31.1';
+} from './util.js?v=1.32.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -192,7 +192,7 @@ function cartaoLembretes() {
     ${sw('treino', '🏋️ Treino', `Nos dias de treino, às ${c.treinoHora}${eu === 'b' ? ', e água 2 horas antes' : ''}`)}
     ${sw('financas', '💸 Contas e salário', 'Na véspera e no dia de cada conta, quando entra dinheiro e se o saldo for ficar negativo')}
     ${sw('agenda', '📅 Agenda', 'Os lembretes que vocês escolherem em cada evento, e quando o outro marcar algo novo')}
-    ${sw('tarefas', '✅ Tarefas', 'No horário marcado, ou às 9h para as que só têm data. Só as suas e as dos dois')}
+    ${sw('tarefas', '✅ Tarefas e conversa', 'No horário marcado (ou às 9h) e quando o outro escrever na conversa das Tarefas')}
     ${sw('mercado', '🛒 Mercado', 'Sexta para confirmar o cardápio, sábado para a lista, domingo para as marmitas')}
     ${eu === 'b' ? sw('ciclo', '🌸 Ciclo', '2 dias antes de a menstruação poder chegar') + sw('diario', '📝 Como estou', 'Todo dia às 21h30, para anotar humor e sintomas') : ''}
     <div class="linha l-2" style="margin-top:10px">
@@ -898,7 +898,7 @@ function render() {
   if (aba === 'ajustes' && secCasa === 'aparencia') { NV.marcar('temas'); NV.marcar('temas-teste'); }
   NV.atualizarFixos();
   clearTimeout(render.wid); render.wid = setTimeout(() => { try { const w = AG.paraWidget(), dw = AG.diasParaWidget(), ex = dadosWidget(); const j = JSON.stringify([w, dw, ex, hojeISO()]); if (j !== render.widUlt) { render.widUlt = j; N.salvarWidget(w, dw, ex); } } catch {} }, 1500);
-  clearTimeout(render.lemb); render.lemb = setTimeout(() => { L.agendar().catch(() => {}); L.avisarJogo(aviso).catch(() => {}); L.avisarAgenda(aviso).catch(() => {}); }, 4000);
+  clearTimeout(render.lemb); render.lemb = setTimeout(() => { L.agendar().catch(() => {}); L.avisarJogo(aviso).catch(() => {}); L.avisarAgenda(aviso).catch(() => {}); L.avisarRecados(aviso).catch(() => {}); }, 4000);
   if (aba === 'horizonte') ligarGrafico();
   if (aba === 'ajustes') atualizarStatusLeitura();
   const rep = document.getElementById('nRep');
@@ -1152,6 +1152,7 @@ if (S.configurado()) S.ligarAutomatico();
 L.iniciar({ aoAbrir: (dest, msg) => {
   const mapa = { evolucao: ['treino', 'evolucao'], corpo: ['treino', 'corpo'], treino: ['treino', 'planilha'], cardapio: ['alimentacao', 'cardapio'], compras: ['alimentacao', 'compras'], marmitas: ['alimentacao', 'marmitas'], ciclo: ['ciclo', 'resumo'], 'ciclo-dia': ['ciclo', 'dia'] };
   if (dest === 'tarefas') { TF.abrir('hoje'); irPara('tarefas'); if (msg) aviso(msg); return; }
+  if (dest === 'chat') { TF.abrir(); irPara('tarefas'); setTimeout(() => document.getElementById('tf-chat')?.scrollIntoView({ block: 'start' }), 120); return; }
   if (dest === 'agenda') { AG.abrir('lista'); irPara('agenda'); if (msg) aviso(msg); return; }
   if (dest === 'atualizar') { A.procurar({ avisar: aviso, aplicarJa: true }); return; }
   if (mapa[dest]) { VI.irPara(...mapa[dest]); irPara('vida'); } else irPara(dest || 'diario');

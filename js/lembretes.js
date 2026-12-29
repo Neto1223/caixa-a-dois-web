@@ -1,15 +1,15 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.31.1';
-import * as VI from './vida.js?v=1.31.1';
-import * as RPG from './rpg.js?v=1.31.1';
-import * as AG from './agenda.js?v=1.31.1';
-import * as TF from './tarefas.js?v=1.31.1';
-import { movimentos, saldoEm } from './previsao.js?v=1.31.1';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.31.1';
+import * as D from './dados.js?v=1.32.0';
+import * as VI from './vida.js?v=1.32.0';
+import * as RPG from './rpg.js?v=1.32.0';
+import * as AG from './agenda.js?v=1.32.0';
+import * as TF from './tarefas.js?v=1.32.0';
+import { movimentos, saldoEm } from './previsao.js?v=1.32.0';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.32.0';
 
-import { HORARIOS_PADRAO } from './cardapios.js?v=1.31.1';
+import { HORARIOS_PADRAO } from './cardapios.js?v=1.32.0';
 export function config() {
   const eu = D.get().local.eu || 'a';
   return {
@@ -182,6 +182,20 @@ export async function avisarAtualizacao(versao) {
   const p = plugin(); if (!p) return;
   if ((await p.checkPermissions().catch(() => ({}))).display !== 'granted') return;
   await p.schedule({ notifications: [{ id: 98100, title: '🚀 Atualização pronta', body: `A versão ${versao} do Plano a Dois chegou. Toque para ver as novidades.`, schedule: { at: new Date(Date.now() + 1000) }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'atualizar' } }] }).catch(() => {});
+}
+
+// Quando o outro escreve na conversa das Tarefas, avisa neste celular
+export async function avisarRecados(aviso) {
+  const st = D.get();
+  if (st.local.recadoAvisadoEm === undefined) { D.salvarLocal({ recadoAvisadoEm: Date.now() }); return; }
+  const novas = TF.novasDoOutro(Math.max(st.local.recadoAvisadoEm, st.local.chatVistoEm || 0));
+  if (!novas.length) return;
+  D.salvarLocal({ recadoAvisadoEm: novas[0].em });
+  const title = `💬 ${D.nomeDe(novas[0].por)} escreveu`, body = `${novas[0].txt.slice(0, 120)}${novas.length > 1 ? ` (e mais ${novas.length - 1})` : ''}`;
+  const p = plugin(); const pode = p && (await p.checkPermissions().catch(() => ({}))).display === 'granted';
+  if (config().tarefas === false) return;
+  if (pode) p.schedule({ notifications: [{ id: 98300, title, body, schedule: { at: new Date(Date.now() + 1000) }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'chat' } }] }).catch(() => {});
+  else aviso?.(`${title}: ${body}`);
 }
 
 // Quando o outro cria um evento na agenda, avisa neste celular
