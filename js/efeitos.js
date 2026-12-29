@@ -36,7 +36,8 @@ export function aoEntrarArea(btn) {
   const a = btn?.dataset?.area;
   if (a === 'vida') { tocar(btn, 'fx-bate'); particulas(btn, ['💚', '💗', '🤍'], { modo: 'sobe', qtd: 6 }); }
   else if (a === 'fin') { tocar(btn, 'fx-moeda'); particulas(btn, ['🪙', '💵', '🪙'], { modo: 'cai', qtd: 7 }); }
-  else if (a === 'agenda') { tocar(btn, 'fx-folha'); }
+  else if (a === 'agenda') { tocar(btn, 'fx-folha'); particulas(btn, ['📅', '🗓️', '✨'], { modo: 'sobe', qtd: 6 }); }
+  else if (a === 'tarefas') { tocar(btn, 'fx-marca', 900); particulas(btn, ['✅', '✔️', '⭐'], { modo: 'estoura', qtd: 7 }); }
 }
 
 // Comemorações pelo que acabou de acontecer, lidas pelo aviso que aparece embaixo

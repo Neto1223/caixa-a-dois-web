@@ -1166,6 +1166,11 @@ details.ag-pend .btn { width: 100%; margin-top: 4px; }
 /* Agenda: a folha do calendário vira */
 @keyframes viraFolha { 0% { transform: perspective(80px) rotateX(0); } 45% { transform: perspective(80px) rotateX(-75deg); } 55% { transform: perspective(80px) rotateX(-75deg); } 100% { transform: perspective(80px) rotateX(0); } }
 .fx-folha svg { animation: viraFolha .7s var(--mola); transform-origin: 50% 20%; }
+/* Tarefas: a caixinha pula e o ✓ se desenha */
+@keyframes caixaPula { 0% { transform: scale(.6) rotate(-8deg); } 45% { transform: scale(1.25) rotate(4deg); } 70% { transform: scale(.95); } 100% { transform: none; } }
+@keyframes desenhaV { 0%, 30% { stroke-dashoffset: 14; } 100% { stroke-dashoffset: 0; } }
+.fx-marca svg { animation: caixaPula .7s var(--mola); transform-origin: center; }
+.fx-marca svg .v { stroke-dasharray: 14; animation: desenhaV .8s ease-out; }
 /* Casa: a engrenagem gira */
 @keyframes gira { from { transform: rotate(0); } to { transform: rotate(180deg); } }
 .fx-gira svg { animation: gira .8s var(--mola); }
@@ -1449,7 +1454,11 @@ input[type=checkbox], input[type=radio] { width: auto; }
 .tf-sub-nova { display: flex; gap: 6px; }
 .tf-sub-nova input { flex: 1; min-width: 0; }
 .tf-salvar { position: sticky; bottom: 12px; margin: 10px 0; z-index: 2; }
-@media (max-width: 460px) { .seg-area svg { display: none; } .seg-area button { font-size: 13.5px; padding: 8px 2px; letter-spacing: -.1px; } .seg-area { gap: 2px; } }
+@media (max-width: 460px) { .seg-area button:not(.ativa) svg { display: none; } .seg-area button.ativa svg { flex: none; width: 16px; height: 16px; } .seg-area button { font-size: 13.5px; padding: 8px 2px; letter-spacing: -.1px; } .seg-area { gap: 2px; } }
 .tf-filtros .chip.ativo, .tf-grupo .chip.ativo { background: var(--texto); color: var(--fundo); border-color: var(--texto); }
 .tf-vistas button { padding-left: 13px; padding-right: 13px; }
 .tf-esp { color: #ae3ec9; white-space: normal !important; }
+.tf-agenda { list-style: none; margin: 0; padding: 0; }
+.tf-agenda button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-left: 3px solid var(--c); padding: 7px 0 7px 10px; margin: 4px 0; font: inherit; color: inherit; cursor: pointer; }
+.tf-agenda b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.tf-agenda small { color: var(--suave); white-space: nowrap; }

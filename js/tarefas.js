@@ -6,9 +6,9 @@
 //  Super Productivity: matriz de Eisenhower (urgente x importante) e a visão de "Hoje".
 //  Vikunja: listas por etiqueta e prioridades.
 //  Tasks.org: lembrete no horário e tarefas recorrentes simples.
-import * as D from './dados.js?v=1.29.1';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.29.1';
-import * as NV from './novidades.js?v=1.29.1';
+import * as D from './dados.js?v=1.30.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.30.0';
+import * as NV from './novidades.js?v=1.30.0';
 
 const tarefas = () => D.vidaItens().filter(v => v.tipo === 'tarefa');
 const eu = () => D.get().local.eu || 'a';
@@ -25,6 +25,10 @@ let filtroQuem = '';         // '' | a | b
 let filtroTag = '';
 export const editandoAgora = () => !!editando;
 export function abrir(v) { if (v === 'nova') { editando = 'nova'; return; } if (v) vista = v; editando = null; }
+export function abrirTarefa(id) { editando = id; rascunho = null; }
+// A aba de Tarefas mostra os eventos de hoje da Agenda (quem fornece é o app, para não criar dependência circular)
+let agendaDoDia = () => [];
+export const definirAgenda = f => { agendaDoDia = f; };
 export function voltar() { if (editando) { editando = null; return true; } return false; }
 
 // ---------- Frase → tarefa (estilo Planify/Todoist, em português) ----------
@@ -194,6 +198,8 @@ function vistaHoje() {
   const vazio = !atras.length && !hoje.length;
   return `${vazio ? `<section class="cartao tf-vazio"><span>🎉</span><b>Nada para hoje</b><small>Escreva uma tarefa acima, do jeito que você falaria: "pagar a luz dia 10 !1".</small></section>` : ''}
     ${bloco('⚠️ Atrasadas', atras)}${bloco('☀️ Hoje', hoje)}${bloco('📥 Sem data', semData, l.filter(t => !t.data).length > 5 ? '<button class="chip" data-tf-vista="listas">ver todas</button>' : '')}
+    ${(() => { let evs = []; try { evs = agendaDoDia(h).filter(o => !o.virtual || o.virtual === 'feriado'); } catch { /* sem agenda */ }
+      return evs.length ? `<section class="cartao tf-grupo"><h3>📅 Na agenda hoje <small>${evs.length}</small><button class="chip" data-ir-agenda>abrir agenda</button></h3><ul class="tf-agenda">${evs.map(o => `<li><button ${o.virtual ? 'data-ir-agenda' : `data-ag-ver="${e(o.id)}" data-ag-data="${o.data}"`} style="--c:${o.cor}"><span>${e(o.ev.emoji || '📅')}</span><b>${e(o.ev.titulo || '')}</b><small>${o.ev.diaTodo ? 'dia inteiro' : e(o.ev.ini || '')}</small></button></li>`).join('')}</ul></section>` : ''; })()}
     <section class="cartao tf-placar"><h3>🏆 Placar da semana</h3><div>${['a', 'b'].map(q => `<div><i style="background:${corQuem(q)}"></i><span>${e(D.nomeDe(q))}</span><b>${pl[q]}</b></div>`).join('')}</div><small>Tarefas concluídas desde segunda.</small></section>`;
 }
 function vistaProximas() {
@@ -252,8 +258,9 @@ function formulario(t) {
       <ul class="tf-subs">${(t.sub || []).map((s, i) => `<li><label><input type="checkbox" name="sf${i}" ${s.f ? 'checked' : ''}><input name="st${i}" value="${e(s.t)}"></label><button type="button" class="chip" data-tf-sub-tira="${i}">✕</button></li>`).join('')}</ul>
       <div class="tf-sub-nova"><input name="subNova" placeholder="+ adicionar passo"><button type="button" class="chip" data-tf-sub-mais>Adicionar</button></div>
       ${t.rep ? '<p class="dica" style="margin:6px 0 0">Quando a tarefa repete, os passos voltam a ficar desmarcados.</p>' : ''}</section>
+    ${t.eventoId && D.vidaItem(t.eventoId) ? `<p class="dica" style="margin:4px 2px">📅 Criada a partir do evento <b>${e(D.vidaItem(t.eventoId).titulo || '')}</b> da agenda.</p>` : ''}
     <div class="tf-salvar"><button class="btn largo">${nova ? 'Criar tarefa' : 'Salvar'}</button></div>
-    ${nova ? '' : `<div class="btns" style="justify-content:center;margin:6px 0 90px"><button type="button" class="btn contorno" data-tf-duplicar="${e(t.id)}">Duplicar</button><button type="button" class="btn perigo" data-tf-apagar="${e(t.id)}">Apagar</button></div>`}
+    ${nova ? '' : `<div class="btns" style="justify-content:center;margin:6px 0 90px"><button type="button" class="btn contorno" data-tf-evento="${e(t.id)}">📅 Virar evento</button><button type="button" class="btn contorno" data-tf-duplicar="${e(t.id)}">Duplicar</button><button type="button" class="btn perigo" data-tf-apagar="${e(t.id)}">Apagar</button></div>`}
   </form>`;
 }
 
@@ -282,9 +289,14 @@ export function tela() {
 let rascunho = null;
 
 // ---------- Eventos ----------
-export const SELETOR = '[data-tf-feito],[data-tf-abrir],[data-tf-fechar],[data-tf-vista],[data-tf-quem],[data-tf-tag],[data-tf-sub-mais],[data-tf-sub-tira],[data-tf-apagar],[data-tf-duplicar]';
-export function aoClicar(b, { render, aviso }) {
+export const SELETOR = '[data-tf-evento],[data-tf-feito],[data-tf-abrir],[data-tf-fechar],[data-tf-vista],[data-tf-quem],[data-tf-tag],[data-tf-sub-mais],[data-tf-sub-tira],[data-tf-apagar],[data-tf-duplicar]';
+export function aoClicar(b, { render, aviso, irEvento }) {
   const ds = b.dataset;
+  if (ds.tfEvento) {
+    if (!confirm('Transformar esta tarefa num evento da agenda? Ela sai da lista de tarefas.')) return true;
+    const ev = virarEvento(ds.tfEvento); editando = null; rascunho = null;
+    if (ev) { aviso('Agora é um evento da agenda 📅'); irEvento?.(ev.id, ev.data); } return true;
+  }
   if (ds.tfFeito) {
     const r = concluir(ds.tfFeito);
     if (r?.repete) aviso(`Feito ✅ Próxima: ${dataCurta(r.nova)}${r.quem && r.quem !== 'casal' ? `, com ${D.nomeDe(r.quem)}` : ''}`);
@@ -358,6 +370,28 @@ export function aoDigitar(el) {
   r.etiquetas.forEach(x => c.push(`#${x}`));
   box.innerHTML = c.length ? `<span class="tf-prev-tit">${e(r.titulo || '…')}</span>${c.map(x => `<span>${e(x)}</span>`).join('')}` : '';
   return true;
+}
+
+// ---------- Agenda: todas as datas das tarefas pendentes entre de e ate ----------
+export function ocorrenciasTarefas(de, ate) {
+  const h = hojeISO(); const out = [];
+  for (const t of tarefas()) {
+    if (t.feito || !t.data) continue;
+    let d = t.data; let k = 0;
+    while (d && d <= ate && k < 400) { if (d >= de) out.push({ id: t.id, titulo: t.titulo, data: d, hora: t.hora, quem: t.quem || 'casal', atrasada: d < h }); if (!t.rep) break; d = proxima(t, d); k++; }
+  }
+  return out;
+}
+// Tarefa vira evento da agenda (e sai da lista de tarefas)
+export function virarEvento(id) {
+  const t = D.vidaItem(id); if (!t) return null;
+  const ini = t.hora || ''; const [hh, mm] = ini ? ini.split(':').map(Number) : [0, 0];
+  const fim = ini ? `${String(Math.min(23, hh + 1)).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : '';
+  const REP = { 1: 'dia', 7: 'semana', 14: '2semanas' };
+  const repetir = !t.rep ? 'nao' : t.rep.tipo === 'cada' && REP[t.rep.n] ? REP[t.rep.n] : t.rep.tipo === 'mes' && t.rep.n === 1 && !t.rep.dia ? 'mes' : t.rep.tipo === 'mes' && t.rep.n === 12 ? 'ano' : 'nao';
+  const ev = D.salvarVida({ tipo: 'evento', titulo: t.titulo, emoji: '✅', quem: t.quem === 'casal' ? 'familia' : t.quem, diaTodo: !ini, data: t.data || hojeISO(), dataFim: '', ini, fim, categoria: '', confirmar: false, local: '', endereco: '', lembretes: ini ? [30] : [], repetir, repetirAte: '', notas: [t.notas, t.esperando && `Esperando: ${t.esperando.toLowerCase()}`, ...(t.sub || []).map(s => `${s.f ? '☑' : '☐'} ${s.t}`)].filter(Boolean).join('\n'), criadoPor: eu(), criadoEm: Date.now() });
+  D.removerVida(id);
+  return ev;
 }
 
 // ---------- Lembretes (usado por lembretes.js) ----------

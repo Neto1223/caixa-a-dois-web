@@ -1,29 +1,30 @@
-import * as D from './dados.js?v=1.29.1';
-import * as S from './sync.js?v=1.29.1';
-import * as N from './nativo.js?v=1.29.1';
-import * as A from './atualizador.js?v=1.29.1';
-import * as G from './guia.js?v=1.29.1';
-import * as R from './reserva.js?v=1.29.1';
-import * as F from './fatura.js?v=1.29.1';
-import * as M from './metas.js?v=1.29.1';
-import * as T from './tabela.js?v=1.29.1';
-import * as J from './jornada.js?v=1.29.1';
-import * as I from './icones.js?v=1.29.1';
-import * as V from './vale.js?v=1.29.1';
-import * as VI from './vida.js?v=1.29.1';
-import * as L from './lembretes.js?v=1.29.1';
-import * as NV from './novidades.js?v=1.29.1';
-import * as FX from './efeitos.js?v=1.29.1';
-import * as FE from './festivo.js?v=1.29.1';
-import * as AG from './agenda.js?v=1.29.1';
-import * as TF from './tarefas.js?v=1.29.1';
-import { definirSaldoHoje } from './guia.js?v=1.29.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.29.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.29.1';
+import * as D from './dados.js?v=1.30.0';
+import * as S from './sync.js?v=1.30.0';
+import * as N from './nativo.js?v=1.30.0';
+import * as A from './atualizador.js?v=1.30.0';
+import * as G from './guia.js?v=1.30.0';
+import * as R from './reserva.js?v=1.30.0';
+import * as F from './fatura.js?v=1.30.0';
+import * as M from './metas.js?v=1.30.0';
+import * as T from './tabela.js?v=1.30.0';
+import * as J from './jornada.js?v=1.30.0';
+import * as I from './icones.js?v=1.30.0';
+import * as V from './vale.js?v=1.30.0';
+import * as VI from './vida.js?v=1.30.0';
+import * as L from './lembretes.js?v=1.30.0';
+import * as NV from './novidades.js?v=1.30.0';
+import * as FX from './efeitos.js?v=1.30.0';
+import * as FE from './festivo.js?v=1.30.0';
+import * as AG from './agenda.js?v=1.30.0';
+import * as TF from './tarefas.js?v=1.30.0';
+TF.definirAgenda(d => AG.ocorrencias(d, d));
+import { definirSaldoHoje } from './guia.js?v=1.30.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.30.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.30.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.29.1';
+} from './util.js?v=1.30.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -955,9 +956,10 @@ tela.addEventListener('click', async ev => {
   const ira = ev.target.closest('[data-ir-agenda]');
   if (ira) { AG.abrir('lista'); irPara('agenda'); return; }
   const tf = ev.target.closest(TF.SELETOR);
-  if (tf && TF.aoClicar(tf, { render, aviso })) return;
+  if (tf && TF.aoClicar(tf, { render, aviso, irEvento: (id, d) => { AG.abrirEvento(id, d); irPara('agenda'); } })) return;
   const ag = ev.target.closest(AG.SELETOR);
-  if (ag && AG.aoClicar(ag, { render, aviso, irVirtual: d => { if (d === 'ciclo') { VI.irPara('ciclo', 'resumo'); irPara('vida'); } else irPara(d); } })) { if (aba !== 'agenda') irPara('agenda'); return; }
+  let desviou = false;
+  if (ag && AG.aoClicar(ag, { render, aviso, irVirtual: d => { desviou = true; if (String(d).startsWith('tarefa:')) { TF.abrirTarefa(d.slice(7)); irPara('tarefas'); window.scrollTo(0, 0); return; } if (d === 'ciclo') { VI.irPara('ciclo', 'resumo'); irPara('vida'); } else irPara(d); } })) { if (!desviou && aba !== 'agenda') irPara('agenda'); return; }
   const fe = ev.target.closest(FE.SELETOR);
   if (fe && FE.aoClicar(fe, { render })) return;
   const vi = ev.target.closest(VI.SELETOR);
