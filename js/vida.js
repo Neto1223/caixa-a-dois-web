@@ -1,16 +1,16 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.27.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.27.0';
-import { icone } from './icones.js?v=1.27.0';
-import * as EX from './exercicios.js?v=1.27.0';
-import * as PL from './planos.js?v=1.27.0';
-import * as NV from './novidades.js?v=1.27.0';
-import * as RPG from './rpg.js?v=1.27.0';
-import * as CA from './cardapios.js?v=1.27.0';
-import * as FE from './festivo.js?v=1.27.0';
-import * as AG from './agenda.js?v=1.27.0';
-import * as KC from './calorias.js?v=1.27.0';
+import * as D from './dados.js?v=1.27.1';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.27.1';
+import { icone } from './icones.js?v=1.27.1';
+import * as EX from './exercicios.js?v=1.27.1';
+import * as PL from './planos.js?v=1.27.1';
+import * as NV from './novidades.js?v=1.27.1';
+import * as RPG from './rpg.js?v=1.27.1';
+import * as CA from './cardapios.js?v=1.27.1';
+import * as FE from './festivo.js?v=1.27.1';
+import * as AG from './agenda.js?v=1.27.1';
+import * as KC from './calorias.js?v=1.27.1';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -826,46 +826,61 @@ function qtdCompras() {
 const qtdDoItem = (i, mapa) => i.qtd || (grupoDe(i) === 'marmita' ? textoQuantidade(mapa.get(chaveQ(i.nome))) : '');
 
 // Seções da lista: as fixas e as que vocês criarem (sincronizam entre os celulares)
-const GRUPOS_FIXOS = [['marmita', '🍱', 'Marmitas e refeições'], ['limpeza', '🧽', 'Limpeza'], ['casa', '🍴', 'Utensílios e casa'], ['higiene', '🧴', 'Higiene'], ['outros', '📦', 'Outros']];
+const GRUPOS_FIXOS = [['marmita', '🍱', 'Marmitas'], ['mercearia', '🥫', 'Mercearia'], ['limpeza', '🧽', 'Limpeza'], ['higiene', '🧴', 'Higiene'], ['casa', '🍴', 'Casa e utensílios'], ['outros', '📦', 'Outros']];
 const gruposCompras = () => [...GRUPOS_FIXOS, ...((D.vidaItem('v-compras-grupos') || {}).lista || [])];
 const grupoDe = i => (gruposCompras().some(g => g[0] === i.grupo) ? i.grupo : 'marmita');
 let editandoCompras = false;
 export function textoCompras(soFaltam = true) {
-  const itens = compras().filter(i => !soFaltam || !i.feito); const { mapa } = qtdCompras();
+  const filtro = D.get().local.filtroCompras || '';
+  const itens = compras().filter(i => (!soFaltam || !i.feito) && (!filtro || grupoDe(i) === filtro)); const { mapa } = qtdCompras();
   return gruposCompras().map(([k, em, nome]) => { const l = itens.filter(i => grupoDe(i) === k); return l.length ? `${em} ${nome}\n${l.map(i => { const q = qtdDoItem(i, mapa); return `${i.feito ? '☑' : '☐'} ${i.nome}${q ? ` (${q})` : ''}`; }).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
 }
 function blocoCompras() {
   const itens = compras();
-  const faltam = itens.filter(i => !i.feito).length;
-  const grupos = gruposCompras(); const ultimo = D.get().local.grupoCompra || 'marmita'; const { seg, mapa } = qtdCompras();
+  const grupos = gruposCompras(); const loc = D.get().local;
+  const cat = grupos.some(g => g[0] === loc.grupoCompra) ? loc.grupoCompra : 'mercearia';
+  const filtro = grupos.some(g => g[0] === loc.filtroCompras) ? loc.filtroCompras : '';
+  const { seg, mapa } = qtdCompras();
+  const conta = k => itens.filter(i => grupoDe(i) === k && !i.feito).length;
+  const vis = itens.filter(i => !filtro || grupoDe(i) === filtro);
+  const faltam = vis.filter(i => !i.feito).length;
   const opcoes = sel => grupos.map(([g, gem, gn]) => `<option value="${g}" ${g === sel ? 'selected' : ''}>${gem} ${e(gn)}</option>`).join('');
-  const secoes = grupos.map(([k, em, nome]) => {
-    const l = itens.filter(i => grupoDe(i) === k); if (!l.length) return '';
-    const f = l.filter(i => !i.feito).length;
-    return `<div class="compras-sec"><h3>${em} ${e(nome)} <small>${f ? `${f} para comprar` : 'tudo comprado'}</small></h3>
+  const secoes = grupos.filter(([k]) => !filtro || k === filtro).map(([k, em, nome]) => {
+    const l = vis.filter(i => grupoDe(i) === k); if (!l.length) return '';
+    return `<div class="compras-sec">${filtro ? '' : `<h3>${em} ${e(nome)} <small>${conta(k) || 'tudo comprado'}</small></h3>`}
       <ul class="compras">${l.map(i => editandoCompras ? `<li class="editando">
         <input class="compra-nome" data-compra-nome="${e(i.id)}" value="${e(i.nome)}" aria-label="Nome do item">
         <input class="compra-qtd" data-compra-qtd="${e(i.id)}" value="${e(i.qtd || '')}" placeholder="${e(qtdDoItem({ ...i, qtd: '' }, mapa) || 'quantidade')}" aria-label="Quantidade">
-        <select data-compra-grupo="${e(i.id)}" aria-label="Seção">${opcoes(k)}</select>
+        <select data-compra-grupo="${e(i.id)}" aria-label="Categoria">${opcoes(k)}</select>
         <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>` : `<li class="${i.feito ? 'feito' : ''}">
         <button class="check-serie ${i.feito ? 'feito' : ''}" data-compra="${e(i.id)}">✓</button><span>${e(i.nome)}${qtdDoItem(i, mapa) ? `<small class="compra-q">${e(qtdDoItem(i, mapa))}</small>` : ''}</span>
         <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>`).join('')}</ul></div>`;
   }).join('');
-  return `<section class="cartao">
-    <div class="cabeca-lista"><h2>${icone('carrinho', 'tit')} Lista de compras</h2><span class="sub">${faltam ? `${faltam} para comprar` : itens.length ? 'tudo comprado' : ''}</span></div>
+  const nomeFiltro = filtro ? grupos.find(g => g[0] === filtro) : null;
+  return `<section class="cartao compras-cartao">
+    <div class="cabeca-lista"><h2>${icone('carrinho', 'tit')} Lista de compras</h2><span class="sub">${faltam ? `${faltam} para comprar` : vis.length ? 'tudo comprado' : ''}</span></div>
     <form data-vida-form="compra" class="compra-form" autocomplete="off">
-      <input name="nome" placeholder="Adicionar item (vários: separe por vírgula)" required>
-      <div class="compra-form-l"><select name="grupo" aria-label="Seção">${opcoes(ultimo)}</select><button class="btn">Adicionar</button></div>
+      <input name="nome" placeholder="O que precisa comprar?" required>
+      <input type="hidden" name="grupo" value="${cat}">
+      <p class="compra-rot">Categoria</p>
+      <div class="compra-cats">${grupos.map(([g, gem, gn]) => `<button type="button" class="chip ${g === cat ? 'ativo' : ''}" data-compra-cat="${g}">${gem} ${e(gn)}</button>`).join('')}<button type="button" class="chip mais-cat" data-compras="secao">+ nova</button></div>
+      <button class="btn largo">Adicionar</button>
     </form>
-    ${itens.some(i => grupoDe(i) === 'marmita') ? `<p class="dica" style="margin:6px 0 0">Quantidades da semana de ${faixaSemana(seg)}: o que o cardápio dos dois pede em 7 dias. As medidas caseiras viram peso aproximado, então arredonde para cima na hora da compra.</p>` : ''}
-    ${itens.length ? secoes : '<p class="vazio">Lista vazia.</p>'}
-    <div class="btns" style="margin:12px 0 0">
-      ${itens.length ? `<button class="chip" data-compras="copiar">📋 Copiar lista</button><button class="chip ${editandoCompras ? 'ativo' : ''}" data-compras="editar">${editandoCompras ? '✓ Pronto' : '✏️ Editar'}</button>` : ''}
-      <button class="chip" data-compras="cardapio">+ do cardápio da semana</button>
-      <button class="chip" data-compras="secao">+ nova seção</button>
-      ${itens.some(i => i.feito) ? '<button class="chip" data-compras="limpar">limpar comprados</button>' : ''}
-    </div>
-    ${itens.length ? '<p class="dica" style="margin:8px 0 0">"Copiar lista" leva o que falta comprar, separado por seção e com ☐ na frente, pronto para colar no bloco de notas.</p>' : ''}
+  </section>
+  <div class="compras-filtro" role="tablist" aria-label="Filtrar lista">
+    <button class="chip ${!filtro ? 'ativo' : ''}" data-compra-filtro="">Tudo <b>${itens.filter(i => !i.feito).length}</b></button>
+    ${grupos.filter(([g]) => itens.some(i => grupoDe(i) === g) || g === filtro).map(([g, gem, gn]) => `<button class="chip ${g === filtro ? 'ativo' : ''}" data-compra-filtro="${g}">${gem} ${e(gn)} <b>${conta(g)}</b></button>`).join('')}
+  </div>
+  <section class="cartao">
+    ${nomeFiltro ? `<div class="cabeca-lista"><h2>${nomeFiltro[1]} ${e(nomeFiltro[2])}</h2><button class="chip" data-compra-filtro="">ver tudo</button></div>` : ''}
+    ${vis.length ? secoes : `<p class="vazio">${filtro ? 'Nada nesta categoria.' : 'Lista vazia. Escreva um item acima para começar.'}</p>`}
+    ${vis.some(i => grupoDe(i) === 'marmita') ? `<p class="dica" style="margin:10px 0 0">Quantidades das marmitas: o que o cardápio dos dois pede de ${faixaSemana(seg)}.</p>` : ''}
+    ${itens.length ? `<div class="btns compras-acoes">
+      <button class="chip" data-compras="copiar">📋 Copiar${filtro ? ' esta categoria' : ' lista'}</button>
+      <button class="chip ${editandoCompras ? 'ativo' : ''}" data-compras="editar">${editandoCompras ? '✓ Pronto' : '✏️ Editar'}</button>
+      ${itens.some(i => i.feito) ? '<button class="chip" data-compras="limpar">🧹 Tirar comprados</button>' : ''}
+    </div>` : ''}
+    <div class="btns" style="margin:8px 0 0"><button class="chip" data-compras="cardapio">🍱 Puxar itens do cardápio</button></div>
   </section>`;
 }
 
@@ -1122,6 +1137,12 @@ export function aoClicar(t, { render, aviso }) {
     render(); window.scrollTo(0, 0); return true;
   }
   if (ds.compra) { const i = D.vidaItem(ds.compra); if (i) D.salvarVida({ id: i.id, feito: !i.feito }); render(); return true; }
+  if (ds.compraCat !== undefined) {
+    D.salvarLocal({ grupoCompra: ds.compraCat });
+    const f = t.closest('form'); if (f) { f.grupo.value = ds.compraCat; f.querySelectorAll('[data-compra-cat]').forEach(b => b.classList.toggle('ativo', b === t.closest('[data-compra-cat]'))); f.nome.focus(); }
+    return true;
+  }
+  if (ds.compraFiltro !== undefined) { D.salvarLocal({ filtroCompras: ds.compraFiltro }); render(); return true; }
   if (ds.compras === 'editar') { editandoCompras = !editandoCompras; render(); return true; }
   if (ds.compras === 'copiar') {
     const txt = textoCompras(true);
@@ -1132,13 +1153,13 @@ export function aoClicar(t, { render, aviso }) {
     return true;
   }
   if (ds.compras === 'secao') {
-    const nome = (prompt('Nome da nova seção (ex.: Pet, Farmácia, Festa):') || '').trim();
+    const nome = (prompt('Nome da nova categoria (ex.: Pet, Farmácia, Festa):') || '').trim();
     if (!nome) return true;
     const em = (nome.match(/\p{Extended_Pictographic}/u) || [])[0] || '🛍️';
     const doc = D.vidaItem('v-compras-grupos') || {};
     const id = 'g' + Date.now().toString(36);
     D.salvarVida({ ...doc, id: 'v-compras-grupos', tipo: 'comprasgrupos', lista: [...(doc.lista || []), [id, em, nome.replace(/\p{Extended_Pictographic}/gu, '').trim() || nome]] });
-    D.salvarLocal({ grupoCompra: id }); aviso(`Seção "${nome}" criada`); render(); return true;
+    D.salvarLocal({ grupoCompra: id }); aviso(`Categoria "${nome}" criada`); render(); return true;
   }
   if (ds.compras === 'limpar') { compras().filter(i => i.feito).forEach(i => D.removerVida(i.id)); render(); return true; }
   if (ds.compras === 'cardapio') {
@@ -1200,7 +1221,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-base-lucas],[data-qtd-ref],[data-faixa],[data-sugerir-outra],[data-sugerir-cardapio],[data-forca],[data-ex-row],[data-confirmar-cardapio],[data-corpo-nav],[data-ex-abrir],[data-resp],[data-usar-plano],[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data],[data-garrafa]';
+export const SELETOR = '[data-base-lucas],[data-qtd-ref],[data-faixa],[data-sugerir-outra],[data-sugerir-cardapio],[data-forca],[data-ex-row],[data-confirmar-cardapio],[data-corpo-nav],[data-ex-abrir],[data-resp],[data-usar-plano],[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data],[data-garrafa],[data-compra-cat],[data-compra-filtro]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;
@@ -1267,7 +1288,7 @@ export function aoMudar(alvo, { render = () => {} } = {}) {
   if (alvo.dataset?.aguaMeta) {
     const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const mt = metaAgua(q);
     D.salvarVida({ ...(D.vidaItem(`v-agua-meta-${q}`) || {}), id: `v-agua-meta-${q}`, tipo: 'aguameta', quem: q, litros: mt.litros, garrafa: mt.garrafa, [alvo.dataset.aguaMeta]: Number(alvo.value) });
-    import('./lembretes.js?v=1.27.0').then(L => L.agendar?.({ forcar: true })).catch(() => {});
+    import('./lembretes.js?v=1.27.1').then(L => L.agendar?.({ forcar: true })).catch(() => {});
     render(); return true;
   }
   if (alvo.hasAttribute?.('data-ex-grupo')) {
