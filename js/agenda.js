@@ -1,14 +1,14 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.34.0';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.34.0';
-import { pascoaDe } from './festivo.js?v=1.34.0';
-import { movimentos } from './previsao.js?v=1.34.0';
-import * as VI from './vida.js?v=1.34.0';
-import * as EM from './emojis.js?v=1.34.0';
-import * as NV from './novidades.js?v=1.34.0';
-import * as TF from './tarefas.js?v=1.34.0';
+import * as D from './dados.js?v=1.34.1';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.34.1';
+import { pascoaDe } from './festivo.js?v=1.34.1';
+import { movimentos } from './previsao.js?v=1.34.1';
+import * as VI from './vida.js?v=1.34.1';
+import * as EM from './emojis.js?v=1.34.1';
+import * as NV from './novidades.js?v=1.34.1';
+import * as TF from './tarefas.js?v=1.34.1';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -229,13 +229,6 @@ export function ocorrencias(de, ate, { todos = false } = {}) {
     const alvo = c ? (c.irregular ? c.faixaDe : c.proxima) : null;
     if (alvo && alvo >= de && alvo <= ate) out.push({ id: `cic-${alvo}`, virtual: 'ciclo', ev: { titulo: `Menstruação prevista (${D.nomeDe('b')})`, emoji: '🌸', diaTodo: true }, data: alvo, fim: alvo, cor: '#f783ac' });
   } catch { /* sem ciclo */ }
-  // Tarefas com data aparecem no calendário (tocar abre a tarefa)
-  if (f.tarefas) try {
-    for (const t of TF.ocorrenciasTarefas(de, ate)) {
-      const q = t.quem === 'casal' ? 'familia' : t.quem; if (!f[q]) continue;
-      out.push({ id: `tf-${t.id}-${t.data}`, virtual: `tarefa:${t.id}`, ev: { titulo: t.titulo, emoji: t.atrasada ? '⚠️' : '☑️', diaTodo: !t.hora, ini: t.hora || '', fim: '' }, data: t.data, fim: t.data, cor: '#1098ad' });
-    }
-  } catch { /* sem tarefas */ }
   return ordenar(out);
 }
 function ordenar(l) {
@@ -300,7 +293,7 @@ function topo(v, ent) {
 function filtros() {
   const f = filtro(); const c = cores();
   const chip = (k, txt, cor) => `<button class="ag-filtro ${f[k] ? 'on' : ''}" data-ag-filtro="${k}" style="--c:${cor}"><i></i>${txt}</button>`;
-  return `<div class="ag-filtros">${chip('familia', 'Família', c.familia)}${chip('a', e(D.nomeDe('a')), c.a)}${chip('b', e(D.nomeDe('b')), c.b)}${chip('feriados', 'Feriados', '#e03131')}${chip('contas', 'Contas', '#868e96')}${chip('ciclo', 'Ciclo', '#f783ac')}${chip('tarefas', '☑️ Tarefas', '#1098ad')}<button class="ag-filtro cores" data-ag-cores aria-label="Tamanho, cores e importar">⚙️${NV.bolinha('agenda-tamanho')}</button></div>`;
+  return `<div class="ag-filtros">${chip('familia', 'Família', c.familia)}${chip('a', e(D.nomeDe('a')), c.a)}${chip('b', e(D.nomeDe('b')), c.b)}${chip('feriados', 'Feriados', '#e03131')}${chip('contas', 'Contas', '#868e96')}${chip('ciclo', 'Ciclo', '#f783ac')}<button class="ag-filtro cores" data-ag-cores aria-label="Tamanho, cores e importar">⚙️${NV.bolinha('agenda-tamanho')}</button></div>`;
 }
 function painelCores() {
   const c = cores();
