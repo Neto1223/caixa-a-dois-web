@@ -1,28 +1,28 @@
-import * as D from './dados.js?v=1.22.0';
-import * as S from './sync.js?v=1.22.0';
-import * as N from './nativo.js?v=1.22.0';
-import * as A from './atualizador.js?v=1.22.0';
-import * as G from './guia.js?v=1.22.0';
-import * as R from './reserva.js?v=1.22.0';
-import * as F from './fatura.js?v=1.22.0';
-import * as M from './metas.js?v=1.22.0';
-import * as T from './tabela.js?v=1.22.0';
-import * as J from './jornada.js?v=1.22.0';
-import * as I from './icones.js?v=1.22.0';
-import * as V from './vale.js?v=1.22.0';
-import * as VI from './vida.js?v=1.22.0';
-import * as L from './lembretes.js?v=1.22.0';
-import * as NV from './novidades.js?v=1.22.0';
-import * as FX from './efeitos.js?v=1.22.0';
-import * as FE from './festivo.js?v=1.22.0';
-import * as AG from './agenda.js?v=1.22.0';
-import { definirSaldoHoje } from './guia.js?v=1.22.0';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.22.0';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.22.0';
+import * as D from './dados.js?v=1.22.1';
+import * as S from './sync.js?v=1.22.1';
+import * as N from './nativo.js?v=1.22.1';
+import * as A from './atualizador.js?v=1.22.1';
+import * as G from './guia.js?v=1.22.1';
+import * as R from './reserva.js?v=1.22.1';
+import * as F from './fatura.js?v=1.22.1';
+import * as M from './metas.js?v=1.22.1';
+import * as T from './tabela.js?v=1.22.1';
+import * as J from './jornada.js?v=1.22.1';
+import * as I from './icones.js?v=1.22.1';
+import * as V from './vale.js?v=1.22.1';
+import * as VI from './vida.js?v=1.22.1';
+import * as L from './lembretes.js?v=1.22.1';
+import * as NV from './novidades.js?v=1.22.1';
+import * as FX from './efeitos.js?v=1.22.1';
+import * as FE from './festivo.js?v=1.22.1';
+import * as AG from './agenda.js?v=1.22.1';
+import { definirSaldoHoje } from './guia.js?v=1.22.1';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.22.1';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.22.1';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.22.0';
+} from './util.js?v=1.22.1';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -884,7 +884,7 @@ function render() {
   if (aba === 'ajustes' && secCasa === 'lembretes') NV.marcar('lembretes');
   if (aba === 'ajustes' && secCasa === 'aparencia') { NV.marcar('temas'); NV.marcar('temas-teste'); }
   NV.atualizarFixos();
-  clearTimeout(render.wid); render.wid = setTimeout(() => { try { const w = AG.paraWidget(); const j = JSON.stringify(w); if (j !== render.widUlt) { render.widUlt = j; N.salvarWidget(w); } } catch {} }, 1500);
+  clearTimeout(render.wid); render.wid = setTimeout(() => { try { const w = AG.paraWidget(), dw = AG.diasParaWidget(); const j = JSON.stringify([w, dw, hojeISO()]); if (j !== render.widUlt) { render.widUlt = j; N.salvarWidget(w, dw); } } catch {} }, 1500);
   clearTimeout(render.lemb); render.lemb = setTimeout(() => { L.agendar().catch(() => {}); L.avisarJogo(aviso).catch(() => {}); L.avisarAgenda(aviso).catch(() => {}); }, 4000);
   if (aba === 'horizonte') ligarGrafico();
   if (aba === 'ajustes') atualizarStatusLeitura();
@@ -1206,9 +1206,11 @@ function voltar() {
   const App = C.Plugins?.App || (C.registerPlugin ? C.registerPlugin('App') : null);
   // Toques no widget da agenda chegam como caixaadois://agenda/...
   const abrirLink = url => {
-    const m = String(url || '').match(/^caixaadois:\/\/agenda(?:\/(novo|ver)(?:\/([^/]+)\/([\d-]+))?)?/); if (!m) return;
-    if (m[1] === 'ver') AG.abrirEvento(decodeURIComponent(m[2]), m[3]); else AG.abrir(m[1] === 'novo' ? 'novo' : undefined);
-    if (m[1] === 'ver' && !m[2]) AG.abrir();
+    const u = String(url || '');
+    const m = u.match(/^caixaadois:\/\/agenda(?:\/(novo|ver|dia|mes)(?:\/([^/]+))?(?:\/([\d-]+))?)?/); if (!m) return;
+    if (m[1] === 'ver' && m[2]) AG.abrirEvento(decodeURIComponent(m[2]), m[3]);
+    else if (m[1] === 'dia' || m[1] === 'mes') AG.abrirDia(m[2]);
+    else AG.abrir(m[1] === 'novo' ? 'novo' : undefined);
     irPara('agenda');
   };
   App?.addListener?.('appUrlOpen', ev => abrirLink(ev?.url))?.catch?.(() => {});
