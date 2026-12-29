@@ -1514,3 +1514,9 @@ input[type=checkbox], input[type=radio] { width: auto; }
 .tf-msg-form { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .tf-msg-form input { flex: 1; min-width: 0; height: 44px; }
 .tf-msg-form .btn { width: 46px; height: 44px; padding: 0; flex: none; font-size: 18px; }
+.pix-rapido { margin: 0 0 12px; }
+.pix-rapido > small { display: block; font-weight: 700; color: var(--suave); margin-bottom: 6px; }
+.pix-rapido > div { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.pix-rapido > div::-webkit-scrollbar { display: none; }
+.pix-rapido .chip { flex: none; }
+.pix-rapido .chip.ativo { background: var(--texto); color: var(--fundo); border-color: var(--texto); }

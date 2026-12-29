@@ -1,30 +1,30 @@
-import * as D from './dados.js?v=1.32.1';
-import * as S from './sync.js?v=1.32.1';
-import * as N from './nativo.js?v=1.32.1';
-import * as A from './atualizador.js?v=1.32.1';
-import * as G from './guia.js?v=1.32.1';
-import * as R from './reserva.js?v=1.32.1';
-import * as F from './fatura.js?v=1.32.1';
-import * as M from './metas.js?v=1.32.1';
-import * as T from './tabela.js?v=1.32.1';
-import * as J from './jornada.js?v=1.32.1';
-import * as I from './icones.js?v=1.32.1';
-import * as V from './vale.js?v=1.32.1';
-import * as VI from './vida.js?v=1.32.1';
-import * as L from './lembretes.js?v=1.32.1';
-import * as NV from './novidades.js?v=1.32.1';
-import * as FX from './efeitos.js?v=1.32.1';
-import * as FE from './festivo.js?v=1.32.1';
-import * as AG from './agenda.js?v=1.32.1';
-import * as TF from './tarefas.js?v=1.32.1';
+import * as D from './dados.js?v=1.33.0';
+import * as S from './sync.js?v=1.33.0';
+import * as N from './nativo.js?v=1.33.0';
+import * as A from './atualizador.js?v=1.33.0';
+import * as G from './guia.js?v=1.33.0';
+import * as R from './reserva.js?v=1.33.0';
+import * as F from './fatura.js?v=1.33.0';
+import * as M from './metas.js?v=1.33.0';
+import * as T from './tabela.js?v=1.33.0';
+import * as J from './jornada.js?v=1.33.0';
+import * as I from './icones.js?v=1.33.0';
+import * as V from './vale.js?v=1.33.0';
+import * as VI from './vida.js?v=1.33.0';
+import * as L from './lembretes.js?v=1.33.0';
+import * as NV from './novidades.js?v=1.33.0';
+import * as FX from './efeitos.js?v=1.33.0';
+import * as FE from './festivo.js?v=1.33.0';
+import * as AG from './agenda.js?v=1.33.0';
+import * as TF from './tarefas.js?v=1.33.0';
 TF.definirAgenda(d => AG.ocorrencias(d, d));
-import { definirSaldoHoje } from './guia.js?v=1.32.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.32.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.32.1';
+import { definirSaldoHoje } from './guia.js?v=1.33.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.33.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.33.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.32.1';
+} from './util.js?v=1.33.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -207,8 +207,22 @@ function cartaoLembretes() {
 }
 
 // Anotar em uma folha que sobe de baixo (pelo + ou pelos atalhos Saiu/Entrou).
+// Pix enviado não gera aviso do banco: atalhos com as pessoas que mais recebem Pix de vocês
+function pixRecentes() {
+  const l = D.lista().filter(x => x.tipo === 'saida' && x.descricao && !x.apagado).sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 400);
+  const conta = new Map();
+  for (const x of l) { const k = x.descricao.trim(); const c = conta.get(k) || { n: 0, pix: 0, x }; c.n++; if (x.meio === 'pix') c.pix++; conta.set(k, c); }
+  return [...conta.values()].filter(c => c.pix).sort((a, b) => b.pix - a.pix || b.n - a.n).slice(0, 6).map(c => c.x);
+}
+function lerComprovante(txt) {
+  const t = String(txt || '').replace(/\r/g, '');
+  const v = t.match(/R\$\s*([\d.]+,\d{2})/); const nome = t.match(/(?:para|destinat[aá]rio|recebedor|favorecido|quem recebeu|nome)\s*:?\s*\n?\s*([A-ZÀ-Úa-zà-ú][A-Za-zÀ-ú .'-]{2,40})/i);
+  const data = t.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  return { valor: v ? v[1] : '', nome: nome ? nome[1].trim().replace(/\s+(CPF|CNPJ|Institui|Banco|Chave).*$/i, '') : '', data: data ? `${data[3]}-${data[2]}-${data[1]}` : '' };
+}
 function abrirAnotar(tipo = 'saida') {
   const h = hoje();
+  const pix = pixRecentes();
   folha.innerHTML = `
     <h2>Anotar</h2>
     <div class="alterna">
@@ -217,6 +231,7 @@ function abrirAnotar(tipo = 'saida') {
     </div>
     <form id="formNovo" autocomplete="off" method="dialog">
       <input type="hidden" name="tipo" value="${tipo}">
+      <div class="pix-rapido" ${tipo === 'saida' ? '' : 'hidden'}><small>📲 Pix enviado</small><div>${pix.map((x, i) => `<button type="button" class="chip" data-pix="${i}">${e(x.descricao.length > 22 ? x.descricao.slice(0, 21) + '…' : x.descricao)}</button>`).join('')}<button type="button" class="chip" data-pix-colar>📋 Colar comprovante</button></div></div>
       <div class="campo-grande"><label for="nValor">Valor (R$)</label><input id="nValor" name="valor" inputmode="decimal" placeholder="0,00" required></div>
       <div class="linha"><div><label for="nDesc">O que foi</label><input id="nDesc" name="descricao" placeholder="Ex.: Mercado da semana" required></div></div>
       <div class="linha l-2">
@@ -240,9 +255,24 @@ function abrirAnotar(tipo = 'saida') {
     </form>`;
   folha.showModal();
   const f = folha.querySelector('form');
+  f.querySelectorAll('[data-pix]').forEach(b => b.onclick = () => {
+    const x = pix[Number(b.dataset.pix)]; f.descricao.value = x.descricao; f.meio.value = 'pix';
+    if (x.categoria) f.categoria.value = x.categoria; if (x.quem) f.quem.value = x.quem;
+    f.querySelectorAll('[data-pix]').forEach(c => c.classList.toggle('ativo', c === b)); f.valor.focus();
+  });
+  const colar = f.querySelector('[data-pix-colar]');
+  if (colar) colar.onclick = async () => {
+    let txt = ''; try { txt = await navigator.clipboard.readText(); } catch { /* sem permissão */ }
+    if (!txt) txt = prompt('Cole aqui o texto do comprovante do Pix') || '';
+    const r = lerComprovante(txt);
+    if (!r.valor && !r.nome) { aviso('Não achei valor nem nome nesse texto. Se o banco só compartilha imagem, anote pelo atalho.'); return; }
+    if (r.valor) f.valor.value = r.valor; if (r.nome) f.descricao.value = `Pix ${r.nome}`; f.meio.value = 'pix'; if (r.data && r.data <= h) f.data.value = r.data;
+    aviso(`Lido do comprovante: ${[r.valor && `R$ ${r.valor}`, r.nome].filter(Boolean).join(', ')}. Confira e toque em Anotar.`);
+  };
   f.querySelectorAll('[data-ntipo]').forEach(b => b.onclick = () => {
     const t = b.dataset.ntipo;
     f.tipo.value = t;
+    f.querySelector('.pix-rapido').hidden = t !== 'saida';
     f.querySelectorAll('[data-ntipo]').forEach(x => x.className = '');
     b.className = `ativo ${t === 'saida' ? 'saiu' : 'entrou'}`;
     f.categoria.innerHTML = opcoesCategoria(t === 'entrada' ? 'Receita' : f.categoria.value);

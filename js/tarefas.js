@@ -6,9 +6,9 @@
 //  Super Productivity: matriz de Eisenhower (urgente x importante) e a visão de "Hoje".
 //  Vikunja: listas por etiqueta e prioridades.
 //  Tasks.org: lembrete no horário e tarefas recorrentes simples.
-import * as D from './dados.js?v=1.32.1';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.32.1';
-import * as NV from './novidades.js?v=1.32.1';
+import * as D from './dados.js?v=1.33.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.33.0';
+import * as NV from './novidades.js?v=1.33.0';
 
 const tarefas = () => D.vidaItens().filter(v => v.tipo === 'tarefa');
 const eu = () => D.get().local.eu || 'a';
