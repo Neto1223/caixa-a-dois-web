@@ -1,16 +1,16 @@
 // Temas festivos: Natal (neve e luzinhas) e Advento (coroa com velas, estrela e calendário com versículos).
 // Só aparência: funciona no app instalado e no PC sem baixar nada.
-import * as D from './dados.js?v=1.24.0';
-import { hojeISO, somaDias, escapar as e } from './util.js?v=1.24.0';
+import * as D from './dados.js?v=1.24.1';
+import { hojeISO, somaDias, escapar as e } from './util.js?v=1.24.1';
 
 export const FESTIVOS = ['natal', 'advento', 'anonovo', 'carnaval', 'pascoa', 'namorados', 'junina', 'neon', 'magia', 'herois'];
 export const ehFestivo = t => FESTIVOS.includes(t);
 // Temas que vocês escolhem (os de data ligam sozinhos)
 // [id, emoji, nome, descrição, disponível até]
 export const ESCOLHA = [
-  ['neon', '🌆', 'Noite neon', 'Cidade grande à noite: rosa e azul neon e chuva brilhando', '2027-03-31'],
+  ['neon', '🌆', 'Noite neon', 'Cidade grande à noite: rosa e azul neon e chuva brilhando', '2027-02-28'],
   ['magia', '🏰', 'Escola de magia', 'Castelo à noite, velas flutuando e brilhos dourados', '2027-03-31'],
-  ['herois', '🛡️', 'Multiverso de heróis', 'Vermelho, azul e dourado, com faíscas de portal girando', '2027-03-31'],
+  ['herois', '🛡️', 'Multiverso de heróis', 'Vermelho, azul e dourado, com faíscas de portal girando', '2027-01-12'],
 ];
 // Todos os temas, para experimentar
 export const TODOS = [['claro', '☀️', 'Claro'], ['escuro', '🌙', 'Escuro'], ['neon', '🌆', 'Noite neon'], ['magia', '🏰', 'Escola de magia'], ['herois', '🛡️', 'Heróis'], ['anonovo', '🎆', 'Ano Novo'], ['carnaval', '🎭', 'Carnaval'], ['pascoa', '✝️', 'Páscoa'], ['namorados', '💘', 'Namorados'], ['junina', '🌽', 'Festa Junina'], ['advento', '🕯️', 'Advento'], ['natal', '🎄', 'Natal']];
