@@ -1,27 +1,27 @@
-import * as D from './dados.js?v=1.20.2';
-import * as S from './sync.js?v=1.20.2';
-import * as N from './nativo.js?v=1.20.2';
-import * as A from './atualizador.js?v=1.20.2';
-import * as G from './guia.js?v=1.20.2';
-import * as R from './reserva.js?v=1.20.2';
-import * as F from './fatura.js?v=1.20.2';
-import * as M from './metas.js?v=1.20.2';
-import * as T from './tabela.js?v=1.20.2';
-import * as J from './jornada.js?v=1.20.2';
-import * as I from './icones.js?v=1.20.2';
-import * as V from './vale.js?v=1.20.2';
-import * as VI from './vida.js?v=1.20.2';
-import * as L from './lembretes.js?v=1.20.2';
-import * as NV from './novidades.js?v=1.20.2';
-import * as FE from './festivo.js?v=1.20.2';
-import * as AG from './agenda.js?v=1.20.2';
-import { definirSaldoHoje } from './guia.js?v=1.20.2';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.20.2';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.20.2';
+import * as D from './dados.js?v=1.21.0';
+import * as S from './sync.js?v=1.21.0';
+import * as N from './nativo.js?v=1.21.0';
+import * as A from './atualizador.js?v=1.21.0';
+import * as G from './guia.js?v=1.21.0';
+import * as R from './reserva.js?v=1.21.0';
+import * as F from './fatura.js?v=1.21.0';
+import * as M from './metas.js?v=1.21.0';
+import * as T from './tabela.js?v=1.21.0';
+import * as J from './jornada.js?v=1.21.0';
+import * as I from './icones.js?v=1.21.0';
+import * as V from './vale.js?v=1.21.0';
+import * as VI from './vida.js?v=1.21.0';
+import * as L from './lembretes.js?v=1.21.0';
+import * as NV from './novidades.js?v=1.21.0';
+import * as FE from './festivo.js?v=1.21.0';
+import * as AG from './agenda.js?v=1.21.0';
+import { definirSaldoHoje } from './guia.js?v=1.21.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.21.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.21.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.20.2';
+} from './util.js?v=1.21.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -848,6 +848,19 @@ function aplicarTema() {
   FE.aplicar(tema);
 }
 
+// Animações suaves: a tela só "entra" quando muda de verdade (não a cada atualização)
+let chaveTela = '', chaveFolha = '';
+function animarEntrada() {
+  const ag = aba === 'agenda' ? AG.estadoNav().split('|') : [];
+  const k = [aba, VI.subAtual(), VI.internaAtual(), secCasa, ag[0], ag[1]].join('|');
+  const kf = ag[2] || '';
+  if (k !== chaveTela) {
+    const primeira = !chaveTela; chaveTela = k;
+    if (!primeira) { tela.classList.remove('entra'); void tela.offsetWidth; tela.classList.add('entra'); clearTimeout(animarEntrada.t); animarEntrada.t = setTimeout(() => tela.classList.remove('entra'), 700); }
+  }
+  tela.classList.toggle('folha-nova', !!kf && kf !== chaveFolha);
+  chaveFolha = kf;
+}
 function render() {
   aplicarTema();
   V.atualizarPrevisao();
@@ -857,6 +870,7 @@ function render() {
   tela.innerHTML = (nova ? `<div class="cartao-atualizar"><span>🚀</span><div><b>Atualização disponível</b><small>A versão ${nova} chegou com novidades.</small></div><button class="btn pequeno" data-acao="procurar-atualizacao">Atualizar agora</button></div>` : '') + telas[aba]();
   if (aba === 'vida') area = 'vida'; else if (aba === 'agenda') area = 'agenda'; else if (aba !== 'ajustes') { area = 'fin'; ultimaFin = aba; }
   if (aba === 'agenda') requestAnimationFrame(AG.rolarParaAgora);
+  animarEntrada();
   document.querySelectorAll('[data-barra]').forEach(n => { n.hidden = n.dataset.barra !== area; });
   document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('ativa', b.dataset.area === area && aba !== 'ajustes'));
   document.querySelector('.engrenagem').classList.toggle('ativa', aba === 'ajustes');

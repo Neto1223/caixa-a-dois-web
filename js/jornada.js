@@ -1,9 +1,9 @@
 // Em que fase da vida financeira o casal está, calculado com os próprios números.
-import * as D from './dados.js?v=1.20.2';
-import * as M from './metas.js?v=1.20.2';
-import * as R from './reserva.js?v=1.20.2';
-import { indicadores } from './previsao.js?v=1.20.2';
-import { hojeISO, somaMeses, partes, iso, reais } from './util.js?v=1.20.2';
+import * as D from './dados.js?v=1.21.0';
+import * as M from './metas.js?v=1.21.0';
+import * as R from './reserva.js?v=1.21.0';
+import { indicadores } from './previsao.js?v=1.21.0';
+import { hojeISO, somaMeses, partes, iso, reais } from './util.js?v=1.21.0';
 
 const FASES = [
   { id: 'vermelho', nome: 'Sair do vermelho', icone: '🚨' },

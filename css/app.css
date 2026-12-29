@@ -1058,3 +1058,68 @@ button.ag-chip { border-top: none; border-right: none; border-bottom: none; widt
 /* Arrastar a tela não puxa nem estica o app (a barra de baixo fica no lugar) */
 html, body { overscroll-behavior: none; }
 html { overflow-x: hidden; }
+
+/* =================== Animações suaves (estilo app de viagem) =================== */
+:root { --mola: cubic-bezier(.2, .9, .25, 1); --mola-forte: cubic-bezier(.32, .72, 0, 1); }
+@keyframes entraSuave { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes folhaSobe { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes veuAparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulinho { 0% { transform: scale(.82); } 55% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@keyframes respira { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(230,73,128,.45); } 50% { transform: scale(1.15); box-shadow: 0 0 0 5px rgba(230,73,128,0); } }
+@keyframes marcou { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* Troca de tela: os blocos sobem um depois do outro */
+#tela.entra > * { animation: entraSuave .5s var(--mola) both; }
+#tela.entra > *:nth-child(2) { animation-delay: .04s; }
+#tela.entra > *:nth-child(3) { animation-delay: .08s; }
+#tela.entra > *:nth-child(4) { animation-delay: .12s; }
+#tela.entra > *:nth-child(5) { animation-delay: .16s; }
+#tela.entra > *:nth-child(6) { animation-delay: .2s; }
+#tela.entra > *:nth-child(n+7) { animation-delay: .24s; }
+#tela.entra > .ag-veu, #tela.entra > .ag-folha, #tela.entra > .ag-fab { animation: none; }
+
+/* Toque: tudo que é clicável "afunda" de leve e volta com mola */
+button, .cartao[data-ir], .tile-casa, .chip, .ag-cartao, a.btn, label.btn {
+  transition: transform .35s var(--mola), background-color .25s, box-shadow .25s, color .2s, border-color .25s; -webkit-tap-highlight-color: transparent; }
+button:active, .tile-casa:active, .chip:active, .ag-cartao:active, a.btn:active, label.btn:active { transform: scale(.96); transition-duration: .08s; }
+.abas button:active, .ag-cel:active { transform: none; }
+.ag-faixa:active, .ag-linha .ag-cel:active { filter: brightness(.95); }
+
+/* Barra de baixo: o ícone ativo dá um pulinho */
+.abas button.ativa svg, .seg-area button.ativa svg { animation: pulinho .45s var(--mola); }
+.abas button svg { transition: background-color .3s var(--mola), color .2s; }
+.abas button:active svg { transform: scale(.88); transition: transform .08s; }
+
+/* Folhas de baixo (lançar, detalhes do evento) sobem com mola */
+dialog[open] { animation: folhaSobe .5s var(--mola-forte); }
+dialog[open]::backdrop { animation: veuAparece .35s ease; }
+@media (min-width: 720px) { dialog[open] { animation: entraSuave .4s var(--mola); } }
+#tela.folha-nova .ag-folha { animation: folhaSobe .5s var(--mola-forte); }
+#tela.folha-nova .ag-veu { animation: veuAparece .3s ease; }
+#tela:not(.folha-nova) .ag-folha, #tela:not(.folha-nova) .ag-veu { animation: none; }
+@media (min-width: 700px) { #tela.folha-nova .ag-folha { animation: entraSuave .4s var(--mola); } }
+
+/* Aviso de baixo: aparece com mola */
+#aviso { transition: opacity .25s, transform .45s var(--mola); }
+
+/* Marcar (checkbox, interruptor, opção): estalinho satisfatório */
+input[type=checkbox]:checked:focus, input[type=radio]:checked:focus { animation: marcou .35s var(--mola); }
+label:has(> input:checked:focus) { animation: pulinho .35s var(--mola); }
+.chip, .ag-filtro, .ag-vistas button { transition: background-color .3s var(--mola), color .2s, transform .35s var(--mola), box-shadow .3s; }
+#tela.entra .ag-vistas button.ativo { animation: pulinho .4s var(--mola) .1s both; }
+
+/* Bolinha de novidade respira */
+.novo-dot { animation: respira 2.4s ease-in-out infinite; }
+
+/* Cards levantam um pouquinho ao passar o mouse (PC) */
+@media (hover: hover) {
+  .tile-casa:hover, .ag-cartao:hover, .tema-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.08); }
+}
+
+/* Barra de progresso e anéis enchem devagar */
+.barra > i, .barra > span, .progresso > i { transition: width .8s var(--mola); }
+
+/* Quem prefere menos movimento no celular não vê animação */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
