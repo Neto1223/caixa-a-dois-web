@@ -1,18 +1,18 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.24.6';
-import * as VI from './vida.js?v=1.24.6';
-import * as RPG from './rpg.js?v=1.24.6';
-import * as AG from './agenda.js?v=1.24.6';
-import { movimentos, saldoEm } from './previsao.js?v=1.24.6';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.24.6';
+import * as D from './dados.js?v=1.25.0';
+import * as VI from './vida.js?v=1.25.0';
+import * as RPG from './rpg.js?v=1.25.0';
+import * as AG from './agenda.js?v=1.25.0';
+import { movimentos, saldoEm } from './previsao.js?v=1.25.0';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.25.0';
 
-import { HORARIOS_PADRAO } from './cardapios.js?v=1.24.6';
+import { HORARIOS_PADRAO } from './cardapios.js?v=1.25.0';
 export function config() {
   const eu = D.get().local.eu || 'a';
   return {
-    agua: true, aguaDe: '08:00', aguaAte: '20:00', aguaCada: 2,
+    agua: true, aguaH1: '12:00', aguaH2: '16:30',
     refeicoes: true, horarios: HORARIOS_PADRAO[eu] || HORARIOS_PADRAO.a,
     treino: true, treinoHora: '18:00',
     financas: true, ciclo: eu === 'b', diario: eu === 'b', mercado: true, agenda: true,
@@ -31,15 +31,6 @@ function plugin() {
 export const disponivel = () => !!plugin();
 
 const quando = (data, hhmm) => { const [h, m] = hhmm.split(':').map(Number); const d = new Date(`${data}T00:00:00`); d.setHours(h, m, 0, 0); return d; };
-const FRASES_AGUA = [
-  'Bom dia! Começa o dia com um copo de água (250 ml).',
-  'Mais um copo agora e o dia já está bem encaminhado.',
-  'Pausa rápida: um copo de água antes de seguir.',
-  'Metade do dia: já tomou uns 4 copos? Mais um agora.',
-  'Um copo agora ajuda até na fome da tarde.',
-  'Reta final: mais um copo para fechar os 2 L.',
-  'Último lembrete do dia: um copo e a meta está batida.',
-];
 const NOMES_REF = Object.fromEntries(VI.REFEICOES);
 const EMOJI_REF = { cafe: '☕', colacao: '🍎', almoco: '🍽️', lanche: '🍐', lanche2: '🥪', jantar: '🌙', ceia: '🥛' };
 
@@ -54,10 +45,15 @@ export function planejar(agora = new Date(), dias = 7) {
   for (let i = 0; i < dias; i++) {
     const d = somaDias(h, i); const base = (i + 1) * 100;
     // Água
+    // Água: só 2 conferidas por dia, comparando com a meta de cada um
     if (c.agua) {
-      const [de] = c.aguaDe.split(':').map(Number); const [ate] = c.aguaAte.split(':').map(Number);
-      for (let hr = de, k = 0; hr <= ate; hr += Number(c.aguaCada) || 2, k++)
-        add(10000 + base + k, d, `${String(hr).padStart(2, '0')}:00`, '💧 Hora da água', FRASES_AGUA[k % FRASES_AGUA.length], { ir: 'corpo' }, 'agua');
+      const mt = VI.metaAgua(eu); const g = mt.garrafas; const un = n => `${n} ${n === 1 ? 'garrafa' : 'garrafas'}`;
+      [c.aguaH1, c.aguaH2].filter(Boolean).forEach((hh, k) => {
+        const [hr, mi] = hh.split(':').map(Number); const parte = Math.min(1, Math.max(0.1, ((hr + mi / 60) - 7) / 15)); // dia de água: 7h às 22h
+        const ideal = Math.max(1, Math.round(g * parte));
+        add(10000 + base + k, d, hh, k === 0 ? '💧 Como está a água?' : '💧 Conferida da água',
+          `Meta de hoje: ${un(g)} (${mt.litros.toLocaleString('pt-BR')} L). Até agora o ideal é umas ${un(ideal)}. Toque em quantas já foram.`, { ir: 'corpo' }, 'agua');
+      });
     }
     // Refeições do cardápio da semana
     if (c.refeicoes) {
@@ -134,13 +130,13 @@ export async function iniciar({ aoAbrir }) {
   ligado = true;
   await p.createChannel?.({ id: 'lembretes', name: 'Lembretes', description: 'Água, refeições, treino e contas', importance: 4, vibration: true }).catch(() => {});
   await p.registerActionTypes({ types: [
-    { id: 'agua', actions: [{ id: 'bebi', title: 'Bebi 250 ml ✓' }, { id: 'depois', title: 'Depois' }] },
+    { id: 'agua', actions: [{ id: 'g1', title: '1 garrafa' }, { id: 'g2', title: '2 garrafas' }, { id: 'g3', title: '3 ou mais' }] },
     { id: 'treino', actions: [{ id: 'comecar', title: 'Começar treino' }] },
     { id: 'conta', actions: [{ id: 'ver', title: 'Ver no app' }] },
   ] }).catch(() => {});
   p.addListener('localNotificationActionPerformed', ev => {
     const eu = D.get().local.eu || 'a';
-    if (ev.actionId === 'bebi') { VI.adicionarAgua(eu, 250); aoAbrir('corpo', 'Água anotada: +250 ml 💧'); return; }
+    if (/^g\d$/.test(ev.actionId || '')) { const n = Number(ev.actionId[1]); VI.definirGarrafas(eu, n); aoAbrir('corpo', `Anotado: ${n} ${n === 1 ? 'garrafa' : 'garrafas'} de água 💧`); return; }
     if (ev.actionId === 'depois') return;
     aoAbrir(ev.notification?.extra?.ir || 'diario');
   });
@@ -157,7 +153,7 @@ export async function pedirPermissao() {
 export async function testar() {
   const p = plugin(); if (!p) return false;
   const eu = D.get().local.eu || 'a';
-  await p.schedule({ notifications: [{ id: 99999, title: '💧 Assim ficam os lembretes', body: `Oi, ${D.nomeDe(eu)}! Toque em "Bebi 250 ml ✓" e o app anota a água para você.`, schedule: { at: new Date(Date.now() + 3000) }, actionTypeId: 'agua', smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'corpo' } }] });
+  await p.schedule({ notifications: [{ id: 99999, title: '💧 Assim ficam os lembretes', body: `Oi, ${D.nomeDe(eu)}! Toque em quantas garrafas de água já foram e o app anota para você.`, schedule: { at: new Date(Date.now() + 3000) }, actionTypeId: 'agua', smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'corpo' } }] });
   return true;
 }
 

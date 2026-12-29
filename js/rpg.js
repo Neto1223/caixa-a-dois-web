@@ -1,7 +1,7 @@
 // Modo jogo do treino: XP, nível, sequência, conquistas, desafio da semana em dupla e "mandar força".
 // Tudo é calculado a partir do que já foi anotado (treinos, água, peso, medidas), então nada se perde nem se duplica.
-import * as D from './dados.js?v=1.24.6';
-import { hojeISO, somaDias, dataCurta } from './util.js?v=1.24.6';
+import * as D from './dados.js?v=1.25.0';
+import { hojeISO, somaDias, dataCurta } from './util.js?v=1.25.0';
 
 const doTipo = t => D.vidaItens().filter(v => v.tipo === t);
 const diaSemana = iso => new Date(`${iso}T12:00:00Z`).getUTCDay();
@@ -34,12 +34,13 @@ const metaSemanal = q => {
   for (const t of D.vidaItem('v-treinos')?.itens || []) if ((t.quem || 'casal') === q || (t.quem || 'casal') === 'casal') (t.dias || []).forEach(d => dias.add(d));
   return Math.max(2, Math.min(6, dias.size || 3));
 };
-const aguaDias = q => doTipo('corpo').filter(x => x.quem === q && (x.agua || 0) >= 2000).map(x => x.data);
+const metaMl = q => { const m = D.vidaItem(`v-agua-meta-${q}`) || {}; return Math.round((Number(m.litros) || 3) * 1000); };
+const aguaDias = q => { const mt = metaMl(q); return doTipo('corpo').filter(x => x.quem === q && (x.agua || 0) >= mt).map(x => x.data); };
 
 // Desafios em dupla: um por semana, em rodízio
 const DESAFIOS = [
   { id: 'tres', t: 'Os dois treinam 3 vezes', desc: 'Cada um faz 3 treinos nesta semana.', meta: 3, conta: (q, dias) => dias.treino[q].length },
-  { id: 'agua', t: 'Semana hidratada', desc: 'Cada um bate 2 L de água em 4 dias.', meta: 4, conta: (q, dias) => dias.agua[q].length },
+  { id: 'agua', t: 'Semana hidratada', desc: 'Cada um bate a meta de água em 4 dias.', meta: 4, conta: (q, dias) => dias.agua[q].length },
   { id: 'junto', t: 'Treino lado a lado', desc: 'Treinar no mesmo dia, 2 vezes na semana.', meta: 2, conta: (q, dias) => dias.treino.a.filter(d => dias.treino.b.includes(d)).length },
   { id: 'quatro', t: 'Desafio dos 4', desc: 'Cada um faz 4 treinos nesta semana.', meta: 4, conta: (q, dias) => dias.treino[q].length },
 ];
@@ -73,7 +74,7 @@ export function ficha(q, hoje = hojeISO()) {
       melhor[k] = Math.max(melhor[k] || 0, kg);
     }
   }
-  const agua = aguaDias(q); agua.forEach(d => ganhar(XP.agua, 'Bateu 2 L de água', d));
+  const agua = aguaDias(q); agua.forEach(d => ganhar(XP.agua, 'Bateu a meta de água', d));
   const medidasDatas = doTipo('corpo').filter(x => x.quem === q && (x.peso || (x.medidas && Object.values(x.medidas).some(Boolean)))).map(x => x.data);
   const semMed = new Set(medidasDatas.map(segundaDe)); semMed.forEach(s => ganhar(XP.medida, 'Peso ou medidas anotados', s));
   // Desafios das semanas que já acabaram (e o desta, se já foi cumprido)
@@ -107,7 +108,7 @@ export function ficha(q, hoje = hojeISO()) {
     ['☄️', 'Imparável', '12 semanas seguidas batendo a meta', melhorSeq >= 12],
     ['💪', 'Mais forte', 'Bateu o primeiro recorde de carga', recordes >= 1],
     ['🦾', 'Máquina', '10 recordes de carga', recordes >= 10],
-    ['💧', 'Gota a gota', '7 dias com 2 L de água', agua.length >= 7],
+    ['💧', 'Gota a gota', '7 dias batendo a meta de água', agua.length >= 7],
     ['📐', 'De olho no corpo', 'Anotou peso ou medidas', medidasDatas.length >= 1],
     ['⚖️', 'Primeiros 2 kg', 'Perdeu 2 kg desde a primeira pesagem', perdeu >= 2],
     ['🎯', '5 kg a menos', 'Perdeu 5 kg desde a primeira pesagem', perdeu >= 5],

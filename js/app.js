@@ -1,28 +1,28 @@
-import * as D from './dados.js?v=1.24.6';
-import * as S from './sync.js?v=1.24.6';
-import * as N from './nativo.js?v=1.24.6';
-import * as A from './atualizador.js?v=1.24.6';
-import * as G from './guia.js?v=1.24.6';
-import * as R from './reserva.js?v=1.24.6';
-import * as F from './fatura.js?v=1.24.6';
-import * as M from './metas.js?v=1.24.6';
-import * as T from './tabela.js?v=1.24.6';
-import * as J from './jornada.js?v=1.24.6';
-import * as I from './icones.js?v=1.24.6';
-import * as V from './vale.js?v=1.24.6';
-import * as VI from './vida.js?v=1.24.6';
-import * as L from './lembretes.js?v=1.24.6';
-import * as NV from './novidades.js?v=1.24.6';
-import * as FX from './efeitos.js?v=1.24.6';
-import * as FE from './festivo.js?v=1.24.6';
-import * as AG from './agenda.js?v=1.24.6';
-import { definirSaldoHoje } from './guia.js?v=1.24.6';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.24.6';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.24.6';
+import * as D from './dados.js?v=1.25.0';
+import * as S from './sync.js?v=1.25.0';
+import * as N from './nativo.js?v=1.25.0';
+import * as A from './atualizador.js?v=1.25.0';
+import * as G from './guia.js?v=1.25.0';
+import * as R from './reserva.js?v=1.25.0';
+import * as F from './fatura.js?v=1.25.0';
+import * as M from './metas.js?v=1.25.0';
+import * as T from './tabela.js?v=1.25.0';
+import * as J from './jornada.js?v=1.25.0';
+import * as I from './icones.js?v=1.25.0';
+import * as V from './vale.js?v=1.25.0';
+import * as VI from './vida.js?v=1.25.0';
+import * as L from './lembretes.js?v=1.25.0';
+import * as NV from './novidades.js?v=1.25.0';
+import * as FX from './efeitos.js?v=1.25.0';
+import * as FE from './festivo.js?v=1.25.0';
+import * as AG from './agenda.js?v=1.25.0';
+import { definirSaldoHoje } from './guia.js?v=1.25.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.25.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.25.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.24.6';
+} from './util.js?v=1.25.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -185,7 +185,7 @@ function cartaoLembretes() {
     <h2>🔔 Lembretes no celular</h2>
     <p class="sub" style="margin:-4px 0 10px">Cada celular avisa o próprio dono: este aqui avisa ${e(D.nomeDe(eu))}. Funciona no app instalado, sem precisar de internet.</p>
     ${L.disponivel() ? `<div class="btns" style="margin:0 0 12px"><button class="btn pequeno" data-acao="lemb-permitir">Permitir notificações</button><button class="btn pequeno contorno" data-acao="lemb-testar">Mandar um teste</button></div>` : '<p class="dica">No PC não dá para mandar notificação. Ligue tudo pelo app no celular.</p>'}
-    ${sw('agua', '💧 Água', `De ${c.aguaDe} às ${c.aguaAte}, a cada ${c.aguaCada} horas, com o botão "Bebi 250 ml"`)}
+    ${sw('agua', '💧 Água', `Duas conferidas por dia, às ${c.aguaH1} e às ${c.aguaH2}, comparando com a meta (${VI.metaAgua(eu).litros.toLocaleString('pt-BR')} L). A meta muda em Vida › Treino › Corpo`)}
     ${sw('refeicoes', '🍽️ Refeições do cardápio', 'Na hora de cada refeição, com o que tem no cardápio da semana')}
     ${sw('treino', '🏋️ Treino', `Nos dias de treino, às ${c.treinoHora}${eu === 'b' ? ', e água 2 horas antes' : ''}`)}
     ${sw('financas', '💸 Contas e salário', 'Na véspera e no dia de cada conta, quando entra dinheiro e se o saldo for ficar negativo')}
@@ -193,7 +193,8 @@ function cartaoLembretes() {
     ${sw('mercado', '🛒 Mercado', 'Sexta para confirmar o cardápio, sábado para a lista, domingo para as marmitas')}
     ${eu === 'b' ? sw('ciclo', '🌸 Ciclo', '2 dias antes de a menstruação poder chegar') + sw('diario', '📝 Como estou', 'Todo dia às 21h30, para anotar humor e sintomas') : ''}
     <div class="linha l-2" style="margin-top:10px">
-      <div><label>Água a cada</label><select data-lemb-valor="aguaCada">${[1, 2, 3].map(n => `<option value="${n}" ${Number(c.aguaCada) === n ? 'selected' : ''}>${n} ${n === 1 ? 'hora' : 'horas'}</option>`).join('')}</select></div>
+      <div><label>Água: 1ª conferida</label><input type="time" data-lemb-valor="aguaH1" value="${c.aguaH1}"></div>
+      <div><label>Água: 2ª conferida</label><input type="time" data-lemb-valor="aguaH2" value="${c.aguaH2}"></div>
       <div><label>Horário do treino</label><input type="time" data-lemb-valor="treinoHora" value="${c.treinoHora}"></div>
     </div>
     <details style="margin-top:6px"><summary class="sub">Horário de cada refeição</summary>

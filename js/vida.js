@@ -1,15 +1,15 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.24.6';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.24.6';
-import { icone } from './icones.js?v=1.24.6';
-import * as EX from './exercicios.js?v=1.24.6';
-import * as PL from './planos.js?v=1.24.6';
-import * as NV from './novidades.js?v=1.24.6';
-import * as RPG from './rpg.js?v=1.24.6';
-import * as CA from './cardapios.js?v=1.24.6';
-import * as FE from './festivo.js?v=1.24.6';
-import * as AG from './agenda.js?v=1.24.6';
+import * as D from './dados.js?v=1.25.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.25.0';
+import { icone } from './icones.js?v=1.25.0';
+import * as EX from './exercicios.js?v=1.25.0';
+import * as PL from './planos.js?v=1.25.0';
+import * as NV from './novidades.js?v=1.25.0';
+import * as RPG from './rpg.js?v=1.25.0';
+import * as CA from './cardapios.js?v=1.25.0';
+import * as FE from './festivo.js?v=1.25.0';
+import * as AG from './agenda.js?v=1.25.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -122,6 +122,19 @@ export function adicionarAgua(q, ml, data = hojeISO()) {
   D.salvarVida({ ...r, id: `v-corpo-${q}-${data}`, tipo: 'corpo', quem: q, data, agua: Math.max(0, (r.agua || 0) + ml) });
 }
 export const aguaDoDia = (q, data = hojeISO()) => corpoDe(q, data).agua || 0;
+// Pela notificação: "já foram N garrafas" (nunca diminui o que já estava anotado)
+export function definirGarrafas(q, n, data = hojeISO()) {
+  const r = corpoDe(q, data); const ml = n * metaAgua(q).garrafa;
+  D.salvarVida({ ...r, id: `v-corpo-${q}-${data}`, tipo: 'corpo', quem: q, data, agua: Math.max(r.agua || 0, ml) });
+}
+// Meta de água de cada um (sincroniza entre os celulares). Padrão: 3 L em garrafas de 1 L.
+export function metaAgua(q) {
+  const m = D.vidaItem(`v-agua-meta-${q}`) || {};
+  const litros = Number(m.litros) || 3, garrafa = Number(m.garrafa) || 1000;
+  return { litros, garrafa, ml: Math.round(litros * 1000), garrafas: Math.max(1, Math.ceil(litros * 1000 / garrafa)) };
+}
+const fmtL = ml => `${(ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L`;
+const nomeGarrafa = ml => ml >= 1000 ? fmtL(ml) : `${ml} ml`;
 export const treinosDoDia = (q, data) => (D.vidaItem('v-treinos')?.itens || []).filter(t => t.dias?.includes(diaSemana(data)) && ((t.quem || 'casal') === q || (t.quem || 'casal') === 'casal'));
 export const cardapioConfirmado = (q, seg) => !!D.vidaItem(idDe('v-cardapios', q))?.confirmadas?.[seg];
 export const comprasPendentes = () => doTipo('compra').filter(x => !x.feito).length;
@@ -413,8 +426,7 @@ function blocoCorpo(pv) {
   <div class="data-nav"><button data-corpo-nav="-1">‹</button><div><b>${d === h ? 'Hoje' : dataCurta(d)}</b><small>${e(nomeVisao(pv))}</small></div><button data-corpo-nav="1" ${d >= h ? 'disabled' : ''}>›</button></div>
   <section class="cartao grupo-card">
     <div class="grupo-cab"><span class="bola c-azul">💧</span><h2>Água</h2></div>
-    <div class="agua-ctrl"><button class="btn contorno" data-agua="-250">−</button><div><strong>${((r.agua || 0) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L</strong><small>de 2 L · cada toque é um copo de 250 ml</small></div><button class="btn" data-agua="250">+</button></div>
-    ${aguaBarra(r.agua || 0)}
+    ${blocoGarrafas(pv, r.agua || 0)}
   </section>
   <section class="cartao grupo-card">
     <div class="grupo-cab"><span class="bola c-cinza">📏</span><h2>Peso${pv === 'b' ? ', temperatura' : ''} e notas</h2></div>
@@ -497,7 +509,7 @@ function blocoRPG(pv) {
   </section>
   <section class="cartao">
     <h2>✨ Como ganhar XP</h2>
-    <ul class="xp-regras"><li>Treino feito <b>+${RPG.XP.treino}</b></li><li>Todas as séries marcadas <b>+${RPG.XP.completo}</b></li><li>Recorde de carga <b>+${RPG.XP.recorde}</b></li><li>Dia com 2 L de água <b>+${RPG.XP.agua}</b></li><li>Peso ou medidas na semana <b>+${RPG.XP.medida}</b></li><li>Desafio em dupla <b>+${RPG.XP.desafio}</b></li><li>Mandar força <b>+${RPG.XP.forca}</b> por dia</li></ul>
+    <ul class="xp-regras"><li>Treino feito <b>+${RPG.XP.treino}</b></li><li>Todas as séries marcadas <b>+${RPG.XP.completo}</b></li><li>Recorde de carga <b>+${RPG.XP.recorde}</b></li><li>Dia batendo a meta de água <b>+${RPG.XP.agua}</b></li><li>Peso ou medidas na semana <b>+${RPG.XP.medida}</b></li><li>Desafio em dupla <b>+${RPG.XP.desafio}</b></li><li>Mandar força <b>+${RPG.XP.forca}</b> por dia</li></ul>
     ${foco.log.length ? `<p class="grupo-marcas" style="margin-top:12px">Últimos pontos de ${e(D.nomeDe(foco.q))}</p><ul class="lista">${foco.log.slice(0, 6).map(l => `<li><div class="info"><b>${e(l.motivo)}</b><small>${dataCurta(l.data)}</small></div><span class="xp-mais">+${l.n}</span></li>`).join('')}</ul>` : ''}
   </section>`;
 }
@@ -800,12 +812,27 @@ function cicloResumo(c, h) {
   <section class="cartao">
     <div class="cabeca-lista"><h2>📝 Hoje</h2><button class="chip" data-sub-aba="ciclo|dia">anotar</button></div>
     ${marc.length ? `<div class="btns" style="margin:0">${marc.map(x => `<span class="chip feito">${e(x)}</span>`).join('')}</div>` : '<p class="sub" style="margin:0">Nada anotado hoje.</p>'}
-    ${aguaBarra(r.agua || 0)}
+    ${aguaBarra(r.agua || 0, 'b')}
   </section>`;
 }
 
 const marcasDoDia = d => diaReg(d)?.marcas || [];
-const aguaBarra = ml => `<div class="agua-linha"><span>💧 Água</span><div class="agua-barra"><i style="width:${Math.min(100, Math.round(ml / 2000 * 100))}%"></i></div><b>${(ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} / 2 L</b></div>`;
+const aguaBarra = (ml, q = 'b') => { const mt = metaAgua(q); return `<div class="agua-linha"><span>💧 Água</span><div class="agua-barra"><i style="width:${Math.min(100, Math.round(ml / mt.ml * 100))}%"></i></div><b>${fmtL(ml)} / ${fmtL(mt.ml)}</b></div>`; };
+// Garrafas: toque na garrafa que você já terminou (a 2ª = 2 garrafas). Nada de contar copo a copo.
+function blocoGarrafas(q, ml) {
+  const mt = metaAgua(q); const feitas = Math.round(ml / mt.garrafa * 10) / 10; const n = Math.max(mt.garrafas, Math.ceil(feitas));
+  const bateu = ml >= mt.ml;
+  return `<p class="sub" style="margin:-4px 0 10px">Meta: <b>${fmtL(mt.ml)}</b> por dia, ${mt.garrafas} ${mt.garrafas === 1 ? 'garrafa' : 'garrafas'} de ${nomeGarrafa(mt.garrafa)}. Toque nas garrafas que já terminou.</p>
+    <div class="garrafas">${Array.from({ length: n + 1 }, (_, i) => i + 1).map(k => `<button class="garrafa ${k <= feitas ? 'cheia' : ''} ${k > mt.garrafas ? 'extra' : ''}" data-garrafa="${k}" aria-label="${k} ${k === 1 ? 'garrafa' : 'garrafas'}"><span>${k <= feitas ? '💧' : ''}</span><small>${k > mt.garrafas ? '+1' : k}</small></button>`).join('')}</div>
+    ${aguaBarra(ml, q)}
+    ${bateu ? '<p class="dica" style="margin:8px 0 0">🎉 Meta de água batida hoje!</p>' : ''}
+    <details class="agua-meta"><summary class="sub">Mudar a meta ou o tamanho da garrafa</summary>
+      <div class="linha l-2" style="margin-top:8px">
+        <div><label>Meta por dia</label><select data-agua-meta="litros">${[1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(v => `<option value="${v}" ${v === mt.litros ? 'selected' : ''}>${fmtL(v * 1000)}</option>`).join('')}</select></div>
+        <div><label>Tamanho da garrafa</label><select data-agua-meta="garrafa">${[500, 750, 1000, 1500, 2000].map(v => `<option value="${v}" ${v === mt.garrafa ? 'selected' : ''}>${nomeGarrafa(v)}</option>`).join('')}</select></div>
+      </div>
+    </details>`;
+}
 
 function cicloDia(c, h) {
   const dm = diaMarcas || h; const r = diaReg(dm) || {}; const marcas = r.marcas || [];
@@ -944,6 +971,13 @@ export function aoClicar(t, { render, aviso }) {
     else if (ex && ['Sexo com proteção', 'Sexo sem proteção', 'Sexo oral', 'Sexo anal'].includes(ds.marca)) D.removerVida(ex.id);
     render(); return true;
   }
+  if (ds.garrafa) {
+    const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const data = diaCorpo || hojeISO(); const r = corpoDe(q, data); const mt = metaAgua(q);
+    const k = Number(ds.garrafa); const atual = Math.round((r.agua || 0) / mt.garrafa);
+    const novo = atual === k ? k - 1 : k; // tocar de novo na última desmarca
+    D.salvarVida({ ...r, id: `v-corpo-${q}-${data}`, tipo: 'corpo', quem: q, data, agua: novo * mt.garrafa });
+    render(); return true;
+  }
   if (ds.agua) {
     const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const data = diaCorpo || hojeISO(); const r = corpoDe(q, data);
     D.salvarVida({ ...r, id: `v-corpo-${q}-${data}`, tipo: 'corpo', quem: q, data, agua: Math.max(0, (r.agua || 0) + Number(ds.agua)) });
@@ -1034,7 +1068,7 @@ export function aoClicar(t, { render, aviso }) {
   }
   return false;
 }
-export const SELETOR = '[data-base-lucas],[data-qtd-ref],[data-faixa],[data-sugerir-outra],[data-sugerir-cardapio],[data-forca],[data-ex-row],[data-confirmar-cardapio],[data-corpo-nav],[data-ex-abrir],[data-resp],[data-usar-plano],[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data]';
+export const SELETOR = '[data-base-lucas],[data-qtd-ref],[data-faixa],[data-sugerir-outra],[data-sugerir-cardapio],[data-forca],[data-ex-row],[data-confirmar-cardapio],[data-corpo-nav],[data-ex-abrir],[data-resp],[data-usar-plano],[data-semana-nav],[data-usar-ideia],[data-apagar-cardapio],[data-agua],[data-dia-nav],[data-sub-aba],[data-modo-cardapio],[data-editar-receita],[data-extras],[data-pessoa-vida],[data-cal-ano],[data-cal-dia],[data-marca],[data-compra],[data-compras],[data-treino-comecar],[data-sessao],[data-serie],[data-serie-mais],[data-descanso],[data-vida],[data-treino-editar],[data-treino-feito],[data-treino-desfazer],[data-treino-apagar],[data-vida-apagar],[data-vida-apagar-data],[data-garrafa]';
 
 export function aoEnviar(f, v, { aposSalvar }) {
   const qual = f.dataset.vidaForm;
@@ -1094,6 +1128,12 @@ export function aoEnviar(f, v, { aposSalvar }) {
 
 // Campos de carga e repetições do treino em andamento (evento change)
 export function aoMudar(alvo) {
+  if (alvo.dataset?.aguaMeta) {
+    const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const mt = metaAgua(q);
+    D.salvarVida({ ...(D.vidaItem(`v-agua-meta-${q}`) || {}), id: `v-agua-meta-${q}`, tipo: 'aguameta', quem: q, litros: mt.litros, garrafa: mt.garrafa, [alvo.dataset.aguaMeta]: Number(alvo.value) });
+    import('./lembretes.js?v=1.25.0').then(L => L.agendar?.({ forcar: true })).catch(() => {});
+    render(); return true;
+  }
   if (alvo.hasAttribute?.('data-ex-grupo')) {
     if (!alvo.value) return true;
     const box = alvo.closest('form').querySelector('.ex-rows');
