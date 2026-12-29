@@ -1,5 +1,5 @@
 // Bolinhas de novidade: cada coisa nova fica marcada até ser aberta pela primeira vez (em cada celular).
-import * as D from './dados.js?v=1.26.0';
+import * as D from './dados.js?v=1.26.1';
 
 export const NOVIDADES = {
   'treino-sugestoes': 'Planilhas sugeridas com perguntas',

@@ -1328,3 +1328,7 @@ input[type=checkbox], input[type=radio] { width: auto; }
 .compras-sec h3 small { font-weight: 500; color: var(--suave); font-size: 12px; }
 .compras li.editando { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
 .compras li.editando input, .compras li.editando select { padding: 8px 10px; font-size: 14px; }
+.compras .compra-q { display: block; font-size: 12px; font-weight: 500; color: var(--suave); margin-top: 1px; }
+.compras li.editando { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.compras li.editando .compra-qtd { grid-column: 1 / 2; grid-row: 2; }
+.compras li.editando select { grid-column: 2 / 3; grid-row: 1 / 3; align-self: center; }

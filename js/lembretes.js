@@ -1,14 +1,14 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.26.0';
-import * as VI from './vida.js?v=1.26.0';
-import * as RPG from './rpg.js?v=1.26.0';
-import * as AG from './agenda.js?v=1.26.0';
-import { movimentos, saldoEm } from './previsao.js?v=1.26.0';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.26.0';
+import * as D from './dados.js?v=1.26.1';
+import * as VI from './vida.js?v=1.26.1';
+import * as RPG from './rpg.js?v=1.26.1';
+import * as AG from './agenda.js?v=1.26.1';
+import { movimentos, saldoEm } from './previsao.js?v=1.26.1';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.26.1';
 
-import { HORARIOS_PADRAO } from './cardapios.js?v=1.26.0';
+import { HORARIOS_PADRAO } from './cardapios.js?v=1.26.1';
 export function config() {
   const eu = D.get().local.eu || 'a';
   return {

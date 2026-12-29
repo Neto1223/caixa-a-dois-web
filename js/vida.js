@@ -1,15 +1,15 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.26.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.26.0';
-import { icone } from './icones.js?v=1.26.0';
-import * as EX from './exercicios.js?v=1.26.0';
-import * as PL from './planos.js?v=1.26.0';
-import * as NV from './novidades.js?v=1.26.0';
-import * as RPG from './rpg.js?v=1.26.0';
-import * as CA from './cardapios.js?v=1.26.0';
-import * as FE from './festivo.js?v=1.26.0';
-import * as AG from './agenda.js?v=1.26.0';
+import * as D from './dados.js?v=1.26.1';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.26.1';
+import { icone } from './icones.js?v=1.26.1';
+import * as EX from './exercicios.js?v=1.26.1';
+import * as PL from './planos.js?v=1.26.1';
+import * as NV from './novidades.js?v=1.26.1';
+import * as RPG from './rpg.js?v=1.26.1';
+import * as CA from './cardapios.js?v=1.26.1';
+import * as FE from './festivo.js?v=1.26.1';
+import * as AG from './agenda.js?v=1.26.1';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -736,19 +736,93 @@ export function ingredientesDoCardapio(dias) {
   return [...vistos.values()];
 }
 
+// ---------- Quantidade para a semana ----------
+// Soma a porção prescrita de cada alimento × 7 dias, dos dois, e traduz para quantidade de mercado.
+// É estimativa: medidas caseiras (colher, concha, pegador) viram gramas por tabela aproximada.
+const nomeLimpo = parte => {
+  let nome = parte.replace(/^\s*[\d½¼¾]+[\w,.]*\s*(g|kg|ml|l|un|unidades?|fatias?|colheres?)?\s+(de\s+)?/i, '').replace(/^\s*[½¼¾]\s*/, '').replace(PREPARO, '').trim();
+  if (nome.length < 3) return null;
+  let k2 = chave(nome);
+  if (TROCA[k2]) nome = TROCA[k2]; else if (NAO_E_ITEM.has(k2)) return null;
+  return nome.charAt(0).toUpperCase() + nome.slice(1);
+};
+// Chave para juntar nomes parecidos: sem acento, sem "mexidos" e sem palavras repetidas ("de acém de acém")
+const chaveQ = n => chave(n).replace(/\s+(mexid|cozid|frit)[oa]s?\b/g, '').replace(/\b(\w+ \w+) \1\b/g, '$1').trim();
+const FRUTA_UN = /^(maca|banana|pera|laranja|kiwi|tangerina|mexerica|ameixa|goiaba|caqui|limao)/;
+export function quantidadesDaSemana(menus) {
+  const tot = new Map();
+  const soma = (nome, campo, v) => { const k = chaveQ(nome); const t = tot.get(k) || { nome, g: 0, ml: 0, un: 0, fatias: 0, potes: 0, porcoes: 0 }; t[campo] += v; tot.set(k, t); };
+  for (const [q, ref] of Object.entries(menus)) {
+    if (!ref) continue;
+    for (const [k] of REFEICOES) {
+      for (const it of CA.itens(ref[k] || '')) {
+        // cada pedaço do item tem a própria quantidade: "pão (2 fatias) com ovos (2)"
+        const bolonhesa = /bolonhesa/i.test(it.raw);
+        const pedacos = it.raw.split(/,(?![^(]*\))|\+|\s+e\s+(?![^(]*\))|\s+com\s+(?![^(]*\))|\/(?![^(]*\))/i); const qtdItem = (it.qtd || '').toLowerCase().trim();
+        let qtdBolonhesa = '';
+        pedacos.forEach((pd, idx) => {
+          const m = pd.match(/\(([^)]*)\)/); const qn = (m ? m[1] : idx === 0 && !/\(/.test(pedacos[0]) ? qtdItem : '').toLowerCase().trim();
+          const nome = nomeLimpo(pd.replace(/\([^)]*\)/g, '')); if (!nome) return;
+          const n = chaveQ(nome);
+          if (bolonhesa && qn) qtdBolonhesa = qn;
+          const qq = qn || (bolonhesa ? qtdBolonhesa : '');
+          const v = (() => { const mm = qq.match(/^\s*(\d+(?:[.,]\d+)?)?\s*(e\s*)?(½)?/); return ((mm && mm[1] ? Number(mm[1].replace(',', '.')) : 0) + (mm && mm[3] ? 0.5 : 0)) || (qq ? 1 : 0); })();
+          if (!qq) { soma(nome, FRUTA_UN.test(n) ? 'un' : 'porcoes', 7); return; }
+          if (bolonhesa && /pegador/.test(qq)) { soma(nome, 'g', (/carne|frango/.test(n) ? 50 : 90) * v * 7); return; }
+          const gm = qq.match(/(\d+)\s*g\b/); if (gm) { soma(nome, 'g', Number(gm[1]) * 7); return; }
+          if (/copo/.test(qq)) { soma(nome, 'ml', 200 * v * 7); return; }
+          if (/pote/.test(qq)) { soma(nome, 'potes', v * 7); return; }
+          if (/fatia/.test(qq)) { soma(nome, 'fatias', v * 7); return; }
+          if (/fil[eé]/.test(qq)) { soma(nome, 'g', (q === 'b' ? 100 : 150) * v * 7); return; }
+          if (/^\s*[\d½]+(\s*e\s*½)?\s*$/.test(qq) || /unidade/.test(qq)) { soma(nome, 'un', v * 7); return; }
+          if (/arroz/.test(n)) { soma(nome, 'g', (/servir/.test(qq) ? 50 : 25) * v * 7); return; }
+          if (/feij|lentilh|grao|ervilh/.test(n)) { soma(nome, 'g', (/concha/.test(qq) ? 140 : 25) * v * 7); return; }
+          if (/macarr/.test(n)) { soma(nome, 'g', (/pegador/.test(qq) ? 110 : 25) * v * 7); return; }
+          if (/colher/.test(qq)) { soma(nome, 'g', 25 * v * 7); return; }
+          soma(nome, 'porcoes', 7);
+        });
+      }
+    }
+  }
+  return tot;
+}
+const kgCompra = g => g >= 1000 ? `${(Math.round(g / 100) / 10).toLocaleString('pt-BR')} kg` : `${Math.max(50, Math.round(g / 50) * 50)} g`;
+export function textoQuantidade(t) {
+  if (!t) return '';
+  const n = chave(t.nome); const p = [];
+  if (t.g) {
+    const cru = /arroz/.test(n) ? t.g / 2.5 : /feij|lentilh|grao|ervilh/.test(n) ? t.g / 2.3 : /macarr/.test(n) ? t.g / 2.2 : /frango|sobrecoxa|carne|bife|peixe|file|tilapia|salmao/.test(n) ? t.g * 1.3 : t.g;
+    p.push(cru !== t.g ? `uns ${kgCompra(cru)} cru` : `uns ${kgCompra(t.g)}`);
+  }
+  if (t.ml) { const l = t.ml / 1000; p.push(`${l.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L${/leite/.test(n) ? `, ${Math.ceil(l)} caixas de 1 L` : ''}`); }
+  if (t.potes) p.push(`${t.potes} potes`);
+  if (t.fatias) p.push(/pao/.test(n) ? `${t.fatias} fatias, ${Math.ceil(t.fatias / 20)} ${Math.ceil(t.fatias / 20) === 1 ? 'pacote' : 'pacotes'}` : /mamao|melao|abacaxi|melancia/.test(n) ? `${t.fatias} fatias, ${Math.ceil(t.fatias / 8)} ${Math.ceil(t.fatias / 8) === 1 ? 'unidade' : 'unidades'}` : `${t.fatias} fatias`);
+  if (t.un) p.push(/ovo/.test(n) ? `${t.un} ovos, ${Math.ceil(t.un / 12)} ${Math.ceil(t.un / 12) === 1 ? 'dúzia' : 'dúzias'}` : `${t.un} ${t.un === 1 ? 'unidade' : 'unidades'}`);
+  if (t.porcoes && !p.length) p.push(`para ${t.porcoes} refeições`);
+  return p.join(' + ');
+}
+// A semana da lista: a do cardápio confirmado mais recente, ou a atual
+function qtdCompras() {
+  const segs = doTipo('compra').map(i => i.semana).filter(Boolean).sort();
+  const seg = segs.pop() || segundaDe(hojeISO());
+  const kb = cardapioDaSemana('b', seg)?.ref; const la = cardapioDaSemana('a', seg)?.ref || (kb ? CA.derivarDaKamila(kb) : null);
+  return { seg, mapa: quantidadesDaSemana({ b: kb, a: la }) };
+}
+const qtdDoItem = (i, mapa) => i.qtd || (grupoDe(i) === 'marmita' ? textoQuantidade(mapa.get(chaveQ(i.nome))) : '');
+
 // Seções da lista: as fixas e as que vocês criarem (sincronizam entre os celulares)
 const GRUPOS_FIXOS = [['marmita', '🍱', 'Marmitas e refeições'], ['limpeza', '🧽', 'Limpeza'], ['casa', '🍴', 'Utensílios e casa'], ['higiene', '🧴', 'Higiene'], ['outros', '📦', 'Outros']];
 const gruposCompras = () => [...GRUPOS_FIXOS, ...((D.vidaItem('v-compras-grupos') || {}).lista || [])];
 const grupoDe = i => (gruposCompras().some(g => g[0] === i.grupo) ? i.grupo : 'marmita');
 let editandoCompras = false;
 export function textoCompras(soFaltam = true) {
-  const itens = compras().filter(i => !soFaltam || !i.feito);
-  return gruposCompras().map(([k, em, nome]) => { const l = itens.filter(i => grupoDe(i) === k); return l.length ? `${em} ${nome}\n${l.map(i => `${i.feito ? '☑' : '☐'} ${i.nome}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
+  const itens = compras().filter(i => !soFaltam || !i.feito); const { mapa } = qtdCompras();
+  return gruposCompras().map(([k, em, nome]) => { const l = itens.filter(i => grupoDe(i) === k); return l.length ? `${em} ${nome}\n${l.map(i => { const q = qtdDoItem(i, mapa); return `${i.feito ? '☑' : '☐'} ${i.nome}${q ? ` (${q})` : ''}`; }).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
 }
 function blocoCompras() {
   const itens = compras();
   const faltam = itens.filter(i => !i.feito).length;
-  const grupos = gruposCompras(); const ultimo = D.get().local.grupoCompra || 'marmita';
+  const grupos = gruposCompras(); const ultimo = D.get().local.grupoCompra || 'marmita'; const { seg, mapa } = qtdCompras();
   const opcoes = sel => grupos.map(([g, gem, gn]) => `<option value="${g}" ${g === sel ? 'selected' : ''}>${gem} ${e(gn)}</option>`).join('');
   const secoes = grupos.map(([k, em, nome]) => {
     const l = itens.filter(i => grupoDe(i) === k); if (!l.length) return '';
@@ -756,9 +830,10 @@ function blocoCompras() {
     return `<div class="compras-sec"><h3>${em} ${e(nome)} <small>${f ? `${f} para comprar` : 'tudo comprado'}</small></h3>
       <ul class="compras">${l.map(i => editandoCompras ? `<li class="editando">
         <input class="compra-nome" data-compra-nome="${e(i.id)}" value="${e(i.nome)}" aria-label="Nome do item">
+        <input class="compra-qtd" data-compra-qtd="${e(i.id)}" value="${e(i.qtd || '')}" placeholder="${e(qtdDoItem({ ...i, qtd: '' }, mapa) || 'quantidade')}" aria-label="Quantidade">
         <select data-compra-grupo="${e(i.id)}" aria-label="Seção">${opcoes(k)}</select>
         <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>` : `<li class="${i.feito ? 'feito' : ''}">
-        <button class="check-serie ${i.feito ? 'feito' : ''}" data-compra="${e(i.id)}">✓</button><span>${e(i.nome)}</span>
+        <button class="check-serie ${i.feito ? 'feito' : ''}" data-compra="${e(i.id)}">✓</button><span>${e(i.nome)}${qtdDoItem(i, mapa) ? `<small class="compra-q">${e(qtdDoItem(i, mapa))}</small>` : ''}</span>
         <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>`).join('')}</ul></div>`;
   }).join('');
   return `<section class="cartao">
@@ -767,6 +842,7 @@ function blocoCompras() {
       <input name="nome" placeholder="Adicionar item (vários: separe por vírgula)" required>
       <div class="compra-form-l"><select name="grupo" aria-label="Seção">${opcoes(ultimo)}</select><button class="btn">Adicionar</button></div>
     </form>
+    ${itens.some(i => grupoDe(i) === 'marmita') ? `<p class="dica" style="margin:6px 0 0">Quantidades da semana de ${faixaSemana(seg)}: o que o cardápio dos dois pede em 7 dias. As medidas caseiras viram peso aproximado, então arredonde para cima na hora da compra.</p>` : ''}
     ${itens.length ? secoes : '<p class="vazio">Lista vazia.</p>'}
     <div class="btns" style="margin:12px 0 0">
       ${itens.length ? `<button class="chip" data-compras="copiar">📋 Copiar lista</button><button class="chip ${editandoCompras ? 'ativo' : ''}" data-compras="editar">${editandoCompras ? '✓ Pronto' : '✏️ Editar'}</button>` : ''}
@@ -1171,11 +1247,12 @@ export function aoEnviar(f, v, { aposSalvar }) {
 // Campos de carga e repetições do treino em andamento (evento change)
 export function aoMudar(alvo, { render = () => {} } = {}) {
   if (alvo.dataset?.compraNome) { const v = alvo.value.trim(); if (v) D.salvarVida({ id: alvo.dataset.compraNome, nome: v }); return true; }
+  if (alvo.dataset?.compraQtd !== undefined) { D.salvarVida({ id: alvo.dataset.compraQtd, qtd: alvo.value.trim() }); return true; }
   if (alvo.dataset?.compraGrupo) { D.salvarVida({ id: alvo.dataset.compraGrupo, grupo: alvo.value }); render(); return true; }
   if (alvo.dataset?.aguaMeta) {
     const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const mt = metaAgua(q);
     D.salvarVida({ ...(D.vidaItem(`v-agua-meta-${q}`) || {}), id: `v-agua-meta-${q}`, tipo: 'aguameta', quem: q, litros: mt.litros, garrafa: mt.garrafa, [alvo.dataset.aguaMeta]: Number(alvo.value) });
-    import('./lembretes.js?v=1.26.0').then(L => L.agendar?.({ forcar: true })).catch(() => {});
+    import('./lembretes.js?v=1.26.1').then(L => L.agendar?.({ forcar: true })).catch(() => {});
     render(); return true;
   }
   if (alvo.hasAttribute?.('data-ex-grupo')) {
