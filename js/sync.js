@@ -1,8 +1,8 @@
 // Sincronização entre os dois celulares usando o Supabase (banco na nuvem com plano gratuito).
 // Cada um entra com seu e-mail e senha; os dois entram na mesma "casa" com um código.
 // Tudo é feito por chamadas HTTP simples, sem biblioteca extra.
-import * as D from './dados.js?v=1.21.1';
-import { SUPABASE_URL, SUPABASE_CHAVE_PUBLICA } from './config.js?v=1.21.1';
+import * as D from './dados.js?v=1.21.2';
+import { SUPABASE_URL, SUPABASE_CHAVE_PUBLICA } from './config.js?v=1.21.2';
 
 let rodando = false;
 let timer = null;

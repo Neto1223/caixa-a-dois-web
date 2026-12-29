@@ -1,12 +1,12 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.21.1';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.21.1';
-import { pascoaDe } from './festivo.js?v=1.21.1';
-import { movimentos } from './previsao.js?v=1.21.1';
-import * as VI from './vida.js?v=1.21.1';
-import * as NV from './novidades.js?v=1.21.1';
+import * as D from './dados.js?v=1.21.2';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.21.2';
+import { pascoaDe } from './festivo.js?v=1.21.2';
+import { movimentos } from './previsao.js?v=1.21.2';
+import * as VI from './vida.js?v=1.21.2';
+import * as NV from './novidades.js?v=1.21.2';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -227,8 +227,11 @@ export function tela() {
   if (editando) return formEvento();
   const v = vistaAtual();
   const corpo = { dia: vistaDia, semana: vistaSemana, mes: vistaMes, ano: vistaAno, lista: vistaLista }[v] || vistaMes;
-  const pend = eventos().filter(x => x.confirmar).length;
-  const aviso = pend ? `<button class="ag-pend" data-ag-vista="lista">❓ <b>${pend} ${pend === 1 ? 'evento' : 'eventos'} para confirmar</b><small>Vieram do print do calendário da Samsung. Toque em cada um para conferir.</small></button>` : '';
+  // Eventos a conferir (inclusive os que já passaram, que não aparecem na lista de próximos)
+  const pend = eventos().filter(x => x.confirmar).sort((x, y) => (x.data < y.data ? -1 : 1));
+  const aviso = pend.length ? `<details class="ag-pend"><summary>❓ <b>${pend.length} ${pend.length === 1 ? 'evento' : 'eventos'} para confirmar</b><small>Vieram do print da Samsung. Toque para ver quais são.</small></summary>
+    ${pend.map(ev => cartaoEv({ id: ev.id, ev, data: ev.data, fim: ev.dataFim || ev.data, cor: corDe(ev.quem || 'familia') }, { comData: true })).join('')}
+    <button class="btn pequeno" data-ag-confirmar-todos>✅ Está tudo certo, confirmar todos</button></details>` : '';
   return `${topo(v)}${aviso}${filtros()}${mostrandoCores ? painelCores() : ''}<div class="ag-swipe" data-ag-swipe>${corpo()}</div>${detalhe ? folhaDetalhe() : ''}
   <button class="ag-fab" data-ag-novo="${foco}" aria-label="Novo evento">＋</button>`;
 }
@@ -573,7 +576,7 @@ function formEvento() {
 }
 
 // ---------- Ações ----------
-export const SELETOR = '[data-ag-nav],[data-ag-hoje],[data-ag-vista],[data-ag-dia],[data-ag-abrir-dia],[data-ag-mes],[data-ag-ver],[data-ag-virtual],[data-ag-fechar],[data-ag-novo],[data-ag-editar],[data-ag-duplicar],[data-ag-apagar],[data-ag-apagar-perguntar],[data-ag-mapa],[data-ag-copiar],[data-ag-compartilhar],[data-ag-cancelar],[data-ag-filtro],[data-ag-cores],[data-ag-emoji],[data-ag-emoji-abrir],[data-ag-col],[data-ag-usar],[data-ag-confirmar]';
+export const SELETOR = '[data-ag-nav],[data-ag-hoje],[data-ag-vista],[data-ag-dia],[data-ag-abrir-dia],[data-ag-mes],[data-ag-ver],[data-ag-virtual],[data-ag-fechar],[data-ag-novo],[data-ag-editar],[data-ag-duplicar],[data-ag-apagar],[data-ag-apagar-perguntar],[data-ag-mapa],[data-ag-copiar],[data-ag-compartilhar],[data-ag-cancelar],[data-ag-filtro],[data-ag-cores],[data-ag-emoji],[data-ag-emoji-abrir],[data-ag-col],[data-ag-usar],[data-ag-confirmar],[data-ag-confirmar-todos]';
 
 function mover(n) {
   const v = vistaAtual(); const { y, m, d } = partes(foco);
@@ -622,6 +625,7 @@ export function aoClicar(t, { render, aviso, irVirtual }) {
   if (ds.agFiltro) { const f = filtro(); f[ds.agFiltro] = !f[ds.agFiltro]; D.salvarLocal({ agendaFiltro: f }); render(); return true; }
   if (ds.agCores !== undefined) { mostrandoCores = !mostrandoCores; render(); return true; }
   if (ds.agUsar) { usarHistorico(t.closest('form'), ds.agUsar); return true; }
+  if (ds.agConfirmarTodos !== undefined) { eventos().filter(x => x.confirmar).forEach(x => D.salvarVida({ id: x.id, confirmar: false })); render(); aviso('Tudo confirmado ✅'); return true; }
   if (ds.agConfirmar) { D.salvarVida({ id: ds.agConfirmar, confirmar: false }); render(); aviso('Confirmado ✅'); return true; }
   if (ds.agEmojiAbrir !== undefined) { t.closest('form').dataset.emojiManual = '1'; const g = t.closest('form').querySelector('.ag-emojis'); g.hidden = !g.hidden; return true; }
   if (ds.agEmoji) { escolherEmoji(t.closest('form'), ds.agEmoji); t.closest('form').dataset.emojiManual = '1'; return true; }

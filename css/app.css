@@ -1130,3 +1130,9 @@ label:has(> input:checked:focus) { animation: pulinho .35s var(--mola); }
 .abas.so-mais button.mais svg { margin-top: 0; width: 58px; height: 58px; padding: 15px; box-shadow: 0 8px 22px rgba(60,90,10,.35); }
 .abas.so-mais button.mais span { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--cartao) 85%, transparent); backdrop-filter: blur(6px); }
 .abas.so-mais button.mais.ativa svg { animation: none; }
+details.ag-pend { display: block; cursor: default; }
+details.ag-pend summary { display: grid; gap: 2px; cursor: pointer; list-style: none; }
+details.ag-pend summary::-webkit-details-marker { display: none; }
+details.ag-pend[open] summary { margin-bottom: 8px; }
+details.ag-pend .ag-ev { margin-bottom: 6px; }
+details.ag-pend .btn { width: 100%; margin-top: 4px; }
