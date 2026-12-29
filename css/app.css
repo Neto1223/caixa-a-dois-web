@@ -1320,3 +1320,11 @@ input[type=checkbox], input[type=radio] { width: auto; }
 .garrafa small { font-weight: 700; font-size: 13px; color: var(--c-azul); }
 .garrafa.extra { border-style: dashed; opacity: .7; }
 .agua-meta { margin-top: 10px; }
+/* Lista de compras por seção */
+.compra-form { display: grid; gap: 8px; margin-bottom: 6px; }
+.compra-form-l { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.compras-sec { margin-top: 14px; }
+.compras-sec h3 { font-size: 14px; margin: 0 0 4px; display: flex; align-items: baseline; gap: 8px; }
+.compras-sec h3 small { font-weight: 500; color: var(--suave); font-size: 12px; }
+.compras li.editando { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.compras li.editando input, .compras li.editando select { padding: 8px 10px; font-size: 14px; }

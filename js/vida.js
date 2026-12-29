@@ -1,15 +1,15 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.25.0';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.25.0';
-import { icone } from './icones.js?v=1.25.0';
-import * as EX from './exercicios.js?v=1.25.0';
-import * as PL from './planos.js?v=1.25.0';
-import * as NV from './novidades.js?v=1.25.0';
-import * as RPG from './rpg.js?v=1.25.0';
-import * as CA from './cardapios.js?v=1.25.0';
-import * as FE from './festivo.js?v=1.25.0';
-import * as AG from './agenda.js?v=1.25.0';
+import * as D from './dados.js?v=1.26.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.26.0';
+import { icone } from './icones.js?v=1.26.0';
+import * as EX from './exercicios.js?v=1.26.0';
+import * as PL from './planos.js?v=1.26.0';
+import * as NV from './novidades.js?v=1.26.0';
+import * as RPG from './rpg.js?v=1.26.0';
+import * as CA from './cardapios.js?v=1.26.0';
+import * as FE from './festivo.js?v=1.26.0';
+import * as AG from './agenda.js?v=1.26.0';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'
@@ -736,22 +736,45 @@ export function ingredientesDoCardapio(dias) {
   return [...vistos.values()];
 }
 
+// Seções da lista: as fixas e as que vocês criarem (sincronizam entre os celulares)
+const GRUPOS_FIXOS = [['marmita', '🍱', 'Marmitas e refeições'], ['limpeza', '🧽', 'Limpeza'], ['casa', '🍴', 'Utensílios e casa'], ['higiene', '🧴', 'Higiene'], ['outros', '📦', 'Outros']];
+const gruposCompras = () => [...GRUPOS_FIXOS, ...((D.vidaItem('v-compras-grupos') || {}).lista || [])];
+const grupoDe = i => (gruposCompras().some(g => g[0] === i.grupo) ? i.grupo : 'marmita');
+let editandoCompras = false;
+export function textoCompras(soFaltam = true) {
+  const itens = compras().filter(i => !soFaltam || !i.feito);
+  return gruposCompras().map(([k, em, nome]) => { const l = itens.filter(i => grupoDe(i) === k); return l.length ? `${em} ${nome}\n${l.map(i => `${i.feito ? '☑' : '☐'} ${i.nome}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
+}
 function blocoCompras() {
   const itens = compras();
   const faltam = itens.filter(i => !i.feito).length;
+  const grupos = gruposCompras(); const ultimo = D.get().local.grupoCompra || 'marmita';
+  const opcoes = sel => grupos.map(([g, gem, gn]) => `<option value="${g}" ${g === sel ? 'selected' : ''}>${gem} ${e(gn)}</option>`).join('');
+  const secoes = grupos.map(([k, em, nome]) => {
+    const l = itens.filter(i => grupoDe(i) === k); if (!l.length) return '';
+    const f = l.filter(i => !i.feito).length;
+    return `<div class="compras-sec"><h3>${em} ${e(nome)} <small>${f ? `${f} para comprar` : 'tudo comprado'}</small></h3>
+      <ul class="compras">${l.map(i => editandoCompras ? `<li class="editando">
+        <input class="compra-nome" data-compra-nome="${e(i.id)}" value="${e(i.nome)}" aria-label="Nome do item">
+        <select data-compra-grupo="${e(i.id)}" aria-label="Seção">${opcoes(k)}</select>
+        <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>` : `<li class="${i.feito ? 'feito' : ''}">
+        <button class="check-serie ${i.feito ? 'feito' : ''}" data-compra="${e(i.id)}">✓</button><span>${e(i.nome)}</span>
+        <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>`).join('')}</ul></div>`;
+  }).join('');
   return `<section class="cartao">
     <div class="cabeca-lista"><h2>${icone('carrinho', 'tit')} Lista de compras</h2><span class="sub">${faltam ? `${faltam} para comprar` : itens.length ? 'tudo comprado' : ''}</span></div>
-    <form data-vida-form="compra" class="linha l-valor" autocomplete="off" style="align-items:end">
-      <div><input name="nome" placeholder="Adicionar item" required></div>
-      <div><button class="btn largo">Adicionar</button></div>
+    <form data-vida-form="compra" class="compra-form" autocomplete="off">
+      <input name="nome" placeholder="Adicionar item (vários: separe por vírgula)" required>
+      <div class="compra-form-l"><select name="grupo" aria-label="Seção">${opcoes(ultimo)}</select><button class="btn">Adicionar</button></div>
     </form>
-    ${itens.length ? `<ul class="compras">${itens.map(i => `<li class="${i.feito ? 'feito' : ''}">
-      <button class="check-serie ${i.feito ? 'feito' : ''}" data-compra="${e(i.id)}">✓</button><span>${e(i.nome)}</span>
-      <button class="chip" data-vida-apagar="${e(i.id)}" aria-label="Tirar da lista">✕</button></li>`).join('')}</ul>` : '<p class="vazio">Lista vazia.</p>'}
-    <div class="btns" style="margin:10px 0 0">
+    ${itens.length ? secoes : '<p class="vazio">Lista vazia.</p>'}
+    <div class="btns" style="margin:12px 0 0">
+      ${itens.length ? `<button class="chip" data-compras="copiar">📋 Copiar lista</button><button class="chip ${editandoCompras ? 'ativo' : ''}" data-compras="editar">${editandoCompras ? '✓ Pronto' : '✏️ Editar'}</button>` : ''}
       <button class="chip" data-compras="cardapio">+ do cardápio da semana</button>
+      <button class="chip" data-compras="secao">+ nova seção</button>
       ${itens.some(i => i.feito) ? '<button class="chip" data-compras="limpar">limpar comprados</button>' : ''}
     </div>
+    ${itens.length ? '<p class="dica" style="margin:8px 0 0">"Copiar lista" leva o que falta comprar, separado por seção e com ☐ na frente, pronto para colar no bloco de notas.</p>' : ''}
   </section>`;
 }
 
@@ -1008,11 +1031,29 @@ export function aoClicar(t, { render, aviso }) {
     render(); window.scrollTo(0, 0); return true;
   }
   if (ds.compra) { const i = D.vidaItem(ds.compra); if (i) D.salvarVida({ id: i.id, feito: !i.feito }); render(); return true; }
+  if (ds.compras === 'editar') { editandoCompras = !editandoCompras; render(); return true; }
+  if (ds.compras === 'copiar') {
+    const txt = textoCompras(true);
+    if (!txt) { aviso('Tudo já foi comprado'); return true; }
+    const ok = () => aviso('Lista copiada 📋 Cole no bloco de notas');
+    const reserva = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch { aviso('Não deu para copiar'); } ta.remove(); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(ok, reserva); else reserva();
+    return true;
+  }
+  if (ds.compras === 'secao') {
+    const nome = (prompt('Nome da nova seção (ex.: Pet, Farmácia, Festa):') || '').trim();
+    if (!nome) return true;
+    const em = (nome.match(/\p{Extended_Pictographic}/u) || [])[0] || '🛍️';
+    const doc = D.vidaItem('v-compras-grupos') || {};
+    const id = 'g' + Date.now().toString(36);
+    D.salvarVida({ ...doc, id: 'v-compras-grupos', tipo: 'comprasgrupos', lista: [...(doc.lista || []), [id, em, nome.replace(/\p{Extended_Pictographic}/gu, '').trim() || nome]] });
+    D.salvarLocal({ grupoCompra: id }); aviso(`Seção "${nome}" criada`); render(); return true;
+  }
   if (ds.compras === 'limpar') { compras().filter(i => i.feito).forEach(i => D.removerVida(i.id)); render(); return true; }
   if (ds.compras === 'cardapio') {
     const tem = new Set(compras().map(i => chave(i.nome)));
     const novos = ingredientesDoCardapio({ s: cardapioDaSemana(pessoaVida(), semanaVista || segundaDe(hojeISO()))?.ref }).filter(n => !tem.has(chave(n)));
-    novos.forEach((nome, k) => D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() + k }));
+    novos.forEach((nome, k) => D.salvarVida({ tipo: 'compra', nome, grupo: 'marmita', feito: false, criado: Date.now() + k }));
     aviso(novos.length ? `${novos.length} ${novos.length === 1 ? 'item entrou' : 'itens entraram'} na lista` : 'Nada novo no cardápio para a lista');
     render(); return true;
   }
@@ -1024,7 +1065,7 @@ export function aoClicar(t, { render, aviso }) {
     const tem = new Set(doTipo('compra').filter(x => !x.feito).map(x => chave(x.nome)));
     const doLucas = q === 'b' && baseLucas() === 'kamila' && !(cardapioDaSemana('a', seg)?.inicio === seg) ? CA.derivarDaKamila(atual?.ref) : null;
     const novos = [...new Set([...ingredientesDoCardapio({ s: atual?.ref }), ...(doLucas ? ingredientesDoCardapio({ s: doLucas }) : [])])].filter(n => !tem.has(chave(n)));
-    novos.forEach((nome, i) => D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() + i, semana: seg }));
+    novos.forEach((nome, i) => D.salvarVida({ tipo: 'compra', nome, grupo: 'marmita', feito: false, criado: Date.now() + i, semana: seg }));
     D.salvarVida({ id: idDe('v-cardapios', q), semanas: doc.semanas || {}, confirmadas: { ...(doc.confirmadas || {}), [seg]: Date.now() } });
     aviso(novos.length ? `Cardápio confirmado: ${novos.length} itens na lista de compras 🛒` : 'Cardápio confirmado. A lista já tinha tudo.');
     render(); return true;
@@ -1090,7 +1131,8 @@ export function aoEnviar(f, v, { aposSalvar }) {
     if (modoCardapio === 'novo') semanaVista = inicio;
     modoCardapio = 'ver'; mostrarExtras = false; aposSalvar(`Cardápio salvo: vale a partir de ${dataCurta(inicio)}`);
   } else if (qual === 'compra') {
-    for (const nome of v.nome.split(',').map(x => x.trim()).filter(Boolean).map(x => x.charAt(0).toUpperCase() + x.slice(1))) D.salvarVida({ tipo: 'compra', nome, feito: false, criado: Date.now() });
+    const grupo = v.grupo || 'marmita'; D.salvarLocal({ grupoCompra: grupo });
+    for (const nome of v.nome.split(',').map(x => x.trim()).filter(Boolean).map(x => x.charAt(0).toUpperCase() + x.slice(1))) D.salvarVida({ tipo: 'compra', nome, grupo, feito: false, criado: Date.now() });
     aposSalvar('Na lista');
     setTimeout(() => document.querySelector('form[data-vida-form=compra] input')?.focus(), 50);
   } else if (qual === 'receita') {
@@ -1127,11 +1169,13 @@ export function aoEnviar(f, v, { aposSalvar }) {
 }
 
 // Campos de carga e repetições do treino em andamento (evento change)
-export function aoMudar(alvo) {
+export function aoMudar(alvo, { render = () => {} } = {}) {
+  if (alvo.dataset?.compraNome) { const v = alvo.value.trim(); if (v) D.salvarVida({ id: alvo.dataset.compraNome, nome: v }); return true; }
+  if (alvo.dataset?.compraGrupo) { D.salvarVida({ id: alvo.dataset.compraGrupo, grupo: alvo.value }); render(); return true; }
   if (alvo.dataset?.aguaMeta) {
     const q = pessoaVida() === 'casal' ? 'b' : pessoaVida(); const mt = metaAgua(q);
     D.salvarVida({ ...(D.vidaItem(`v-agua-meta-${q}`) || {}), id: `v-agua-meta-${q}`, tipo: 'aguameta', quem: q, litros: mt.litros, garrafa: mt.garrafa, [alvo.dataset.aguaMeta]: Number(alvo.value) });
-    import('./lembretes.js?v=1.25.0').then(L => L.agendar?.({ forcar: true })).catch(() => {});
+    import('./lembretes.js?v=1.26.0').then(L => L.agendar?.({ forcar: true })).catch(() => {});
     render(); return true;
   }
   if (alvo.hasAttribute?.('data-ex-grupo')) {
