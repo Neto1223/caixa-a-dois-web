@@ -1,28 +1,28 @@
-import * as D from './dados.js?v=1.24.4';
-import * as S from './sync.js?v=1.24.4';
-import * as N from './nativo.js?v=1.24.4';
-import * as A from './atualizador.js?v=1.24.4';
-import * as G from './guia.js?v=1.24.4';
-import * as R from './reserva.js?v=1.24.4';
-import * as F from './fatura.js?v=1.24.4';
-import * as M from './metas.js?v=1.24.4';
-import * as T from './tabela.js?v=1.24.4';
-import * as J from './jornada.js?v=1.24.4';
-import * as I from './icones.js?v=1.24.4';
-import * as V from './vale.js?v=1.24.4';
-import * as VI from './vida.js?v=1.24.4';
-import * as L from './lembretes.js?v=1.24.4';
-import * as NV from './novidades.js?v=1.24.4';
-import * as FX from './efeitos.js?v=1.24.4';
-import * as FE from './festivo.js?v=1.24.4';
-import * as AG from './agenda.js?v=1.24.4';
-import { definirSaldoHoje } from './guia.js?v=1.24.4';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.24.4';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.24.4';
+import * as D from './dados.js?v=1.24.5';
+import * as S from './sync.js?v=1.24.5';
+import * as N from './nativo.js?v=1.24.5';
+import * as A from './atualizador.js?v=1.24.5';
+import * as G from './guia.js?v=1.24.5';
+import * as R from './reserva.js?v=1.24.5';
+import * as F from './fatura.js?v=1.24.5';
+import * as M from './metas.js?v=1.24.5';
+import * as T from './tabela.js?v=1.24.5';
+import * as J from './jornada.js?v=1.24.5';
+import * as I from './icones.js?v=1.24.5';
+import * as V from './vale.js?v=1.24.5';
+import * as VI from './vida.js?v=1.24.5';
+import * as L from './lembretes.js?v=1.24.5';
+import * as NV from './novidades.js?v=1.24.5';
+import * as FX from './efeitos.js?v=1.24.5';
+import * as FE from './festivo.js?v=1.24.5';
+import * as AG from './agenda.js?v=1.24.5';
+import { definirSaldoHoje } from './guia.js?v=1.24.5';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.24.5';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.24.5';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.24.4';
+} from './util.js?v=1.24.5';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');

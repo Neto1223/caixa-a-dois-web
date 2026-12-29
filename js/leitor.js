@@ -50,6 +50,16 @@ const IGNORAR = [
   /c[oó]digo de (verifica|seguran)/i, /negada/i, /recusada/i, /n[aã]o aprovada/i,
 ];
 
+// Propaganda: promoções, assinaturas oferecidas, descontos. Só vale quando o texto não fala
+// de uma movimentação de verdade (ex.: "Pagamento da assinatura aprovado" continua sendo gasto).
+const PROPAGANDA = [
+  /promo/i, /oferta/i, /aproveit/i, /desconto/i, /\d+\s?%/, /off/i, /cupom/i, /gr[aá]tis/i,
+  /por (apenas|s[oó]|menos de)/i, /a partir de/i, /\/\s?m[eê]s/i, /por m[eê]s/i, /mensalidade de/i,
+  /assine/i, /assinar/i, /contrate/i, /garanta/i, /conhe[cç]a/i, /saiba mais/i, /toque (aqui|para)/i,
+  /clique/i, /exclusiv/i, /imperd[ií]vel/i, /[uú]ltimos dias/i, /s[oó] hoje/i, /novidade/i, /convid/i,
+  /pr[eé]-aprovad/i, /dispon[ií]vel para voc[eê]/i, /loop/i, /pontos/i, /investir|invista/i,
+];
+
 function achaLugar(texto) {
   const padroes = [
     /\bem\s+([A-Z0-9*][\wÀ-ú*'&.\- ]{1,40}?)(?:\s+(?:no|na|em|para|com|às|as|dia)\b|[.,;!]|\s*$)/,
@@ -105,6 +115,8 @@ export function lerNotificacao({ titulo = '', texto = '', pacote = '', rotulo = 
   const mv = tudo.match(RE_VALOR);
   if (!mv) return null;
   if (IGNORAR.some(re => re.test(tudo))) return null;
+  const movimentoClaro = /compra (aprovada|realizada)|pix (recebido|enviado)|voc[eê] (recebeu|enviou|pagou)|pagamento (realizado|efetuado|aprovado)|transfer[eê]ncia (recebida|enviada|realizada)|d[eé]bito (autom[aá]tico|em conta)|boleto pago/i.test(tudo);
+  if (!movimentoClaro && PROPAGANDA.some(re => re.test(tudo))) return null;
 
   const valorTxt = mv[1].replace(/\./g, '').replace(',', '.');
   const valor = Math.round(Math.abs(Number(valorTxt)) * 100);
@@ -121,8 +133,9 @@ export function lerNotificacao({ titulo = '', texto = '', pacote = '', rotulo = 
     const ps = Math.min(...SAIDA.map(re => { const m = tudo.match(re); return m ? m.index : Infinity; }));
     tipo = pe <= ps ? 'entrada' : 'saida';
   }
-  const confianca = tipo ? 'alta' : 'baixa';
-  if (!tipo) tipo = 'saida';
+  // Sem palavra de movimentação (compra, Pix, recebido...) não anotamos: quase sempre é aviso ou propaganda.
+  if (!tipo) return null;
+  const confianca = 'alta';
 
   const lugar = achaLugar(texto) || achaLugar(tudo);
   const banco = nomeDoApp(pacote, rotulo);

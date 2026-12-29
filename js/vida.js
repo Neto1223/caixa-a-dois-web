@@ -1,15 +1,15 @@
 // Aba Vida: o que não é dinheiro. Treino, alimentação (receita da médica e cardápio) e ciclo.
 // Cada registro sincroniza entre os dois celulares (D.salvarVida). Novos módulos entram em MODULOS.
-import * as D from './dados.js?v=1.24.4';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.24.4';
-import { icone } from './icones.js?v=1.24.4';
-import * as EX from './exercicios.js?v=1.24.4';
-import * as PL from './planos.js?v=1.24.4';
-import * as NV from './novidades.js?v=1.24.4';
-import * as RPG from './rpg.js?v=1.24.4';
-import * as CA from './cardapios.js?v=1.24.4';
-import * as FE from './festivo.js?v=1.24.4';
-import * as AG from './agenda.js?v=1.24.4';
+import * as D from './dados.js?v=1.24.5';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes } from './util.js?v=1.24.5';
+import { icone } from './icones.js?v=1.24.5';
+import * as EX from './exercicios.js?v=1.24.5';
+import * as PL from './planos.js?v=1.24.5';
+import * as NV from './novidades.js?v=1.24.5';
+import * as RPG from './rpg.js?v=1.24.5';
+import * as CA from './cardapios.js?v=1.24.5';
+import * as FE from './festivo.js?v=1.24.5';
+import * as AG from './agenda.js?v=1.24.5';
 
 let sub = '';           // '' (início) | 'treino' | 'alimentacao' | 'ciclo'
 let modoCardapio = 'ver'; // 'ver' | 'editar' | 'novo'

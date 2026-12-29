@@ -1,6 +1,6 @@
 // O "motor": transforma lançamentos (avulsos, mensais e parcelados) em movimentos datados
 // e calcula o saldo dia a dia, os alertas e as simulações.
-import { somaMeses, somaDias, fimDoMes, diffDias, partes } from './util.js?v=1.24.4';
+import { somaMeses, somaDias, fimDoMes, diffDias, partes } from './util.js?v=1.24.5';
 
 // Gera as ocorrências de um lançamento entre [de, ate] (inclusive).
 export function ocorrencias(l, de, ate) {
