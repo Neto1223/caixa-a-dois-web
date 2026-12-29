@@ -1,13 +1,13 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.24.3';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.24.3';
-import { pascoaDe } from './festivo.js?v=1.24.3';
-import { movimentos } from './previsao.js?v=1.24.3';
-import * as VI from './vida.js?v=1.24.3';
-import * as EM from './emojis.js?v=1.24.3';
-import * as NV from './novidades.js?v=1.24.3';
+import * as D from './dados.js?v=1.24.4';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.24.4';
+import { pascoaDe } from './festivo.js?v=1.24.4';
+import { movimentos } from './previsao.js?v=1.24.4';
+import * as VI from './vida.js?v=1.24.4';
+import * as EM from './emojis.js?v=1.24.4';
+import * as NV from './novidades.js?v=1.24.4';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];

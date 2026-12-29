@@ -1,28 +1,28 @@
-import * as D from './dados.js?v=1.24.3';
-import * as S from './sync.js?v=1.24.3';
-import * as N from './nativo.js?v=1.24.3';
-import * as A from './atualizador.js?v=1.24.3';
-import * as G from './guia.js?v=1.24.3';
-import * as R from './reserva.js?v=1.24.3';
-import * as F from './fatura.js?v=1.24.3';
-import * as M from './metas.js?v=1.24.3';
-import * as T from './tabela.js?v=1.24.3';
-import * as J from './jornada.js?v=1.24.3';
-import * as I from './icones.js?v=1.24.3';
-import * as V from './vale.js?v=1.24.3';
-import * as VI from './vida.js?v=1.24.3';
-import * as L from './lembretes.js?v=1.24.3';
-import * as NV from './novidades.js?v=1.24.3';
-import * as FX from './efeitos.js?v=1.24.3';
-import * as FE from './festivo.js?v=1.24.3';
-import * as AG from './agenda.js?v=1.24.3';
-import { definirSaldoHoje } from './guia.js?v=1.24.3';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.24.3';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.24.3';
+import * as D from './dados.js?v=1.24.4';
+import * as S from './sync.js?v=1.24.4';
+import * as N from './nativo.js?v=1.24.4';
+import * as A from './atualizador.js?v=1.24.4';
+import * as G from './guia.js?v=1.24.4';
+import * as R from './reserva.js?v=1.24.4';
+import * as F from './fatura.js?v=1.24.4';
+import * as M from './metas.js?v=1.24.4';
+import * as T from './tabela.js?v=1.24.4';
+import * as J from './jornada.js?v=1.24.4';
+import * as I from './icones.js?v=1.24.4';
+import * as V from './vale.js?v=1.24.4';
+import * as VI from './vida.js?v=1.24.4';
+import * as L from './lembretes.js?v=1.24.4';
+import * as NV from './novidades.js?v=1.24.4';
+import * as FX from './efeitos.js?v=1.24.4';
+import * as FE from './festivo.js?v=1.24.4';
+import * as AG from './agenda.js?v=1.24.4';
+import { definirSaldoHoje } from './guia.js?v=1.24.4';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.24.4';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.24.4';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.24.3';
+} from './util.js?v=1.24.4';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -1225,3 +1225,13 @@ function voltar() {
   App?.getLaunchUrl?.().then(r => r?.url && abrirLink(r.url)).catch(() => {});
   App?.addListener?.('backButton', () => { if (!voltar()) App.minimizeApp?.().catch(() => App.exitApp?.()); })?.catch?.(() => {});
 })();
+
+// Toque nos botões do topo (Finanças, Vida, Agenda, ⚙️) com uma folha da agenda aberta:
+// o véu escuro fecha a folha e o toque segue para o botão, em vez de ficar perdido.
+document.addEventListener('click', ev => {
+  if (!ev.target.classList || !ev.target.classList.contains('ag-veu')) return;
+  const alvo = document.elementsFromPoint(ev.clientX, ev.clientY).map(e => e.closest('[data-area], .engrenagem')).find(Boolean);
+  if (!alvo) return;
+  const sel = alvo.dataset.area ? `[data-area="${alvo.dataset.area}"]` : '.engrenagem';
+  setTimeout(() => document.querySelector(sel)?.click(), 0);
+}, true);

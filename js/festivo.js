@@ -1,7 +1,7 @@
 // Temas festivos: Natal (neve e luzinhas) e Advento (coroa com velas, estrela e calendário com versículos).
 // Só aparência: funciona no app instalado e no PC sem baixar nada.
-import * as D from './dados.js?v=1.24.3';
-import { hojeISO, somaDias, escapar as e } from './util.js?v=1.24.3';
+import * as D from './dados.js?v=1.24.4';
+import { hojeISO, somaDias, escapar as e } from './util.js?v=1.24.4';
 
 export const FESTIVOS = ['natal', 'advento', 'anonovo', 'carnaval', 'pascoa', 'namorados', 'junina', 'neon', 'magia', 'herois'];
 export const ehFestivo = t => FESTIVOS.includes(t);
@@ -57,7 +57,9 @@ export const animando = () => D.get().local.animacao !== false && !matchMedia('(
 let tela = null, raf = 0, parts = [], tipoAtual = '';
 function parar() { cancelAnimationFrame(raf); raf = 0; tela?.remove(); tela = null; parts = []; tipoAtual = ''; }
 const CORES_FOGOS = ['#ffd166', '#ef476f', '#06d6a0', '#4cc9f0', '#f72585', '#ffffff'];
-const QTD = { carnaval: 80, herois: 60, natal: 90, advento: 40, anonovo: 0, pascoa: 30, namorados: 26, junina: 50, neon: 70, magia: 18 };
+// Animações discretas: menos partículas e mais devagar, para enfeitar sem atrapalhar
+const QTD = { carnaval: 34, herois: 28, natal: 40, advento: 20, anonovo: 0, pascoa: 16, namorados: 12, junina: 22, neon: 26, magia: 9 };
+const LENTO = 0.5;
 function iniciar(tipo) {
   if (tela && tipoAtual === tipo) return;
   parar(); tipoAtual = tipo;
@@ -87,10 +89,10 @@ function iniciar(tipo) {
   const estrela = (r, pontas = 4, miolo = 0.32) => { ctx.beginPath(); for (let i = 0; i < pontas; i++) { const a = i * 2 * Math.PI / pontas; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a + Math.PI / pontas) * r * miolo, Math.sin(a + Math.PI / pontas) * r * miolo); } ctx.closePath(); };
   const coracao = r => { ctx.beginPath(); ctx.moveTo(0, r * 0.35); ctx.bezierCurveTo(-r, -r * 0.4, -r * 0.4, -r * 1.1, 0, -r * 0.45); ctx.bezierCurveTo(r * 0.4, -r * 1.1, r, -r * 0.4, 0, r * 0.35); ctx.fill(); };
   const passo = () => {
-    t += 0.016;
+    t += 0.016 * LENTO;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W(), H());
     if (tipo === 'anonovo') {
-      if (t > proximo) { proximo = t + rnd(0.5, 1.4); fogos.push({ x: rnd(W() * 0.15, W() * 0.85), y: H() + 5, vy: -rnd(6, 8.5), alvo: rnd(H() * 0.12, H() * 0.45), cor: CORES_FOGOS[Math.floor(rnd(0, 6))], estouro: null }); }
+      if (t > proximo) { proximo = t + rnd(1.4, 3); fogos.push({ x: rnd(W() * 0.15, W() * 0.85), y: H() + 5, vy: -rnd(6, 8.5), alvo: rnd(H() * 0.12, H() * 0.45), cor: CORES_FOGOS[Math.floor(rnd(0, 6))], estouro: null }); }
       for (let i = fogos.length - 1; i >= 0; i--) {
         const f = fogos[i];
         if (!f.estouro) {
@@ -113,7 +115,7 @@ function iniciar(tipo) {
     for (const p of parts) {
       if (tipo === 'herois') { // faíscas girando num portal no canto
         const cx = W() * 0.82, cy = H() * 0.2;
-        p.ang += p.vel; p.vida += 0.008; if (p.vida > 1) { p.vida = 0; p.raio = rnd(20, 70); }
+        p.ang += p.vel * LENTO; p.vida += 0.008 * LENTO; if (p.vida > 1) { p.vida = 0; p.raio = rnd(20, 70); }
         const rr = p.raio + p.vida * 40;
         const x = cx + Math.cos(p.ang) * rr, y = cy + Math.sin(p.ang) * rr * 0.9;
         ctx.globalAlpha = 1 - p.vida; ctx.fillStyle = '#ffb347'; ctx.shadowColor = '#ff8c1a'; ctx.shadowBlur = 8;
@@ -121,7 +123,7 @@ function iniciar(tipo) {
         continue;
       }
       if (tipo === 'magia') {
-        p.x += p.v; if (p.x < -20) p.x = W() + 20; if (p.x > W() + 20) p.x = -20;
+        p.x += p.v * LENTO; if (p.x < -20) p.x = W() + 20; if (p.x > W() + 20) p.x = -20;
         const y = p.base + Math.sin(t * 0.6 + p.fase) * 14;
         ctx.save(); ctx.translate(p.x, y);
         ctx.fillStyle = '#f3ead2'; ctx.fillRect(-p.r * 0.35, 0, p.r * 0.7, p.r * 2.4);
@@ -130,7 +132,7 @@ function iniciar(tipo) {
         ctx.beginPath(); ctx.ellipse(0, -p.r * 0.55, p.r * 0.32, p.r * 0.6 * fl, 0, 0, 6.283); ctx.fill(); ctx.restore();
         continue;
       }
-      p.y += p.v;
+      p.y += p.v * LENTO;
       if (tipo !== 'neon') p.x += Math.sin(t * p.osc + p.fase) * (tipo === 'namorados' || tipo === 'pascoa' ? 0.5 : 0.35);
       if (p.y > H() + 20 || p.y < -30) Object.assign(p, nova(true));
       ctx.save(); ctx.translate(p.x, p.y);

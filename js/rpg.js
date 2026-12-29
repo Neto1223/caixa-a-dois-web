@@ -1,7 +1,7 @@
 // Modo jogo do treino: XP, nível, sequência, conquistas, desafio da semana em dupla e "mandar força".
 // Tudo é calculado a partir do que já foi anotado (treinos, água, peso, medidas), então nada se perde nem se duplica.
-import * as D from './dados.js?v=1.24.3';
-import { hojeISO, somaDias, dataCurta } from './util.js?v=1.24.3';
+import * as D from './dados.js?v=1.24.4';
+import { hojeISO, somaDias, dataCurta } from './util.js?v=1.24.4';
 
 const doTipo = t => D.vidaItens().filter(v => v.tipo === t);
 const diaSemana = iso => new Date(`${iso}T12:00:00Z`).getUTCDay();

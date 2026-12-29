@@ -1,7 +1,7 @@
 // Metas do casal: gasto do dia a dia (limite), quanto guardar por mês e os números do mês.
-import * as D from './dados.js?v=1.24.3';
-import { resumoMes, movimentos } from './previsao.js?v=1.24.3';
-import { hojeISO, somaDias, somaMeses, fimDoMes, diffDias, partes, iso, reais, paraCentavos, escapar as e } from './util.js?v=1.24.3';
+import * as D from './dados.js?v=1.24.4';
+import { resumoMes, movimentos } from './previsao.js?v=1.24.4';
+import { hojeISO, somaDias, somaMeses, fimDoMes, diffDias, partes, iso, reais, paraCentavos, escapar as e } from './util.js?v=1.24.4';
 
 export const CAT_DIA = 'Dia a dia';
 export const metas = () => ({ diaADiaMes: 0, guardarPct: 20, reservaMeses: 6, ...(D.get().cfg.metas || {}) });
