@@ -1,28 +1,29 @@
-import * as D from './dados.js?v=1.28.0';
-import * as S from './sync.js?v=1.28.0';
-import * as N from './nativo.js?v=1.28.0';
-import * as A from './atualizador.js?v=1.28.0';
-import * as G from './guia.js?v=1.28.0';
-import * as R from './reserva.js?v=1.28.0';
-import * as F from './fatura.js?v=1.28.0';
-import * as M from './metas.js?v=1.28.0';
-import * as T from './tabela.js?v=1.28.0';
-import * as J from './jornada.js?v=1.28.0';
-import * as I from './icones.js?v=1.28.0';
-import * as V from './vale.js?v=1.28.0';
-import * as VI from './vida.js?v=1.28.0';
-import * as L from './lembretes.js?v=1.28.0';
-import * as NV from './novidades.js?v=1.28.0';
-import * as FX from './efeitos.js?v=1.28.0';
-import * as FE from './festivo.js?v=1.28.0';
-import * as AG from './agenda.js?v=1.28.0';
-import { definirSaldoHoje } from './guia.js?v=1.28.0';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.28.0';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.28.0';
+import * as D from './dados.js?v=1.29.0';
+import * as S from './sync.js?v=1.29.0';
+import * as N from './nativo.js?v=1.29.0';
+import * as A from './atualizador.js?v=1.29.0';
+import * as G from './guia.js?v=1.29.0';
+import * as R from './reserva.js?v=1.29.0';
+import * as F from './fatura.js?v=1.29.0';
+import * as M from './metas.js?v=1.29.0';
+import * as T from './tabela.js?v=1.29.0';
+import * as J from './jornada.js?v=1.29.0';
+import * as I from './icones.js?v=1.29.0';
+import * as V from './vale.js?v=1.29.0';
+import * as VI from './vida.js?v=1.29.0';
+import * as L from './lembretes.js?v=1.29.0';
+import * as NV from './novidades.js?v=1.29.0';
+import * as FX from './efeitos.js?v=1.29.0';
+import * as FE from './festivo.js?v=1.29.0';
+import * as AG from './agenda.js?v=1.29.0';
+import * as TF from './tarefas.js?v=1.29.0';
+import { definirSaldoHoje } from './guia.js?v=1.29.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.29.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.29.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.28.0';
+} from './util.js?v=1.29.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -190,6 +191,7 @@ function cartaoLembretes() {
     ${sw('treino', '🏋️ Treino', `Nos dias de treino, às ${c.treinoHora}${eu === 'b' ? ', e água 2 horas antes' : ''}`)}
     ${sw('financas', '💸 Contas e salário', 'Na véspera e no dia de cada conta, quando entra dinheiro e se o saldo for ficar negativo')}
     ${sw('agenda', '📅 Agenda', 'Os lembretes que vocês escolherem em cada evento, e quando o outro marcar algo novo')}
+    ${sw('tarefas', '✅ Tarefas', 'No horário marcado, ou às 9h para as que só têm data. Só as suas e as dos dois')}
     ${sw('mercado', '🛒 Mercado', 'Sexta para confirmar o cardápio, sábado para a lista, domingo para as marmitas')}
     ${eu === 'b' ? sw('ciclo', '🌸 Ciclo', '2 dias antes de a menstruação poder chegar') + sw('diario', '📝 Como estou', 'Todo dia às 21h30, para anotar humor e sintomas') : ''}
     <div class="linha l-2" style="margin-top:10px">
@@ -875,11 +877,11 @@ function dadosWidget() {
 function render() {
   aplicarTema();
   V.atualizarPrevisao();
-  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura, vida: VI.tela, agenda: AG.tela };
+  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura, vida: VI.tela, agenda: AG.tela, tarefas: TF.tela };
   if (!telas[aba]) aba = 'diario';
   const nova = A.versaoPronta();
   tela.innerHTML = (nova ? `<div class="cartao-atualizar"><span>🚀</span><div><b>Atualização disponível</b><small>A versão ${nova} chegou com novidades.</small></div><button class="btn pequeno" data-acao="procurar-atualizacao">Atualizar agora</button></div>` : '') + telas[aba]();
-  if (aba === 'vida') area = 'vida'; else if (aba === 'agenda') area = 'agenda'; else if (aba !== 'ajustes') { area = 'fin'; ultimaFin = aba; }
+  if (aba === 'vida') area = 'vida'; else if (aba === 'agenda') area = 'agenda'; else if (aba === 'tarefas') area = 'tarefas'; else if (aba !== 'ajustes') { area = 'fin'; ultimaFin = aba; }
   if (aba === 'agenda') requestAnimationFrame(AG.rolarParaAgora);
   animarEntrada();
   document.querySelectorAll('[data-barra]').forEach(n => { n.hidden = n.dataset.barra !== area || (n.dataset.barra === 'agenda' && (aba !== 'agenda' || AG.editandoAgora())); });
@@ -913,7 +915,7 @@ function irPara(nova) {
 
 document.querySelectorAll('.abas, .areas').forEach(n => n.addEventListener('click', ev => {
   const ar = ev.target.closest('[data-area]');
-  if (ar) { FX.aoEntrarArea(ar); if (ar.dataset.area === 'vida') VI.irSub(''); if (ar.dataset.area === 'agenda') AG.abrir(); irPara(ar.dataset.area === 'vida' ? 'vida' : ar.dataset.area === 'agenda' ? 'agenda' : ultimaFin); return; }
+  if (ar) { FX.aoEntrarArea(ar); if (ar.dataset.area === 'vida') VI.irSub(''); if (ar.dataset.area === 'agenda') AG.abrir(); if (ar.dataset.area === 'tarefas') { TF.abrir(); NV.marcar('tarefas'); } irPara(['vida', 'agenda', 'tarefas'].includes(ar.dataset.area) ? ar.dataset.area : ultimaFin); return; }
   const b = ev.target.closest('[data-aba]');
   if (!b) return;
   if (b.classList.contains('mais')) FX.tocar(b, 'fx-gira-mais', 600);
@@ -952,6 +954,8 @@ tela.addEventListener('click', async ev => {
   if (rv && R.aoClicar(rv, { render })) return;
   const ira = ev.target.closest('[data-ir-agenda]');
   if (ira) { AG.abrir('lista'); irPara('agenda'); return; }
+  const tf = ev.target.closest(TF.SELETOR);
+  if (tf && TF.aoClicar(tf, { render, aviso })) return;
   const ag = ev.target.closest(AG.SELETOR);
   if (ag && AG.aoClicar(ag, { render, aviso, irVirtual: d => { if (d === 'ciclo') { VI.irPara('ciclo', 'resumo'); irPara('vida'); } else irPara(d); } })) { if (aba !== 'agenda') irPara('agenda'); return; }
   const fe = ev.target.closest(FE.SELETOR);
@@ -1031,6 +1035,7 @@ tela.addEventListener('submit', async ev => {
   if (V.aoEnviar(f, v, { aposSalvar })) return;
   if (VI.aoEnviar(f, v, { aposSalvar })) return;
   if (AG.aoEnviar(f, v, { aposSalvar })) return;
+  if (TF.aoEnviar(f, v, { aposSalvar, render, aviso })) return;
   if (FT.aoEnviar(f, v)) return;
   if (M.aoEnviar(f, v, { aposSalvar })) return;
   if (f.id === 'formInicio') {
@@ -1098,6 +1103,7 @@ tela.addEventListener('submit', async ev => {
 
 tela.addEventListener('change', async ev => {
   if (AG.aoMudar(ev.target, { aposSalvar, aviso })) return;
+  if (TF.aoMudar(ev.target)) return;
   if (VI.aoMudar(ev.target, { render })) return;
   const lb = ev.target.dataset;
   if (ev.target.hasAttribute('data-tema-auto')) { D.salvarLocal({ temaAuto: ev.target.checked }); render(); aviso(ev.target.checked ? 'Temas das datas ligados 🗓️' : 'Temas das datas desligados'); return; }
@@ -1114,7 +1120,7 @@ tela.addEventListener('change', async ev => {
 });
 
 const mexendo = () => !!tela.querySelector('form[data-mexido]');
-tela.addEventListener('input', ev => { if (ev.target.form) ev.target.form.dataset.mexido = '1'; AG.aoDigitar(ev.target); });
+tela.addEventListener('input', ev => { if (ev.target.form) ev.target.form.dataset.mexido = '1'; AG.aoDigitar(ev.target); TF.aoDigitar(ev.target); });
 document.addEventListener('agenda:mudou', () => { if (aba === 'agenda') render(); });
 tela.addEventListener('change', ev => { if (ev.target.form) ev.target.form.dataset.mexido = '1'; }, true);
 // Quando a nuvem traz novidades, redesenha na hora (sem atrapalhar quem está digitando).
@@ -1143,6 +1149,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) A.pr
 if (S.configurado()) S.ligarAutomatico();
 L.iniciar({ aoAbrir: (dest, msg) => {
   const mapa = { evolucao: ['treino', 'evolucao'], corpo: ['treino', 'corpo'], treino: ['treino', 'planilha'], cardapio: ['alimentacao', 'cardapio'], compras: ['alimentacao', 'compras'], marmitas: ['alimentacao', 'marmitas'], ciclo: ['ciclo', 'resumo'], 'ciclo-dia': ['ciclo', 'dia'] };
+  if (dest === 'tarefas') { TF.abrir('hoje'); irPara('tarefas'); if (msg) aviso(msg); return; }
   if (dest === 'agenda') { AG.abrir('lista'); irPara('agenda'); if (msg) aviso(msg); return; }
   if (dest === 'atualizar') { A.procurar({ avisar: aviso, aplicarJa: true }); return; }
   if (mapa[dest]) { VI.irPara(...mapa[dest]); irPara('vida'); } else irPara(dest || 'diario');
@@ -1200,6 +1207,7 @@ window.caixaVoltar = () => voltar();
 function voltar() {
   if (folha.open) { folha.close(); return true; }
   if (aba === 'agenda' && AG.voltar()) { pilhaNav.pop(); render(); return true; }
+  if (aba === 'tarefas' && TF.voltar()) { render(); return true; }
   if (pilhaNav.length > 1) {
     pilhaNav.pop();
     const ant = pilhaNav[pilhaNav.length - 1];

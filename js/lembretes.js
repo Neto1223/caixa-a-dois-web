@@ -1,21 +1,22 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.28.0';
-import * as VI from './vida.js?v=1.28.0';
-import * as RPG from './rpg.js?v=1.28.0';
-import * as AG from './agenda.js?v=1.28.0';
-import { movimentos, saldoEm } from './previsao.js?v=1.28.0';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.28.0';
+import * as D from './dados.js?v=1.29.0';
+import * as VI from './vida.js?v=1.29.0';
+import * as RPG from './rpg.js?v=1.29.0';
+import * as AG from './agenda.js?v=1.29.0';
+import * as TF from './tarefas.js?v=1.29.0';
+import { movimentos, saldoEm } from './previsao.js?v=1.29.0';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.29.0';
 
-import { HORARIOS_PADRAO } from './cardapios.js?v=1.28.0';
+import { HORARIOS_PADRAO } from './cardapios.js?v=1.29.0';
 export function config() {
   const eu = D.get().local.eu || 'a';
   return {
     agua: true, aguaH1: '12:00', aguaH2: '16:30',
     refeicoes: true, horarios: HORARIOS_PADRAO[eu] || HORARIOS_PADRAO.a,
     treino: true, treinoHora: '18:00',
-    financas: true, ciclo: eu === 'b', diario: eu === 'b', mercado: true, agenda: true,
+    financas: true, ciclo: eu === 'b', diario: eu === 'b', mercado: true, agenda: true, tarefas: true,
     ...(D.get().local.lembretes || {}),
   };
 }
@@ -97,6 +98,8 @@ export function planejar(agora = new Date(), dias = 7) {
   // Agenda: eventos da família e do dono deste celular
   if (c.agenda !== false) AG.avisosDoCelular(eu, h, somaDias(h, dias + 7)).filter(x => x.at > agora).slice(0, 60).forEach((x, k) =>
     lista.push({ id: 70000 + k, title: x.title, body: x.body, schedule: { at: x.at, allowWhileIdle: true }, extra: { ir: 'agenda' }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes' }));
+  // Tarefas: no horário marcado, ou às 9h para as que só têm data
+  if (c.tarefas !== false) TF.paraLembretes(eu, dias).slice(0, 40).forEach((t, k) => add(80000 + k, t.data, t.hora || '09:00', t.hora ? '✅ Hora da tarefa' : '✅ Tarefa para hoje', t.titulo, { ir: 'tarefas' }));
   // Mercado: domingo lembra de confirmar o cardápio; sábado lembra da lista
   if (c.mercado) for (let i = 0; i < dias; i++) {
     const d = somaDias(h, i); const ds = new Date(`${d}T12:00:00`).getDay();

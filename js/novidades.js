@@ -1,5 +1,5 @@
 // Bolinhas de novidade: cada coisa nova fica marcada até ser aberta pela primeira vez (em cada celular).
-import * as D from './dados.js?v=1.28.0';
+import * as D from './dados.js?v=1.29.0';
 
 export const NOVIDADES = {
   'treino-sugestoes': 'Planilhas sugeridas com perguntas',
@@ -16,6 +16,7 @@ export const NOVIDADES = {
   'agenda': 'Agenda do casal',
   'agenda-mapa': 'Endereço abre no Google Maps ou Waze',
   'agenda-tamanho': 'Escolha o tamanho do calendário',
+  'tarefas': 'Nova aba de Tarefas',
   'vale-casa': 'Vale alimentação agora fica na Casa',
 };
 const GRUPOS = {
@@ -34,7 +35,7 @@ export function marcar(id) {
 }
 // Coloca ou tira as bolinhas dos botões fixos (barra, áreas e engrenagem)
 export function atualizarFixos() {
-  const alvos = [['[data-area="vida"]', GRUPOS.vida], ['[data-sub="treino"]', GRUPOS.treino], ['[data-sub="alimentacao"]', GRUPOS.alimentacao], ['.engrenagem', GRUPOS.ajustes], ['[data-area="agenda"]', GRUPOS.agenda]];
+  const alvos = [['[data-area="vida"]', GRUPOS.vida], ['[data-sub="treino"]', GRUPOS.treino], ['[data-sub="alimentacao"]', GRUPOS.alimentacao], ['.engrenagem', GRUPOS.ajustes], ['[data-area="agenda"]', GRUPOS.agenda], ['[data-area="tarefas"]', ['tarefas']]];
   for (const [sel, ids] of alvos) for (const el of document.querySelectorAll(sel)) {
     let dot = el.querySelector(':scope > .novo-dot');
     if (temNovo(ids) && !dot) { dot = document.createElement('b'); dot.className = 'novo-dot'; el.appendChild(dot); }
