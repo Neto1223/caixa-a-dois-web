@@ -1,12 +1,12 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.20.1';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.20.1';
-import { pascoaDe } from './festivo.js?v=1.20.1';
-import { movimentos } from './previsao.js?v=1.20.1';
-import * as VI from './vida.js?v=1.20.1';
-import * as NV from './novidades.js?v=1.20.1';
+import * as D from './dados.js?v=1.20.2';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.20.2';
+import { pascoaDe } from './festivo.js?v=1.20.2';
+import { movimentos } from './previsao.js?v=1.20.2';
+import * as VI from './vida.js?v=1.20.2';
+import * as NV from './novidades.js?v=1.20.2';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -266,7 +266,7 @@ function painelCores() {
     ${[['familia', 'Família'], ['a', D.nomeDe('a')], ['b', D.nomeDe('b')]].map(([k, t]) => `<label><input type="color" name="${k}" value="${c[k]}"> ${e(t)}</label>`).join('')}
     <button class="btn pequeno">Salvar cores</button></form>
     <div class="ag-import"><b>📱 Widget na tela inicial</b>
-      <p class="dica">No celular (app versão 1.8 ou mais nova): segure o dedo num espaço vazio da tela inicial, toque em Widgets, procure Caixa a Dois e arraste a Agenda do casal.</p></div>
+      <p class="dica">No celular (app versão 1.8 ou mais nova): segure o dedo num espaço vazio da tela inicial, toque em Widgets, procure Plano a Dois e arraste a Agenda do casal.</p></div>
     <div class="ag-import"><b>📥 Trazer eventos de outro calendário</b>
       <p class="dica">Escolha um arquivo .ics exportado do Google Agenda ou da Samsung. Eventos repetidos não entram duas vezes.</p>
       <div class="linha l-2"><div><label for="agIcsQuem">Os eventos são de</label><select id="agIcsQuem">${[['familia', 'Família'], ['a', D.nomeDe('a')], ['b', D.nomeDe('b')]].map(([k, t]) => `<option value="${k}">${e(t)}</option>`).join('')}</select></div>

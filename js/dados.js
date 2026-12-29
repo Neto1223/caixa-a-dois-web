@@ -1,5 +1,5 @@
 // Guarda tudo no aparelho (localStorage) e marca o que mudou para a sincronização enviar.
-import { uid, hojeISO } from './util.js?v=1.20.1';
+import { uid, hojeISO } from './util.js?v=1.20.2';
 
 const CHAVE = 'caixa-a-dois:v1';
 
@@ -195,7 +195,7 @@ export function exportar() {
 
 export function importar(json) {
   const d = JSON.parse(json);
-  if (!d.lancamentos || !d.cfg) throw new Error('Arquivo não parece um backup do Caixa a Dois.');
+  if (!d.lancamentos || !d.cfg) throw new Error('Arquivo não parece um backup do Plano a Dois.');
   estado.cfg = { ...estado.cfg, ...d.cfg, atualizadoEm: Date.now() };
   for (const l of Object.values(d.lancamentos)) estado.lancamentos[l.id] = { ...l, atualizadoEm: Date.now() };
   estado.vida = { ...(estado.vida || {}), ...(d.vida || {}) };

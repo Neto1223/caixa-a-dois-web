@@ -1,14 +1,14 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.20.1';
-import * as VI from './vida.js?v=1.20.1';
-import * as RPG from './rpg.js?v=1.20.1';
-import * as AG from './agenda.js?v=1.20.1';
-import { movimentos, saldoEm } from './previsao.js?v=1.20.1';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.20.1';
+import * as D from './dados.js?v=1.20.2';
+import * as VI from './vida.js?v=1.20.2';
+import * as RPG from './rpg.js?v=1.20.2';
+import * as AG from './agenda.js?v=1.20.2';
+import { movimentos, saldoEm } from './previsao.js?v=1.20.2';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.20.2';
 
-import { HORARIOS_PADRAO } from './cardapios.js?v=1.20.1';
+import { HORARIOS_PADRAO } from './cardapios.js?v=1.20.2';
 export function config() {
   const eu = D.get().local.eu || 'a';
   return {
@@ -182,7 +182,7 @@ export async function avisarJogo(aviso) {
 export async function avisarAtualizacao(versao) {
   const p = plugin(); if (!p) return;
   if ((await p.checkPermissions().catch(() => ({}))).display !== 'granted') return;
-  await p.schedule({ notifications: [{ id: 98100, title: '🚀 Atualização pronta', body: `A versão ${versao} do Caixa a Dois chegou. Toque para ver as novidades.`, schedule: { at: new Date(Date.now() + 1000) }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'atualizar' } }] }).catch(() => {});
+  await p.schedule({ notifications: [{ id: 98100, title: '🚀 Atualização pronta', body: `A versão ${versao} do Plano a Dois chegou. Toque para ver as novidades.`, schedule: { at: new Date(Date.now() + 1000) }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'atualizar' } }] }).catch(() => {});
 }
 
 // Quando o outro cria um evento na agenda, avisa neste celular

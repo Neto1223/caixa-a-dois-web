@@ -1,27 +1,27 @@
-import * as D from './dados.js?v=1.20.1';
-import * as S from './sync.js?v=1.20.1';
-import * as N from './nativo.js?v=1.20.1';
-import * as A from './atualizador.js?v=1.20.1';
-import * as G from './guia.js?v=1.20.1';
-import * as R from './reserva.js?v=1.20.1';
-import * as F from './fatura.js?v=1.20.1';
-import * as M from './metas.js?v=1.20.1';
-import * as T from './tabela.js?v=1.20.1';
-import * as J from './jornada.js?v=1.20.1';
-import * as I from './icones.js?v=1.20.1';
-import * as V from './vale.js?v=1.20.1';
-import * as VI from './vida.js?v=1.20.1';
-import * as L from './lembretes.js?v=1.20.1';
-import * as NV from './novidades.js?v=1.20.1';
-import * as FE from './festivo.js?v=1.20.1';
-import * as AG from './agenda.js?v=1.20.1';
-import { definirSaldoHoje } from './guia.js?v=1.20.1';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.20.1';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.20.1';
+import * as D from './dados.js?v=1.20.2';
+import * as S from './sync.js?v=1.20.2';
+import * as N from './nativo.js?v=1.20.2';
+import * as A from './atualizador.js?v=1.20.2';
+import * as G from './guia.js?v=1.20.2';
+import * as R from './reserva.js?v=1.20.2';
+import * as F from './fatura.js?v=1.20.2';
+import * as M from './metas.js?v=1.20.2';
+import * as T from './tabela.js?v=1.20.2';
+import * as J from './jornada.js?v=1.20.2';
+import * as I from './icones.js?v=1.20.2';
+import * as V from './vale.js?v=1.20.2';
+import * as VI from './vida.js?v=1.20.2';
+import * as L from './lembretes.js?v=1.20.2';
+import * as NV from './novidades.js?v=1.20.2';
+import * as FE from './festivo.js?v=1.20.2';
+import * as AG from './agenda.js?v=1.20.2';
+import { definirSaldoHoje } from './guia.js?v=1.20.2';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.20.2';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.20.2';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.20.1';
+} from './util.js?v=1.20.2';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -110,7 +110,7 @@ function telaDiario() {
   ${festivoTopo()}
   <div class="ola">
     <p>${maiuscula(dataLonga)}</p>
-    <h1>${nome ? `Oi, ${e(nome)}! 👋` : 'Caixa a Dois'}</h1>
+    <h1>${nome ? `Oi, ${e(nome)}! 👋` : 'Plano a Dois'}</h1>
   </div>
 
   ${!st.local.configurado ? telaBoasVindas() : `
@@ -692,9 +692,9 @@ async function atualizarStatusLeitura() {
     el.innerHTML = `<span class="status pos">Ligado</span><br>Quando o banco avisar uma compra ou um Pix, aparece no Diário para você confirmar.
       <div class="btns" style="margin-top:8px"><button class="btn pequeno escuro" data-acao="bateria">Evitar que o celular desligue a leitura</button></div>`;
   } else {
-    el.innerHTML = `<span class="status neg">Desligado</span><br>Toque no botão, procure “Caixa a Dois” e ative.
+    el.innerHTML = `<span class="status neg">Desligado</span><br>Toque no botão, procure “Plano a Dois” e ative.
       <div class="btns" style="margin-top:8px"><button class="btn pequeno" data-acao="permissao">Ativar leitura</button></div>
-      <p class="dica">Se o Android disser que é uma “configuração restrita”: vá em Configurações › Aplicativos › Caixa a Dois, toque nos três pontinhos no alto e escolha “Permitir configurações restritas”. Depois tente de novo.</p>`;
+      <p class="dica">Se o Android disser que é uma “configuração restrita”: vá em Configurações › Aplicativos › Plano a Dois, toque nos três pontinhos no alto e escolha “Permitir configurações restritas”. Depois tente de novo.</p>`;
   }
 }
 
@@ -981,7 +981,7 @@ tela.addEventListener('click', async ev => {
       else if (r.estado === 'navegador') aviso('Atualização automática só no app instalado');
       else if (r.estado === 'erro' || r.estado === 'sem-manifesto') { aviso('Não consegui atualizar agora'); const el = document.getElementById('erroAtualizacao'); if (el) el.textContent = `Motivo: ${r.erro || 'desconhecido'}`; }
     }
-    else if (a === 'lemb-permitir') { aviso((await L.pedirPermissao()) ? 'Lembretes ligados 🔔' : 'O Android não deixou. Libere em Ajustes do celular › Apps › Caixa a Dois › Notificações.'); }
+    else if (a === 'lemb-permitir') { aviso((await L.pedirPermissao()) ? 'Lembretes ligados 🔔' : 'O Android não deixou. Libere em Ajustes do celular › Apps › Plano a Dois › Notificações.'); }
     else if (a === 'lemb-testar') { if (await L.pedirPermissao()) { await L.testar(); aviso('Chega em 3 segundos'); } }
     else if (a === 'abrir-guia') { D.salvarLocal({ guiaFechado: false }); irPara('guia'); }
     else if (a === 'exportar') {

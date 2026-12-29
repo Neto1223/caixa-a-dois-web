@@ -1,10 +1,10 @@
 // Passo a passo para montar a vida financeira do zero, e dicas rápidas em cada tela.
 // Cada passo se marca como feito sozinho, olhando o que já foi cadastrado.
-import * as D from './dados.js?v=1.20.1';
-import * as N from './nativo.js?v=1.20.1';
-import * as S from './sync.js?v=1.20.1';
-import { movimentos } from './previsao.js?v=1.20.1';
-import { hojeISO, reais, paraCentavos, somaDias, somaMeses, partes, iso, diasNoMes, escapar as e } from './util.js?v=1.20.1';
+import * as D from './dados.js?v=1.20.2';
+import * as N from './nativo.js?v=1.20.2';
+import * as S from './sync.js?v=1.20.2';
+import { movimentos } from './previsao.js?v=1.20.2';
+import { hojeISO, reais, paraCentavos, somaDias, somaMeses, partes, iso, diasNoMes, escapar as e } from './util.js?v=1.20.2';
 
 // ---------- saldo "agora" ----------
 // Vale para o fim de ontem menos o que já está anotado hoje, para o que for anotado hoje entrar certo.
@@ -176,9 +176,9 @@ function corpo(p) {
     }
     case 'nubank':
       return N.ehApp()
-        ? `<p class="sub">Toque no botão, procure "Caixa a Dois" na lista e ative.</p>
+        ? `<p class="sub">Toque no botão, procure "Plano a Dois" na lista e ative.</p>
            <div class="btns" style="margin-top:8px"><button class="btn" data-guia-acao="permissao">Ativar leitura</button></div>
-           <p class="dica">Se o Android falar em "configuração restrita": Configurações › Aplicativos › Caixa a Dois › três pontinhos › "Permitir configurações restritas". Depois tente de novo.</p>`
+           <p class="dica">Se o Android falar em "configuração restrita": Configurações › Aplicativos › Plano a Dois › três pontinhos › "Permitir configurações restritas". Depois tente de novo.</p>`
         : `<p class="sub">Isso só funciona no app instalado no Android. No computador, pode pular este passo.</p>`;
     case 'casal':
       return S.configurado()
