@@ -6,9 +6,9 @@
 //  Super Productivity: matriz de Eisenhower (urgente x importante) e a visão de "Hoje".
 //  Vikunja: listas por etiqueta e prioridades.
 //  Tasks.org: lembrete no horário e tarefas recorrentes simples.
-import * as D from './dados.js?v=1.34.1';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.34.1';
-import * as NV from './novidades.js?v=1.34.1';
+import * as D from './dados.js?v=1.34.2';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.34.2';
+import * as NV from './novidades.js?v=1.34.2';
 
 const tarefas = () => D.vidaItens().filter(v => v.tipo === 'tarefa');
 const eu = () => D.get().local.eu || 'a';
@@ -318,8 +318,6 @@ function vistaHoje() {
   const vazio = !atras.length && !hoje.length;
   return `${vazio ? `<section class="cartao tf-vazio"><span>🎉</span><b>Nada para hoje</b><small>Escreva uma tarefa acima, do jeito que você falaria: "pagar a luz dia 10 !1".</small></section>` : ''}
     ${bloco('⚠️ Atrasadas', atras)}${bloco('☀️ Hoje', hoje)}${bloco('📥 Sem data', semData, l.filter(t => !t.data).length > 5 ? '<button class="chip" data-tf-vista="listas">ver todas</button>' : '')}
-    ${(() => { let evs = []; try { evs = agendaDoDia(h).filter(o => !o.virtual || o.virtual === 'feriado'); } catch { /* sem agenda */ }
-      return evs.length ? `<section class="cartao tf-grupo"><h3>📅 Na agenda hoje <small>${evs.length}</small><button class="chip" data-ir-agenda>abrir agenda</button></h3><ul class="tf-agenda">${evs.map(o => `<li><button ${o.virtual ? 'data-ir-agenda' : `data-ag-ver="${e(o.id)}" data-ag-data="${o.data}"`} style="--c:${o.cor}"><span>${e(o.ev.emoji || '📅')}</span><b>${e(o.ev.titulo || '')}</b><small>${o.ev.diaTodo ? 'dia inteiro' : e(o.ev.ini || '')}</small></button></li>`).join('')}</ul></section>` : ''; })()}
     <section class="cartao tf-placar"><h3>🏆 Placar da semana</h3><div>${['a', 'b'].map(q => `<div><i style="background:${corQuem(q)}"></i><span>${e(D.nomeDe(q))}</span><b>${pl[q]}</b></div>`).join('')}</div><small>Tarefas concluídas desde segunda.</small></section>`;
 }
 function vistaProximas() {
