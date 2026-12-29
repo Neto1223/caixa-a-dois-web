@@ -1050,3 +1050,11 @@ button.ag-chip { border-top: none; border-right: none; border-bottom: none; widt
 .ag-import .dica { margin: 4px 0 6px; }
 .ag-end { position: relative; }
 .ag-end .novo-dot { position: absolute; top: 8px; right: 8px; }
+
+/* Cards de tema nunca passam da largura da tela */
+.temas-festivos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tema-card { min-width: 0; overflow: hidden; overflow-wrap: anywhere; }
+.tema-card .ate { font-size: 11px; font-style: normal; opacity: .85; }
+/* Arrastar a tela não puxa nem estica o app (a barra de baixo fica no lugar) */
+html, body { overscroll-behavior: none; }
+html { overflow-x: hidden; }

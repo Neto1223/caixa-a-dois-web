@@ -54,3 +54,10 @@ export async function definirBancos(pacotes) {
   if (!p?.definirBancos) return;
   try { await p.definirBancos({ bancos: pacotes }); } catch { /* APK antigo sem esse recurso */ }
 }
+
+// Widget da agenda: manda os próximos eventos para a tela inicial do celular
+export async function salvarWidget(eventos) {
+  const p = plugin();
+  if (!p?.salvarWidget) return;
+  try { await p.salvarWidget({ eventos: JSON.stringify(eventos) }); } catch { /* APK antigo sem widget */ }
+}

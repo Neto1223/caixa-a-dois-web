@@ -1,12 +1,12 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.20.0';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.20.0';
-import { pascoaDe } from './festivo.js?v=1.20.0';
-import { movimentos } from './previsao.js?v=1.20.0';
-import * as VI from './vida.js?v=1.20.0';
-import * as NV from './novidades.js?v=1.20.0';
+import * as D from './dados.js?v=1.20.1';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.20.1';
+import { pascoaDe } from './festivo.js?v=1.20.1';
+import { movimentos } from './previsao.js?v=1.20.1';
+import * as VI from './vida.js?v=1.20.1';
+import * as NV from './novidades.js?v=1.20.1';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -99,6 +99,15 @@ export function abrir(v) {
   detalhe = null; escolhendoMapa = false; apagando = false;
   if (v === 'novo') { editando = 'novo'; novoEm = { data: foco }; return; }
   editando = null; if (v) setVista(v);
+}
+// Usado pelo widget: abre direto um evento
+export function abrirEvento(id, data) { editando = null; escolhendoMapa = false; apagando = false; detalhe = { id, data }; foco = data || foco; }
+// Próximos eventos para o widget da tela inicial (14 dias, já com a cor de quem é)
+export function paraWidget() {
+  const h = hojeISO();
+  return ocorrencias(h, somaDias(h, 14), { todos: true }).filter(o => !o.virtual || o.virtual === 'feriado').slice(0, 20).map(o => ({
+    id: o.id || '', data: o.data, fimData: o.fim, diaTodo: !!o.ev.diaTodo, ini: o.ev.ini || '', fim: o.ev.fim || '',
+    titulo: o.ev.titulo || '', emoji: o.ev.emoji || '📅', local: o.ev.local || '', cor: o.cor }));
 }
 export const estadoNav = () => `${vistaAtual()}|${editando || ''}|${detalhe ? detalhe.id + '@' + detalhe.data : ''}`;
 export function restaurarNav(s) {
@@ -256,6 +265,8 @@ function painelCores() {
     <form class="ag-cores" id="formAgCores"><b>🎨 Cor de cada um</b>
     ${[['familia', 'Família'], ['a', D.nomeDe('a')], ['b', D.nomeDe('b')]].map(([k, t]) => `<label><input type="color" name="${k}" value="${c[k]}"> ${e(t)}</label>`).join('')}
     <button class="btn pequeno">Salvar cores</button></form>
+    <div class="ag-import"><b>📱 Widget na tela inicial</b>
+      <p class="dica">No celular (app versão 1.8 ou mais nova): segure o dedo num espaço vazio da tela inicial, toque em Widgets, procure Caixa a Dois e arraste a Agenda do casal.</p></div>
     <div class="ag-import"><b>📥 Trazer eventos de outro calendário</b>
       <p class="dica">Escolha um arquivo .ics exportado do Google Agenda ou da Samsung. Eventos repetidos não entram duas vezes.</p>
       <div class="linha l-2"><div><label for="agIcsQuem">Os eventos são de</label><select id="agIcsQuem">${[['familia', 'Família'], ['a', D.nomeDe('a')], ['b', D.nomeDe('b')]].map(([k, t]) => `<option value="${k}">${e(t)}</option>`).join('')}</select></div>
