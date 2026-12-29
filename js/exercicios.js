@@ -4,7 +4,7 @@
 // domínio público, mas o autor avisa que as imagens vieram de outro projeto e não garante que sejam
 // livres. Por isso elas não são copiadas para o app: são carregadas do GitHub só na hora de mostrar,
 // para uso pessoal do casal.
-import { escapar as e } from './util.js?v=1.19.2';
+import { escapar as e } from './util.js?v=1.20.0';
 
 const BASE_IMG = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 

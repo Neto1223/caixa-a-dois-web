@@ -1,7 +1,7 @@
 // Temas festivos: Natal (neve e luzinhas) e Advento (coroa com velas, estrela e calendário com versículos).
 // Só aparência: funciona no app instalado e no PC sem baixar nada.
-import * as D from './dados.js?v=1.19.2';
-import { hojeISO, somaDias, escapar as e } from './util.js?v=1.19.2';
+import * as D from './dados.js?v=1.20.0';
+import { hojeISO, somaDias, escapar as e } from './util.js?v=1.20.0';
 
 export const FESTIVOS = ['natal', 'advento', 'anonovo', 'carnaval', 'pascoa', 'namorados', 'junina', 'neon', 'magia', 'herois'];
 export const ehFestivo = t => FESTIVOS.includes(t);
@@ -16,7 +16,7 @@ export const ESCOLHA = [
 export const TODOS = [['claro', '☀️', 'Claro'], ['escuro', '🌙', 'Escuro'], ['neon', '🌆', 'Noite neon'], ['magia', '🏰', 'Escola de magia'], ['herois', '🛡️', 'Heróis'], ['anonovo', '🎆', 'Ano Novo'], ['carnaval', '🎭', 'Carnaval'], ['pascoa', '✝️', 'Páscoa'], ['namorados', '💘', 'Namorados'], ['junina', '🌽', 'Festa Junina'], ['advento', '🕯️', 'Advento'], ['natal', '🎄', 'Natal']];
 export const disponivel = id => { const t = ESCOLHA.find(x => x[0] === id); return !t || hojeISO() <= t[4]; };
 // Datas comemorativas: ligam sozinhas e voltam ao tema de vocês quando passam
-function pascoaDe(ano) { // algoritmo de Meeus/Jones/Butcher
+export function pascoaDe(ano) { // algoritmo de Meeus/Jones/Butcher
   const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e2 = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
   const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e2 + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
   const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;

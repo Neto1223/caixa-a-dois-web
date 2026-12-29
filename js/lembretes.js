@@ -1,20 +1,21 @@
 // Lembretes: notificações do próprio celular (não precisam de internet).
 // Cada celular avisa só o dono dele (local.eu): água, refeições do cardápio, treino, contas, ciclo e mercado.
 // O app reagenda os próximos 7 dias sempre que abre ou quando algo muda.
-import * as D from './dados.js?v=1.19.2';
-import * as VI from './vida.js?v=1.19.2';
-import * as RPG from './rpg.js?v=1.19.2';
-import { movimentos, saldoEm } from './previsao.js?v=1.19.2';
-import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.19.2';
+import * as D from './dados.js?v=1.20.0';
+import * as VI from './vida.js?v=1.20.0';
+import * as RPG from './rpg.js?v=1.20.0';
+import * as AG from './agenda.js?v=1.20.0';
+import { movimentos, saldoEm } from './previsao.js?v=1.20.0';
+import { hojeISO, somaDias, reais, dataCurta } from './util.js?v=1.20.0';
 
-import { HORARIOS_PADRAO } from './cardapios.js?v=1.19.2';
+import { HORARIOS_PADRAO } from './cardapios.js?v=1.20.0';
 export function config() {
   const eu = D.get().local.eu || 'a';
   return {
     agua: true, aguaDe: '08:00', aguaAte: '20:00', aguaCada: 2,
     refeicoes: true, horarios: HORARIOS_PADRAO[eu] || HORARIOS_PADRAO.a,
     treino: true, treinoHora: '18:00',
-    financas: true, ciclo: eu === 'b', diario: eu === 'b', mercado: true,
+    financas: true, ciclo: eu === 'b', diario: eu === 'b', mercado: true, agenda: true,
     ...(D.get().local.lembretes || {}),
   };
 }
@@ -97,6 +98,9 @@ export function planejar(agora = new Date(), dias = 7) {
       if (dia >= h) add(51000, dia, '09:00', '🌸 Menstruação pode chegar', cc.irregular ? `Pelo histórico, a partir de ${dataCurta(alvo)}. Bom ter absorvente na bolsa.` : `Previsão para ${dataCurta(alvo)}.`, { ir: 'ciclo' });
     }
   }
+  // Agenda: eventos da família e do dono deste celular
+  if (c.agenda !== false) AG.avisosDoCelular(eu, h, somaDias(h, dias + 7)).filter(x => x.at > agora).slice(0, 60).forEach((x, k) =>
+    lista.push({ id: 70000 + k, title: x.title, body: x.body, schedule: { at: x.at, allowWhileIdle: true }, extra: { ir: 'agenda' }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes' }));
   // Mercado: domingo lembra de confirmar o cardápio; sábado lembra da lista
   if (c.mercado) for (let i = 0; i < dias; i++) {
     const d = somaDias(h, i); const ds = new Date(`${d}T12:00:00`).getDay();
@@ -179,4 +183,18 @@ export async function avisarAtualizacao(versao) {
   const p = plugin(); if (!p) return;
   if ((await p.checkPermissions().catch(() => ({}))).display !== 'granted') return;
   await p.schedule({ notifications: [{ id: 98100, title: '🚀 Atualização pronta', body: `A versão ${versao} do Caixa a Dois chegou. Toque para ver as novidades.`, schedule: { at: new Date(Date.now() + 1000) }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'atualizar' } }] }).catch(() => {});
+}
+
+// Quando o outro cria um evento na agenda, avisa neste celular
+export async function avisarAgenda(aviso) {
+  const st = D.get(); const eu = st.local.eu || 'a';
+  if (st.local.agendaVistoEm === undefined) { D.salvarLocal({ agendaVistoEm: Date.now() }); return; }
+  const novos = AG.novosDoOutro(eu, st.local.agendaVistoEm);
+  if (!novos.length) return;
+  D.salvarLocal({ agendaVistoEm: novos[0].criadoEm });
+  const ev = novos[0]; const quem = D.nomeDe(ev.criadoPor);
+  const title = `📅 ${quem} marcou na agenda`, body = `${ev.emoji || ''} ${ev.titulo}${novos.length > 1 ? ` e mais ${novos.length - 1}` : ''}`;
+  const p = plugin(); const pode = p && (await p.checkPermissions().catch(() => ({}))).display === 'granted';
+  if (pode) p.schedule({ notifications: [{ id: 98200, title, body, schedule: { at: new Date(Date.now() + 1000) }, smallIcon: 'ic_stat_caixa', iconColor: '#8FB61F', channelId: 'lembretes', extra: { ir: 'agenda' } }] }).catch(() => {});
+  else aviso?.(`${title}: ${body}`);
 }

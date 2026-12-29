@@ -1,26 +1,27 @@
-import * as D from './dados.js?v=1.19.2';
-import * as S from './sync.js?v=1.19.2';
-import * as N from './nativo.js?v=1.19.2';
-import * as A from './atualizador.js?v=1.19.2';
-import * as G from './guia.js?v=1.19.2';
-import * as R from './reserva.js?v=1.19.2';
-import * as F from './fatura.js?v=1.19.2';
-import * as M from './metas.js?v=1.19.2';
-import * as T from './tabela.js?v=1.19.2';
-import * as J from './jornada.js?v=1.19.2';
-import * as I from './icones.js?v=1.19.2';
-import * as V from './vale.js?v=1.19.2';
-import * as VI from './vida.js?v=1.19.2';
-import * as L from './lembretes.js?v=1.19.2';
-import * as NV from './novidades.js?v=1.19.2';
-import * as FE from './festivo.js?v=1.19.2';
-import { definirSaldoHoje } from './guia.js?v=1.19.2';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.19.2';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.19.2';
+import * as D from './dados.js?v=1.20.0';
+import * as S from './sync.js?v=1.20.0';
+import * as N from './nativo.js?v=1.20.0';
+import * as A from './atualizador.js?v=1.20.0';
+import * as G from './guia.js?v=1.20.0';
+import * as R from './reserva.js?v=1.20.0';
+import * as F from './fatura.js?v=1.20.0';
+import * as M from './metas.js?v=1.20.0';
+import * as T from './tabela.js?v=1.20.0';
+import * as J from './jornada.js?v=1.20.0';
+import * as I from './icones.js?v=1.20.0';
+import * as V from './vale.js?v=1.20.0';
+import * as VI from './vida.js?v=1.20.0';
+import * as L from './lembretes.js?v=1.20.0';
+import * as NV from './novidades.js?v=1.20.0';
+import * as FE from './festivo.js?v=1.20.0';
+import * as AG from './agenda.js?v=1.20.0';
+import { definirSaldoHoje } from './guia.js?v=1.20.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.20.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.20.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.19.2';
+} from './util.js?v=1.20.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -187,6 +188,7 @@ function cartaoLembretes() {
     ${sw('refeicoes', '🍽️ Refeições do cardápio', 'Na hora de cada refeição, com o que tem no cardápio da semana')}
     ${sw('treino', '🏋️ Treino', `Nos dias de treino, às ${c.treinoHora}${eu === 'b' ? ', e água 2 horas antes' : ''}`)}
     ${sw('financas', '💸 Contas e salário', 'Na véspera e no dia de cada conta, quando entra dinheiro e se o saldo for ficar negativo')}
+    ${sw('agenda', '📅 Agenda', 'Os lembretes que vocês escolherem em cada evento, e quando o outro marcar algo novo')}
     ${sw('mercado', '🛒 Mercado', 'Sexta para confirmar o cardápio, sábado para a lista, domingo para as marmitas')}
     ${eu === 'b' ? sw('ciclo', '🌸 Ciclo', '2 dias antes de a menstruação poder chegar') + sw('diario', '📝 Como estou', 'Todo dia às 21h30, para anotar humor e sintomas') : ''}
     <div class="linha l-2" style="margin-top:10px">
@@ -849,23 +851,24 @@ function aplicarTema() {
 function render() {
   aplicarTema();
   V.atualizarPrevisao();
-  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura, vida: VI.tela };
+  const telas = { diario: telaDiario, horizonte: telaHorizonte, mes: telaMes, simular: telaSimular, ajustes: telaCasa, guia: G.telaGuia, fatura: F.telaFatura, vida: VI.tela, agenda: AG.tela };
   if (!telas[aba]) aba = 'diario';
   const nova = A.versaoPronta();
   tela.innerHTML = (nova ? `<div class="cartao-atualizar"><span>🚀</span><div><b>Atualização disponível</b><small>A versão ${nova} chegou com novidades.</small></div><button class="btn pequeno" data-acao="procurar-atualizacao">Atualizar agora</button></div>` : '') + telas[aba]();
-  if (aba === 'vida') area = 'vida'; else if (aba !== 'ajustes') { area = 'fin'; ultimaFin = aba; }
+  if (aba === 'vida') area = 'vida'; else if (aba === 'agenda') area = 'agenda'; else if (aba !== 'ajustes') { area = 'fin'; ultimaFin = aba; }
+  if (aba === 'agenda') requestAnimationFrame(AG.rolarParaAgora);
   document.querySelectorAll('[data-barra]').forEach(n => { n.hidden = n.dataset.barra !== area; });
   document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('ativa', b.dataset.area === area && aba !== 'ajustes'));
   document.querySelector('.engrenagem').classList.toggle('ativa', aba === 'ajustes');
   lembrarNav();
-  document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba && (aba !== 'vida' || b.dataset.sub === VI.subAtual())));
+  document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba && (aba !== 'vida' || b.dataset.sub === VI.subAtual()) && (aba !== 'agenda' || b.dataset.agv === AG.vistaAtual())));
   const n = D.get().local.caixaEntrada.length;
   const selo = document.getElementById('seloCaixa');
   selo.hidden = !n; selo.textContent = n;
   if (aba === 'ajustes' && secCasa === 'lembretes') NV.marcar('lembretes');
   if (aba === 'ajustes' && secCasa === 'aparencia') { NV.marcar('temas'); NV.marcar('temas-teste'); }
   NV.atualizarFixos();
-  clearTimeout(render.lemb); render.lemb = setTimeout(() => { L.agendar().catch(() => {}); L.avisarJogo(aviso).catch(() => {}); }, 4000);
+  clearTimeout(render.lemb); render.lemb = setTimeout(() => { L.agendar().catch(() => {}); L.avisarJogo(aviso).catch(() => {}); L.avisarAgenda(aviso).catch(() => {}); }, 4000);
   if (aba === 'horizonte') ligarGrafico();
   if (aba === 'ajustes') atualizarStatusLeitura();
   const rep = document.getElementById('nRep');
@@ -883,11 +886,12 @@ function irPara(nova) {
 
 document.querySelectorAll('.abas, .areas').forEach(n => n.addEventListener('click', ev => {
   const ar = ev.target.closest('[data-area]');
-  if (ar) { if (ar.dataset.area === 'vida') VI.irSub(''); irPara(ar.dataset.area === 'vida' ? 'vida' : ultimaFin); return; }
+  if (ar) { if (ar.dataset.area === 'vida') VI.irSub(''); if (ar.dataset.area === 'agenda') AG.abrir(); irPara(ar.dataset.area === 'vida' ? 'vida' : ar.dataset.area === 'agenda' ? 'agenda' : ultimaFin); return; }
   const b = ev.target.closest('[data-aba]');
   if (!b) return;
   if (b.dataset.aba === 'novo') { abrirAnotar('saida'); return; }
   if (b.dataset.sub !== undefined) VI.irSub(b.dataset.sub);
+  if (b.dataset.agv) AG.abrir(b.dataset.agv);
   if (b.dataset.aba === 'ajustes') secCasa = '';
   irPara(b.dataset.aba);
 }));
@@ -917,6 +921,10 @@ tela.addEventListener('click', async ev => {
   if (md) { D.salvarLocal({ modoPrevisao: md.dataset.modo }); render(); return; }
   const rv = ev.target.closest('[data-reserva]');
   if (rv && R.aoClicar(rv, { render })) return;
+  const ira = ev.target.closest('[data-ir-agenda]');
+  if (ira) { AG.abrir('lista'); irPara('agenda'); return; }
+  const ag = ev.target.closest(AG.SELETOR);
+  if (ag && AG.aoClicar(ag, { render, aviso, irVirtual: d => { if (d === 'ciclo') { VI.irPara('ciclo', 'resumo'); irPara('vida'); } else irPara(d); } })) { if (aba !== 'agenda') irPara('agenda'); return; }
   const fe = ev.target.closest(FE.SELETOR);
   if (fe && FE.aoClicar(fe, { render })) return;
   const vi = ev.target.closest(VI.SELETOR);
@@ -993,6 +1001,7 @@ tela.addEventListener('submit', async ev => {
   if (R.aoEnviar(f, v, { aposSalvar, aviso })) return;
   if (V.aoEnviar(f, v, { aposSalvar })) return;
   if (VI.aoEnviar(f, v, { aposSalvar })) return;
+  if (AG.aoEnviar(f, v, { aposSalvar })) return;
   if (FT.aoEnviar(f, v)) return;
   if (M.aoEnviar(f, v, { aposSalvar })) return;
   if (f.id === 'formInicio') {
@@ -1059,6 +1068,7 @@ tela.addEventListener('submit', async ev => {
 });
 
 tela.addEventListener('change', async ev => {
+  if (AG.aoMudar(ev.target, { aposSalvar, aviso })) return;
   if (VI.aoMudar(ev.target)) return;
   const lb = ev.target.dataset;
   if (ev.target.hasAttribute('data-tema-auto')) { D.salvarLocal({ temaAuto: ev.target.checked }); render(); aviso(ev.target.checked ? 'Temas das datas ligados 🗓️' : 'Temas das datas desligados'); return; }
@@ -1075,7 +1085,8 @@ tela.addEventListener('change', async ev => {
 });
 
 const mexendo = () => !!tela.querySelector('form[data-mexido]');
-tela.addEventListener('input', ev => { if (ev.target.form) ev.target.form.dataset.mexido = '1'; });
+tela.addEventListener('input', ev => { if (ev.target.form) ev.target.form.dataset.mexido = '1'; AG.aoDigitar(ev.target); });
+document.addEventListener('agenda:mudou', () => { if (aba === 'agenda') render(); });
 tela.addEventListener('change', ev => { if (ev.target.form) ev.target.form.dataset.mexido = '1'; }, true);
 // Quando a nuvem traz novidades, redesenha na hora (sem atrapalhar quem está digitando).
 window.addEventListener('caixa:sincronizou', () => {
@@ -1103,6 +1114,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) A.pr
 if (S.configurado()) S.ligarAutomatico();
 L.iniciar({ aoAbrir: (dest, msg) => {
   const mapa = { evolucao: ['treino', 'evolucao'], corpo: ['treino', 'corpo'], treino: ['treino', 'planilha'], cardapio: ['alimentacao', 'cardapio'], compras: ['alimentacao', 'compras'], marmitas: ['alimentacao', 'marmitas'], ciclo: ['ciclo', 'resumo'], 'ciclo-dia': ['ciclo', 'dia'] };
+  if (dest === 'agenda') { AG.abrir('lista'); irPara('agenda'); if (msg) aviso(msg); return; }
   if (dest === 'atualizar') { A.procurar({ avisar: aviso, aplicarJa: true }); return; }
   if (mapa[dest]) { VI.irPara(...mapa[dest]); irPara('vida'); } else irPara(dest || 'diario');
   if (msg) aviso(msg);
@@ -1150,19 +1162,20 @@ setInterval(() => { if (S.configurado()) { const a = document.activeElement; if 
 // Gesto/botão de voltar do Android: volta para a tela anterior do app em vez de sair
 function lembrarNav() {
   if (restaurando) return;
-  const at = { aba, sub: VI.subAtual(), int: VI.internaAtual(), sc: aba === 'ajustes' ? secCasa : '' };
+  const at = { aba, sub: VI.subAtual(), int: VI.internaAtual(), sc: aba === 'ajustes' ? secCasa : '', ag: aba === 'agenda' ? AG.estadoNav() : '' };
   const ult = pilhaNav[pilhaNav.length - 1];
-  if (ult && ult.aba === at.aba && ult.sub === at.sub && ult.int === at.int && ult.sc === at.sc) return;
+  if (ult && ult.aba === at.aba && ult.sub === at.sub && ult.int === at.int && ult.sc === at.sc && ult.ag === at.ag) return;
   pilhaNav.push(at); if (pilhaNav.length > 60) pilhaNav.shift();
 }
 window.caixaVoltar = () => voltar();
 function voltar() {
   if (folha.open) { folha.close(); return true; }
+  if (aba === 'agenda' && AG.voltar()) { pilhaNav.pop(); render(); return true; }
   if (pilhaNav.length > 1) {
     pilhaNav.pop();
     const ant = pilhaNav[pilhaNav.length - 1];
     restaurando = true;
-    try { aba = ant.aba; secCasa = ant.sc || ''; VI.irPara(ant.sub, ant.int); history.replaceState(null, '', `#${aba}`); window.scrollTo(0, 0); render(); } finally { restaurando = false; }
+    try { aba = ant.aba; secCasa = ant.sc || ''; if (ant.aba === 'agenda') AG.restaurarNav(ant.ag); VI.irPara(ant.sub, ant.int); history.replaceState(null, '', `#${aba}`); window.scrollTo(0, 0); render(); } finally { restaurando = false; }
     return true;
   }
   if (aba !== 'diario') { pilhaNav.length = 0; irPara('diario'); return true; }
