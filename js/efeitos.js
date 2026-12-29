@@ -32,11 +32,14 @@ export function tocar(el, classe, ms = 900) {
 }
 
 // Cada área com o seu jeitinho
+export let arrastandoAba = false;
+export const definirArrasto = v => { arrastandoAba = v; };
 export function aoEntrarArea(btn) {
   const a = btn?.dataset?.area;
-  if (a === 'vida') { tocar(btn, 'fx-bate'); particulas(btn, ['💚', '💗', '🤍'], { modo: 'sobe', qtd: 6 }); }
-  else if (a === 'fin') { tocar(btn, 'fx-moeda'); particulas(btn, ['🪙', '💵', '🪙'], { modo: 'cai', qtd: 7 }); }
-  else if (a === 'agenda') { tocar(btn, 'fx-folha'); particulas(btn, ['📅', '🗓️', '✨'], { modo: 'sobe', qtd: 6 }); }
+  if (arrastandoAba) return; // durante o arrasto entre abas, só anima quando o dedo solta
+  if (a === 'vida') { tocar(btn, 'fx-bate'); particulas(btn, ['💚', '💗', '🤍'], { modo: 'estoura', qtd: 7 }); }
+  else if (a === 'fin') { tocar(btn, 'fx-moeda'); particulas(btn, ['🪙', '💵', '🪙'], { modo: 'estoura', qtd: 7 }); }
+  else if (a === 'agenda') { tocar(btn, 'fx-folha'); particulas(btn, ['📅', '🗓️', '✨'], { modo: 'estoura', qtd: 7 }); }
   else if (a === 'tarefas') { tocar(btn, 'fx-marca', 900); particulas(btn, ['✅', '✔️', '⭐'], { modo: 'estoura', qtd: 7 }); }
 }
 

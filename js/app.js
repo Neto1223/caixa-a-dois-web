@@ -1,30 +1,30 @@
-import * as D from './dados.js?v=1.33.0';
-import * as S from './sync.js?v=1.33.0';
-import * as N from './nativo.js?v=1.33.0';
-import * as A from './atualizador.js?v=1.33.0';
-import * as G from './guia.js?v=1.33.0';
-import * as R from './reserva.js?v=1.33.0';
-import * as F from './fatura.js?v=1.33.0';
-import * as M from './metas.js?v=1.33.0';
-import * as T from './tabela.js?v=1.33.0';
-import * as J from './jornada.js?v=1.33.0';
-import * as I from './icones.js?v=1.33.0';
-import * as V from './vale.js?v=1.33.0';
-import * as VI from './vida.js?v=1.33.0';
-import * as L from './lembretes.js?v=1.33.0';
-import * as NV from './novidades.js?v=1.33.0';
-import * as FX from './efeitos.js?v=1.33.0';
-import * as FE from './festivo.js?v=1.33.0';
-import * as AG from './agenda.js?v=1.33.0';
-import * as TF from './tarefas.js?v=1.33.0';
+import * as D from './dados.js?v=1.34.0';
+import * as S from './sync.js?v=1.34.0';
+import * as N from './nativo.js?v=1.34.0';
+import * as A from './atualizador.js?v=1.34.0';
+import * as G from './guia.js?v=1.34.0';
+import * as R from './reserva.js?v=1.34.0';
+import * as F from './fatura.js?v=1.34.0';
+import * as M from './metas.js?v=1.34.0';
+import * as T from './tabela.js?v=1.34.0';
+import * as J from './jornada.js?v=1.34.0';
+import * as I from './icones.js?v=1.34.0';
+import * as V from './vale.js?v=1.34.0';
+import * as VI from './vida.js?v=1.34.0';
+import * as L from './lembretes.js?v=1.34.0';
+import * as NV from './novidades.js?v=1.34.0';
+import * as FX from './efeitos.js?v=1.34.0';
+import * as FE from './festivo.js?v=1.34.0';
+import * as AG from './agenda.js?v=1.34.0';
+import * as TF from './tarefas.js?v=1.34.0';
 TF.definirAgenda(d => AG.ocorrencias(d, d));
-import { definirSaldoHoje } from './guia.js?v=1.33.0';
-import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.33.0';
-import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.33.0';
+import { definirSaldoHoje } from './guia.js?v=1.34.0';
+import { lerNotificacao, BANCOS, NOMES_MEIO } from './leitor.js?v=1.34.0';
+import { indicadores, movimentos, resumoMes, simularCompra, serie, saldoEm } from './previsao.js?v=1.34.0';
 import {
   hojeISO, reais, paraCentavos, dataCurta, dataBR, mesAno, mesLongo, somaDias, somaMeses,
   fimDoMes, inicioDoMes, escapar as e, partes,
-} from './util.js?v=1.33.0';
+} from './util.js?v=1.34.0';
 
 const tela = document.getElementById('tela');
 const folha = document.getElementById('folha');
@@ -1162,6 +1162,38 @@ window.addEventListener('caixa:sincronizou', () => {
   if (folha.open || mexendo()) return;
   render();
 });
+
+// ---------- Arrastar o dedo entre as abas (como na barra nova do iPhone) ----------
+// Segure numa aba e deslize: a aba embaixo do dedo vai sendo aberta na hora.
+function ligarArrasto(barra, seletor) {
+  let ativo = false, inicio = null, ultimo = null, mexeu = false;
+  const alvo = (x, y) => { const el = document.elementFromPoint(x, barra.getBoundingClientRect().top + barra.offsetHeight / 2); const b = el?.closest(seletor); return b && barra.contains(b) ? b : null; };
+  barra.addEventListener('pointerdown', ev => {
+    const b = ev.target.closest(seletor); if (!b || !barra.contains(b)) return;
+    ativo = true; mexeu = false; inicio = ev.clientX; ultimo = b; barra.classList.add('segurando'); b.classList.add('sob-dedo');
+  });
+  barra.addEventListener('pointermove', ev => {
+    if (!ativo) return;
+    if (!mexeu && Math.abs(ev.clientX - inicio) < 8) return;
+    if (!mexeu) { mexeu = true; FX.definirArrasto(true); try { barra.setPointerCapture(ev.pointerId); } catch { /* sem captura */ } }
+    const b = alvo(ev.clientX, ev.clientY);
+    if (b && b !== ultimo) { ultimo?.classList.remove('sob-dedo'); b.classList.add('sob-dedo'); ultimo = b; b.click(); navigator.vibrate?.(8); }
+  });
+  const soltar = () => {
+    if (!ativo) return; ativo = false; barra.classList.remove('segurando');
+    barra.querySelectorAll('.sob-dedo').forEach(x => x.classList.remove('sob-dedo'));
+    if (mexeu) {
+      FX.definirArrasto(false);
+      if (ultimo?.dataset.area) FX.aoEntrarArea(ultimo); else if (ultimo) FX.tocar(ultimo, 'fx-pulo', 500);
+      // o navegador ainda dispara um clique no botão onde começou: ignora esse
+      const ignora = e2 => { e2.stopPropagation(); e2.preventDefault(); };
+      barra.addEventListener('click', ignora, { capture: true, once: true }); setTimeout(() => barra.removeEventListener('click', ignora, { capture: true }), 350);
+    }
+  };
+  barra.addEventListener('pointerup', soltar); barra.addEventListener('pointercancel', soltar);
+}
+ligarArrasto(document.querySelector('.seg-area'), '[data-area]');
+document.querySelectorAll('nav.abas:not(.so-mais)').forEach(n => ligarArrasto(n, 'button:not(.mais)'));
 
 // ---------- partida ----------
 A.confirmarQueAbriu();
