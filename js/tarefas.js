@@ -6,9 +6,9 @@
 //  Super Productivity: matriz de Eisenhower (urgente x importante) e a visão de "Hoje".
 //  Vikunja: listas por etiqueta e prioridades.
 //  Tasks.org: lembrete no horário e tarefas recorrentes simples.
-import * as D from './dados.js?v=1.34.2';
-import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.34.2';
-import * as NV from './novidades.js?v=1.34.2';
+import * as D from './dados.js?v=1.35.0';
+import { hojeISO, somaDias, somaMeses, diffDias, dataCurta, escapar as e, partes, iso, diasNoMes } from './util.js?v=1.35.0';
+import * as NV from './novidades.js?v=1.35.0';
 
 const tarefas = () => D.vidaItens().filter(v => v.tipo === 'tarefa');
 const eu = () => D.get().local.eu || 'a';
@@ -131,8 +131,14 @@ export function proxima(tf, aPartir, incluir = false) {
   }
   return '';
 }
+// Horários padrão de quando a tarefa aparece ao longo do dia (pensado nas refeições)
+export function horariosDe(rep) {
+  if (rep?.horarios?.length) return rep.horarios;
+  return { 2: ['13:00', '20:30'], 3: ['09:00', '13:30', '20:30'], 4: ['09:00', '13:30', '17:00', '20:30'], 5: ['08:00', '11:00', '13:30', '17:00', '20:30'] }[rep?.vezes] || [];
+}
 export function textoRep(rep) {
   if (!rep) return '';
+  if (rep.vezes > 1) return `${rep.vezes}x por dia`;
   if (rep.tipo === 'cada') return rep.n === 1 ? 'todo dia' : rep.n === 7 ? 'toda semana' : rep.n % 7 === 0 ? `a cada ${rep.n / 7} semanas` : `a cada ${rep.n} dias`;
   if (rep.tipo === 'semana') return rep.dias?.length === 7 ? 'todo dia' : `toda ${rep.dias.map(d => CURTO_DIA[d]).join(', ')}`;
   if (rep.tipo === 'mes') return rep.dia ? `todo dia ${rep.dia}${rep.n > 1 ? ` (a cada ${rep.n} meses)` : ''}` : rep.n === 12 ? 'todo ano' : rep.n === 1 ? 'todo mês' : `a cada ${rep.n} meses`;
@@ -148,6 +154,19 @@ export function concluir(id) {
   const tf = D.vidaItem(id); if (!tf) return null;
   const h = hojeISO(); const hist = [...(tf.historico || []), { em: Date.now(), por: eu(), data: tf.data || h }].slice(-60);
   if (tf.feito) { D.salvarVida({ id, feito: false, feitoEm: null, historico: (tf.historico || []).slice(0, -1) }); return 'desfeita'; }
+  // Várias vezes ao dia (ex.: louça a cada refeição): passa a vez para o outro e continua hoje; depois da última, vai para amanhã
+  if (tf.rep?.vezes > 1 && (!tf.data || tf.data <= h)) {
+    const feitas = (tf.vezesData === h ? tf.vezesFeitas || 0 : 0) + 1;
+    const quem = tf.rodizio && tf.quem !== 'casal' ? (tf.quem === 'a' ? 'b' : 'a') : tf.quem;
+    const hs = horariosDe(tf.rep);
+    const sub = (tf.sub || []).map(x => ({ ...x, f: false }));
+    if (feitas < tf.rep.vezes) {
+      D.salvarVida({ id, data: h, hora: hs[feitas] || '', vezesData: h, vezesFeitas: feitas, quem, sub, historico: hist, ultimaVez: Date.now() });
+      return { repete: true, nova: h, quem, feitas, vezes: tf.rep.vezes };
+    }
+    D.salvarVida({ id, data: somaDias(h, 1), hora: hs[0] || '', vezesData: h, vezesFeitas: feitas, quem, sub, historico: hist, ultimaVez: Date.now() });
+    return { repete: true, nova: somaDias(h, 1), quem, feitas, vezes: tf.rep.vezes, fimDoDia: true };
+  }
   if (tf.rep) {
     const base = tf.base === 'feito' || !tf.data ? h : tf.data;
     let nova = proxima(tf, base); while (tf.base !== 'feito' && nova < h && tf.rep) nova = proxima(tf, nova); // pula as atrasadas
@@ -177,7 +196,7 @@ function placar() {
 // ---------- Casa: cômodos e tarefas sugeridas ----------
 // freq: dia | semana | quinzena | mes | tri | semestre | ano | uma
 export const COMODOS = [
-  ['cozinha', '🍳', 'Cozinha', [['Lavar a louça', 'dia'], ['Limpar pia e bancada', 'dia'], ['Tirar o lixo', 'dia'], ['Limpar o fogão', 'semana'], ['Limpar o micro-ondas', 'semana'], ['Passar pano no chão', 'semana'], ['Lavar panos de prato', 'semana'], ['Conferir validade dos alimentos', 'semana'], ['Limpar a geladeira por dentro', 'mes'], ['Limpar o forno', 'mes'], ['Limpar armários por dentro', 'tri']]],
+  ['cozinha', '🍳', 'Cozinha', [['Lavar a louça', 'vezes'], ['Limpar pia e bancada', 'dia'], ['Tirar o lixo', 'dia'], ['Limpar o fogão', 'semana'], ['Limpar o micro-ondas', 'semana'], ['Passar pano no chão', 'semana'], ['Lavar panos de prato', 'semana'], ['Conferir validade dos alimentos', 'semana'], ['Limpar a geladeira por dentro', 'mes'], ['Limpar o forno', 'mes'], ['Limpar armários por dentro', 'tri']]],
   ['sala', '🛋️', 'Sala', [['Organizar almofadas e mantas', 'dia'], ['Varrer ou aspirar', 'semana'], ['Tirar pó dos móveis', 'semana'], ['Passar pano no chão', 'semana'], ['Limpar TV e eletrônicos', 'mes'], ['Aspirar o sofá', 'mes'], ['Limpar janelas e vidros', 'mes'], ['Lavar cortinas', 'semestre']]],
   ['quarto', '🛏️', 'Quarto do casal', [['Arrumar a cama', 'dia'], ['Trocar roupa de cama', 'semana'], ['Guardar roupas limpas', 'semana'], ['Tirar pó', 'semana'], ['Varrer ou aspirar', 'semana'], ['Organizar guarda-roupa', 'mes'], ['Virar o colchão', 'tri'], ['Lavar travesseiros', 'semestre']]],
   ['quarto2', '🛏️', 'Quarto 2', [['Arrumar a cama', 'semana'], ['Tirar pó', 'semana'], ['Varrer ou aspirar', 'semana'], ['Trocar roupa de cama', 'quinzena'], ['Organizar armário', 'mes']]],
@@ -186,7 +205,7 @@ export const COMODOS = [
   ['lavanderia', '🧺', 'Área de serviço', [['Lavar roupa', 'semana'], ['Recolher e dobrar roupa', 'semana'], ['Passar roupa', 'semana'], ['Limpar a máquina de lavar', 'mes'], ['Organizar produtos de limpeza', 'mes']]],
   ['geral', '🏠', 'Casa toda', [['Regar plantas', 'semana'], ['Esvaziar o desumidificador', 'semana'], ['Limpar ventiladores e ar', 'tri'], ['Trocar filtro de água', 'semestre'], ['Faxina geral', 'mes'], ['Dedetização', 'ano']]],
 ];
-export const FREQS = [['dia', 'Todo dia'], ['cada2', 'A cada 2 dias'], ['semana', 'Toda semana'], ['quinzena', 'A cada 15 dias'], ['mes', 'Todo mês'], ['tri', 'A cada 3 meses'], ['semestre', 'A cada 6 meses'], ['ano', 'Todo ano'], ['uma', 'Só uma vez']];
+export const FREQS = [['vezes', 'Várias vezes ao dia'], ['dia', 'Todo dia'], ['cada2', 'A cada 2 dias'], ['semana', 'Toda semana'], ['quinzena', 'A cada 15 dias'], ['mes', 'Todo mês'], ['tri', 'A cada 3 meses'], ['semestre', 'A cada 6 meses'], ['ano', 'Todo ano'], ['uma', 'Só uma vez']];
 const cfgCasa = () => D.vidaItem('v-tf-casa') || {};
 export function comodos() {
   const extra = (cfgCasa().comodos || []).map(c => [c.id, c.emoji || '📦', c.nome, []]);
@@ -194,11 +213,13 @@ export function comodos() {
   return [...COMODOS.filter(c => !ocultos.has(c[0])), ...extra];
 }
 const comodo = id => comodos().find(c => c[0] === id) || COMODOS.find(c => c[0] === id) || null;
-function repDe(freq, dia) {
+function repDe(freq, dia, vezes) {
+  if (freq === 'vezes') return { tipo: 'cada', n: 1, vezes: Math.min(6, Math.max(2, Number(vezes) || 3)) };
   return { dia: { tipo: 'cada', n: 1 }, cada2: { tipo: 'cada', n: 2 }, semana: { tipo: 'semana', dias: [dia ?? diaSem(hojeISO())] }, quinzena: { tipo: 'cada', n: 14 }, mes: { tipo: 'mes', n: 1 }, tri: { tipo: 'mes', n: 3 }, semestre: { tipo: 'mes', n: 6 }, ano: { tipo: 'mes', n: 12 } }[freq] || null;
 }
 function freqDe(rep) {
   if (!rep) return 'uma';
+  if (rep.vezes > 1) return 'vezes';
   if (rep.tipo === 'cada') return rep.n === 1 ? 'dia' : rep.n === 2 ? 'cada2' : rep.n === 14 ? 'quinzena' : rep.n === 7 ? 'semana' : 'outra';
   if (rep.tipo === 'semana') return 'semana';
   if (rep.tipo === 'mes') return { 1: 'mes', 3: 'tri', 6: 'semestre', 12: 'ano' }[rep.n] || 'outra';
@@ -209,8 +230,10 @@ function situacao(t) {
   const h = hojeISO(); const ult = (t.historico || []).slice(-1)[0];
   const feitaHoje = ult && new Date(ult.em).toISOString().slice(0, 10) === h;
   if (t.feito) return ['feita', '✅ Feita'];
-  if (feitaHoje) return ['emdia', `✅ Feita hoje${ult.por ? ` por ${D.nomeDe(ult.por)}` : ''}`];
+  if (feitaHoje && t.data > h && t.rep?.vezes > 1) return ['emdia', `✅ As ${t.rep.vezes} de hoje feitas`];
+  if (feitaHoje && !(t.rep?.vezes > 1)) return ['emdia', `✅ Feita hoje${ult.por ? ` por ${D.nomeDe(ult.por)}` : ''}`];
   if (!t.data) return ['pend', '⏳ Pendente'];
+  if (t.data <= h && t.rep?.vezes > 1) { const f = t.vezesData === h ? t.vezesFeitas || 0 : 0; return ['hoje', `📌 Hoje: ${f} de ${t.rep.vezes} feitas`]; }
   if (t.data < h) return ['atras', `⚠️ Atrasada desde ${dataCurta(t.data)}`];
   if (t.data === h) return ['hoje', '📌 Para hoje'];
   return ['emdia', `🗓️ Próxima: ${diffDias(h, t.data) === 1 ? 'amanhã' : diffDias(h, t.data) < 7 ? NOMES_DIA[diaSem(t.data)] : dataCurta(t.data)}`];
@@ -236,10 +259,12 @@ function formCriar(id, titulo) {
   return `<form class="tf-criar" data-tf-criar="${e(id)}" autocomplete="off">
     ${novo ? `<input name="titulo" placeholder="Qual é a tarefa?" required class="tf-titulo">` : `<input type="hidden" name="titulo" value="${e(titulo)}">`}
     <label>Quem faz</label>
-    <div class="tf-esc">${['b', 'a', 'casal'].map(q => `<label><input type="radio" name="quem" value="${q}" ${q === 'casal' ? 'checked' : ''}><span><i style="background:${corQuem(q)}"></i>${e(nomeQuem(q))}</span></label>`).join('')}</div>
-    <label class="tf-sw" style="margin-top:6px"><input type="checkbox" name="rodizio"><span>🔄 Revezar: cada vez que for feita, passa para o outro</span></label>
+    <div class="tf-esc">${['b', 'a', 'casal'].map(q => `<label><input type="radio" name="quem" value="${q}" ${q === (fq === 'vezes' ? eu() : 'casal') ? 'checked' : ''}><span><i style="background:${corQuem(q)}"></i>${e(nomeQuem(q))}</span></label>`).join('')}</div>
+    <label class="tf-sw" style="margin-top:6px"><input type="checkbox" name="rodizio" ${fq === 'vezes' ? 'checked' : ''}><span>🔄 Revezar: cada vez que for feita, passa para o outro</span></label>
     <label>Com que frequência</label>
     <div class="tf-esc tf-freq">${FREQS.map(([k, n]) => `<label><input type="radio" name="freq" value="${k}" ${k === fq ? 'checked' : ''} data-tf-freq><span>${n}</span></label>`).join('')}</div>
+    <div class="tf-vezes" ${fq === 'vezes' ? '' : 'hidden'}><label>Quantas vezes por dia</label><div class="tf-esc">${[2, 3, 4, 5].map(n => `<label><input type="radio" name="vezes" value="${n}" ${n === 3 ? 'checked' : ''}><span>${n}x</span></label>`).join('')}</div>
+      <p class="dica" style="margin:6px 0 0">Com o revezar ligado: cada vez que alguém marca como feita, passa para o outro no mesmo dia. Depois da última do dia, vai para amanhã com quem seria a próxima vez.</p></div>
     <div class="tf-dia-sem" ${fq === 'semana' ? '' : 'hidden'}><label>Em qual dia da semana</label><div class="tf-dias">${CURTO_DIA.map((n, i) => `<label><input type="radio" name="diaSem" value="${i}" ${i === 6 ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></div>
     <div class="linha l-2" style="margin-top:8px"><div><label>Começar em</label><input type="date" name="data" value="${h}"></div><div><label>Hora (opcional)</label><input type="time" name="hora"></div></div>
     <label class="tf-sw"><input type="checkbox" name="jaFeita"><span>✅ Já fiz hoje (marca como feita e agenda a próxima)</span></label>
@@ -254,7 +279,7 @@ function telaComodo(id) {
   const item = t => { const [k, txt] = situacao(t); return `<li class="tf-item ${k === 'feita' ? 'feito' : ''}" style="--p:${corQuem(t.quem || 'casal')}">
     <button class="tf-check" data-tf-feito="${e(t.id)}" aria-label="Marcar como feita"><span>✓</span></button>
     <button class="tf-corpo" data-tf-abrir="${e(t.id)}"><b>${e(t.titulo)}</b>
-      <span class="tf-meta"><span class="tf-quem"><i style="background:${corQuem(t.quem || 'casal')}"></i>${e(nomeQuem(t.quem || 'casal'))}${t.rodizio ? ' · reveza' : ''}</span><span>🔁 ${t.rep ? e(textoRep(t.rep)) : 'uma vez'}</span><span class="tf-s-${k}">${txt}${t.hora ? ` · ${t.hora}` : ''}</span></span></button></li>`; };
+      <span class="tf-meta"><span class="tf-quem"><i style="background:${corQuem(t.quem || 'casal')}"></i>${t.rodizio && t.quem !== 'casal' ? `Vez de ${e(nomeQuem(t.quem))}` : e(nomeQuem(t.quem || 'casal'))}${t.rodizio ? ' · reveza' : ''}</span><span>🔁 ${t.rep ? e(textoRep(t.rep)) : 'uma vez'}</span><span class="tf-s-${k}">${txt}${t.hora ? ` · ${t.hora}` : ''}</span></span></button></li>`; };
   return `<div class="tf-com-topo"><button class="voltar" data-tf-comodo="">‹ Cômodos</button><h2>${em} ${e(nome)}</h2>${c[3].length || !COMODOS.find(x => x[0] === id) ? `<button class="chip" data-tf-tirar-comodo="${e(id)}" aria-label="Esconder cômodo">✕</button>` : ''}</div>
     <section class="cartao tf-grupo"><h3>Tarefas deste cômodo <small>${minhas.length}</small></h3>
       ${minhas.length ? `<ul class="tf-lista">${minhas.map(item).join('')}</ul>` : `<p class="vazio">${filtroQuem ? 'Nenhuma tarefa desta pessoa aqui.' : 'Nenhuma ainda. Escolha nas sugestões abaixo ou crie a sua.'}</p>`}
@@ -312,7 +337,7 @@ const bloco = (titulo, l, extra = '') => l.length ? `<section class="cartao tf-g
 
 function vistaHoje() {
   const h = hojeISO(); const l = pendentes();
-  const atras = ordenar(l.filter(t => t.data && t.data < h)); const hoje = ordenar(l.filter(t => t.data === h));
+  const vz = t => t.rep?.vezes > 1; const atras = ordenar(l.filter(t => t.data && t.data < h && !vz(t))); const hoje = ordenar(l.filter(t => t.data === h || (vz(t) && t.data && t.data < h)));
   const semData = l.filter(t => !t.data).sort((a, b) => (a.p || 4) - (b.p || 4)).slice(0, 5);
   const pl = placar();
   const vazio = !atras.length && !hoje.length;
@@ -351,7 +376,7 @@ function vistaFeitas() {
 
 function formulario(t) {
   const nova = !t.id; const rep = t.rep || null;
-  const tipoRep = !rep ? '' : rep.tipo === 'semana' ? 'semana' : rep.tipo === 'mes' ? (rep.dia ? 'mesdia' : 'mes') : rep.n === 1 ? 'dia' : 'cada';
+  const tipoRep = !rep ? '' : rep.vezes > 1 ? 'vezes' : rep.tipo === 'semana' ? 'semana' : rep.tipo === 'mes' ? (rep.dia ? 'mesdia' : 'mes') : rep.n === 1 ? 'dia' : 'cada';
   return `<div class="topo"><button class="voltar" data-tf-fechar>‹ Voltar</button><h1>${nova ? 'Nova tarefa' : 'Tarefa'}</h1></div>
   <form data-tf-form="${e(t.id || 'nova')}" class="tf-form" autocomplete="off" novalidate>
     <section class="cartao"><input name="titulo" value="${e(t.titulo || '')}" placeholder="O que precisa ser feito?" required class="tf-titulo">
@@ -363,8 +388,9 @@ function formulario(t) {
     <section class="cartao"><h3>📅 Quando</h3>
       <div class="linha l-2"><div><label>Data</label><input type="date" name="data" value="${t.data || ''}"></div><div><label>Hora</label><input type="time" name="hora" value="${t.hora || ''}"></div></div>
       <label>Repetir</label>
-      <select name="tipoRep" data-tf-rep>${[['', 'Não repete'], ['dia', 'Todo dia'], ['semana', 'Em dias da semana'], ['cada', 'A cada X dias'], ['mes', 'Todo mês (mesma data)'], ['mesdia', 'Todo mês num dia fixo']].map(([v, n]) => `<option value="${v}" ${v === tipoRep ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <select name="tipoRep" data-tf-rep>${[['', 'Não repete'], ['vezes', 'Várias vezes ao dia'], ['dia', 'Todo dia'], ['semana', 'Em dias da semana'], ['cada', 'A cada X dias'], ['mes', 'Todo mês (mesma data)'], ['mesdia', 'Todo mês num dia fixo']].map(([v, n]) => `<option value="${v}" ${v === tipoRep ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <div class="tf-rep-op" data-tf-op="semana" ${tipoRep === 'semana' ? '' : 'hidden'}><div class="tf-dias">${CURTO_DIA.map((n, i) => `<label><input type="checkbox" name="dia${i}" ${rep?.dias?.includes(i) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></div>
+      <div class="tf-rep-op" data-tf-op="vezes" ${tipoRep === 'vezes' ? '' : 'hidden'}><label>Quantas vezes por dia</label><input type="number" name="vezesN" min="2" max="6" value="${rep?.vezes || 3}" inputmode="numeric"><p class="dica" style="margin:4px 0 0">Com o rodízio ligado, passa para o outro a cada vez, no mesmo dia.</p></div>
       <div class="tf-rep-op" data-tf-op="cada" ${tipoRep === 'cada' ? '' : 'hidden'}><label>A cada quantos dias</label><input type="number" name="cadaN" min="2" max="365" value="${rep?.tipo === 'cada' && rep.n >= 2 ? rep.n : 3}" inputmode="numeric"></div>
       <div class="tf-rep-op" data-tf-op="mesdia" ${tipoRep === 'mesdia' ? '' : 'hidden'}><label>Dia do mês</label><input type="number" name="mesDia" min="1" max="31" value="${rep?.dia || 10}" inputmode="numeric"></div>
       <div class="tf-rep-op" data-tf-op="base" ${tipoRep ? '' : 'hidden'}><label>A próxima conta a partir</label><select name="base"><option value="data" ${t.base !== 'feito' ? 'selected' : ''}>da data marcada (ritmo fixo)</option><option value="feito" ${t.base === 'feito' ? 'selected' : ''}>do dia em que foi feita</option></select></div>
@@ -435,7 +461,9 @@ export function aoClicar(b, { render, aviso, irEvento }) {
   }
   if (ds.tfFeito) {
     const r = concluir(ds.tfFeito);
-    if (r?.repete) aviso(`Feito ✅ Próxima: ${dataCurta(r.nova)}${r.quem && r.quem !== 'casal' ? `, com ${D.nomeDe(r.quem)}` : ''}`);
+    if (r?.vezes && !r.fimDoDia) aviso(`Feito ✅ ${r.feitas} de ${r.vezes} hoje.${r.quem && r.quem !== 'casal' ? ` Agora é a vez de ${D.nomeDe(r.quem)}` : ''}`);
+    else if (r?.vezes) aviso(`Feito ✅ Última de hoje!${r.quem && r.quem !== 'casal' ? ` Amanhã começa com ${D.nomeDe(r.quem)}` : ''}`);
+    else if (r?.repete) aviso(`Feito ✅ Próxima: ${dataCurta(r.nova)}${r.quem && r.quem !== 'casal' ? `, com ${D.nomeDe(r.quem)}` : ''}`);
     else if (r === 'desfeita') aviso('Tarefa voltou para a lista');
     else aviso('Tarefa concluída ✅');
     const li = b.closest('.tf-item'); if (li && r !== 'desfeita') { li.classList.add('saindo'); setTimeout(render, 280); } else render();
@@ -459,7 +487,8 @@ export function aoClicar(b, { render, aviso, irEvento }) {
 function lerForm(f) {
   const v = Object.fromEntries(new FormData(f));
   const tipo = v.tipoRep; let rep = null;
-  if (tipo === 'dia') rep = { tipo: 'cada', n: 1 };
+  if (tipo === 'vezes') rep = { tipo: 'cada', n: 1, vezes: Math.min(6, Math.max(2, Number(v.vezesN) || 3)) };
+  else if (tipo === 'dia') rep = { tipo: 'cada', n: 1 };
   else if (tipo === 'cada') rep = { tipo: 'cada', n: Math.max(2, Number(v.cadaN) || 2) };
   else if (tipo === 'semana') { const dias = [0, 1, 2, 3, 4, 5, 6].filter(i => v[`dia${i}`]); rep = { tipo: 'semana', dias: dias.length ? dias : [diaSem(v.data || hojeISO())] }; }
   else if (tipo === 'mes') rep = { tipo: 'mes', n: 1 };
@@ -478,11 +507,11 @@ export function aoEnviar(f, v, { aposSalvar, render, aviso }) {
   }
   if (f.dataset.tfCriar !== undefined) {
     const titulo = (v.titulo || '').trim(); if (!titulo) { aviso('Escreva qual é a tarefa'); return true; }
-    const rep = repDe(v.freq, Number(v.diaSem));
+    const rep = repDe(v.freq, Number(v.diaSem), v.vezes);
     const ini = v.data || hojeISO();
     let data = ini;
     if (rep?.tipo === 'semana') { data = ini; let k = 0; while (diaSem(data) !== rep.dias[0] && k++ < 7) data = somaDias(data, 1); }
-    const t = criar({ titulo, comodo: f.dataset.tfCriar, quem: v.quem || 'casal', rodizio: !!v.rodizio, rep, data, hora: v.hora || '', etiquetas: ['casa'] });
+    const t = criar({ titulo, comodo: f.dataset.tfCriar, quem: v.quem || 'casal', rodizio: !!v.rodizio, rep, data, hora: v.hora || (rep?.vezes ? horariosDe(rep)[0] : ''), etiquetas: ['casa'] });
     if (v.jaFeita) concluir(t.id);
     criando = ''; NV.marcar('tarefas');
     aposSalvar(`Tarefa criada para ${nomeQuem(v.quem || 'casal')} ✅`); return true;
@@ -502,7 +531,7 @@ export function aoEnviar(f, v, { aposSalvar, render, aviso }) {
   return false;
 }
 export function aoMudar(el) {
-  if (el.dataset?.tfFreq !== undefined) { el.closest('form').querySelector('.tf-dia-sem').hidden = el.value !== 'semana'; return true; }
+  if (el.dataset?.tfFreq !== undefined) { const f = el.closest('form'); f.querySelector('.tf-dia-sem').hidden = el.value !== 'semana'; f.querySelector('.tf-vezes').hidden = el.value !== 'vezes'; return true; }
   if (el.dataset?.tfRep !== undefined) {
     const f = el.closest('form'); const v = el.value;
     f.querySelectorAll('[data-tf-op]').forEach(d => { d.hidden = !(d.dataset.tfOp === v || (d.dataset.tfOp === 'base' && v)); });
@@ -556,6 +585,7 @@ export function paraLembretes(q, dias = 7) {
   for (const t of tarefas()) {
     if (t.feito || !t.data || t.lembrar === false) continue;
     if (!(t.quem === q || t.quem === 'casal')) continue;
+    if (t.rep?.vezes > 1) { if (t.data >= h && t.data <= lim) out.push({ id: t.id, titulo: t.titulo, data: t.data, hora: t.hora || horariosDe(t.rep)[0] }); continue; }
     let d = t.data; let k = 0;
     while (d && d <= lim && k < 10) { if (d >= h) out.push({ id: t.id, titulo: t.titulo, data: d, hora: t.hora }); if (!t.rep) break; d = proxima(t, d); k++; }
   }
