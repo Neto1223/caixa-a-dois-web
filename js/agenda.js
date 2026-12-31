@@ -1,14 +1,14 @@
 // Agenda compartilhada do casal: eventos da família, do Lucas e da Kamila, cada um com a sua cor.
 // Visões de dia, semana, mês, ano e lista, inspiradas nos calendários da Samsung e do Google.
 // Cada evento é um registro da Vida (tipo 'evento') e sincroniza entre os dois celulares.
-import * as D from './dados.js?v=1.35.0';
-import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.35.0';
-import { pascoaDe } from './festivo.js?v=1.35.0';
-import { movimentos } from './previsao.js?v=1.35.0';
-import * as VI from './vida.js?v=1.35.0';
-import * as EM from './emojis.js?v=1.35.0';
-import * as NV from './novidades.js?v=1.35.0';
-import * as TF from './tarefas.js?v=1.35.0';
+import * as D from './dados.js?v=1.35.1';
+import { hojeISO, somaDias, partes, iso, diasNoMes, diffDias, escapar as e } from './util.js?v=1.35.1';
+import { pascoaDe } from './festivo.js?v=1.35.1';
+import { movimentos } from './previsao.js?v=1.35.1';
+import * as VI from './vida.js?v=1.35.1';
+import * as EM from './emojis.js?v=1.35.1';
+import * as NV from './novidades.js?v=1.35.1';
+import * as TF from './tarefas.js?v=1.35.1';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -609,7 +609,8 @@ function formEvento() {
       <div class="ag-quando"><span class="ag-q-rot">Começa</span><input type="date" name="data" value="${v.data}" required aria-label="Data de início"><input class="so-hora" type="time" name="ini" value="${v.ini}" aria-label="Hora de início"></div>
       <div class="ag-quando"><span class="ag-q-rot">Termina</span><input type="date" name="dataFim" value="${v.dataFim}" aria-label="Data do fim (se for mais de um dia)"><input class="so-hora" type="time" name="fim" value="${v.fim}" aria-label="Hora do fim"></div>
       <p class="dica ag-dica-fim">A data do fim só precisa quando o evento dura mais de um dia.</p>
-      <div class="ag-quando ag-rep"><span class="ag-q-rot">Repetir</span><select name="repetir" aria-label="Repetir">${REPETIR.map(([k, t]) => `<option value="${k}" ${v.repetir === k ? 'selected' : ''}>${t}</option>`).join('')}</select><input class="ag-ate" type="date" name="repetirAte" value="${v.repetirAte}" aria-label="Repetir até (opcional)" title="Até quando (opcional)"></div>
+      <div class="ag-quando ag-rep"><span class="ag-q-rot">Repetir</span><select name="repetir" aria-label="Repetir">${REPETIR.map(([k, t]) => `<option value="${k}" ${v.repetir === k ? 'selected' : ''}>${t}</option>`).join('')}</select><label class="ag-ate"><small>Parar em (opcional)</small><input type="date" name="repetirAte" value="${v.repetirAte}" aria-label="Parar de repetir em (opcional)"></label></div>
+      <p class="dica ag-ate-dica">A repetição começa na data de "Começa". Deixe "Parar em" vazio para repetir sempre.</p>
     </section>
 
     <section class="ag-sec">
@@ -764,6 +765,9 @@ export function aoEnviar(f, v, { aposSalvar }) {
   let dataFim = v.dataFim && v.dataFim > v.data ? v.dataFim : '';
   let fim = v.fim;
   if (!diaTodo && !dataFim && fim && fim <= v.ini) fim = hhmm(Math.min(minDe(v.ini) + 60, 23 * 60 + 59));
+  if (v.repetir !== 'nao' && v.repetirAte && v.repetirAte < v.data) {
+    const c = f.querySelector('input[name=repetirAte]'); c.setCustomValidity('"Parar em" ficou antes do início. Para começar nesse dia, coloque a data em "Começa" e deixe "Parar em" vazio.'); c.reportValidity(); c.addEventListener('input', () => c.setCustomValidity(''), { once: true }); return true;
+  }
   const dados = {
     tipo: 'evento', titulo: v.titulo.trim(), emoji: (v.emoji || '📅').trim(), quem: v.quem || 'familia', diaTodo,
     data: v.data, dataFim, ini: diaTodo ? '' : v.ini, fim: diaTodo ? '' : fim,

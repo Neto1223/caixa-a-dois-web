@@ -1543,3 +1543,11 @@ body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 .seg-area button.sob-dedo { transform: scale(1.1); }
 @keyframes pulo { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); } }
 .fx-pulo { animation: pulo .45s var(--mola); }
+
+/* Campo "parar de repetir em" com legenda */
+.ag-ate { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ag-ate small { font-size: .72rem; color: var(--texto-2, #6b7280); line-height: 1; }
+.ag-ate input { width: 100%; min-width: 0; }
+.ag-ate-dica { margin: -4px 0 6px; font-size: .78rem; }
+.ag-form:has(select[name=repetir] option[value=nao]:checked) .ag-ate-dica { display: none; }
+.ag-rep { align-items: end; }
